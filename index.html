@@ -1,18 +1,70 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MCRF Wiki · Android и Windows</title><link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin><style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
-</style><link rel="stylesheet" href="wiki.css?v=pulse"><link rel="stylesheet" href="motion.css?v=pulse"><body><header><b>MCRF Wiki</b><label>Тема<span class="choice"><select id="theme"><option value="focus">Фокус</option><option value="journal">Журнал</option><option value="cinema">Кинозал</option><option value="terminal">Командная строка</option><option value="studio">Студия настройки</option><option value="catalog">Картотека</option><option value="player">Плеер</option><option value="answer">Быстрый ответ</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label><label>Шрифт<span class="choice"><select aria-label="Шрифт"><option value="Inter">Inter</option><option selected value="Matrix">Matrix Sans Print</option><option value="system-ui">Системный</option><option value="monospace">Моноширинный</option><option value="Arial Narrow">Узкий системный</option><option>Tiny5</option><option>Jura</option><option>Tektur</option><option>Bellota</option><option value="MontserratAlternates">Montserrat Alternates</option><option value="BalsamiqSans">Balsamiq Sans</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Справочник MCRF для Android и Windows. Подключение, подписки, БС, маршруты и настройки с интерактивными примерами.">
+  <title>MCRF Wiki · Android и Windows</title>
+  <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
+  <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
+</style>
+  <link rel="stylesheet" href="wiki.css?v=guide2">
+  <link rel="stylesheet" href="demo.css?v=guide2">
+  <link rel="stylesheet" href="motion.css?v=guide2">
+</head>
+<body>
+  <a class="skip" href="#content">Перейти к содержанию</a>
+  <div id="veil" hidden></div>
+  <nav id="rail" aria-label="Справочник">
+    <div class="rail-logo"><a href="#home" class="brand">MCRF Wiki</a><button type="button" class="icon" id="close-rail" aria-label="Закрыть меню" data-icon="close"></button></div>
+    <div class="rail-links"></div>
+  </nav>
+  <div class="workspace">
+    <header>
+      <button type="button" class="icon" id="open-rail" aria-expanded="false" aria-controls="rail" aria-label="Разделы вики" data-icon="menu"></button>
+      <div class="search-bar">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="find" type="search" placeholder="Поиск по вики" aria-label="Поиск по вики" role="combobox" aria-controls="results" aria-expanded="false" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+        <div id="results" role="listbox" aria-label="Результаты поиска" hidden></div>
+        <span id="matches" class="sr" role="status"></span>
+      </div>
+      <button type="button" class="icon" id="prefs-toggle" data-icon="tune" aria-label="Тема, шрифт и анимации" aria-controls="prefs" aria-expanded="false"></button>
+      <div id="prefs">
+        <label>Тема<span class="choice"><select id="theme"><option value="focus">Фокус</option><option value="journal">Журнал</option><option value="cinema">Кинозал</option><option value="terminal">Командная строка</option><option value="studio">Студия настройки</option><option value="catalog">Картотека</option><option value="player">Плеер</option><option value="answer">Быстрый ответ</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label><label>Шрифт<span class="choice"><select aria-label="Шрифт"><option value="Inter">Inter</option><option selected value="Matrix">Matrix Sans Print</option><option value="system-ui">Системный</option><option value="monospace">Моноширинный</option><option value="Arial Narrow">Узкий системный</option><option>Tiny5</option><option>Jura</option><option>Tektur</option><option>Bellota</option><option value="MontserratAlternates">Montserrat Alternates</option><option value="BalsamiqSans">Balsamiq Sans</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label>
 <button id="fx" type="button" aria-pressed="false" aria-label="Анимации интерфейса">
  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
    <path d="M2 7v6"/><path d="M7 3v14"/><path d="M12 6v8"/><path d="M17 8v4"/>
  </svg><span>Анимации</span>
-</button></header><div class="search-bar">
- <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
- <input id=find type=search placeholder="Найти по названию или тексту" aria-label="Поиск" autocomplete="off"></div><nav id="jump"><a href="#book">Инструкции</a><a href="#faq">Вопросы</a><a href="#film">Видео</a><a href="#routes">Маршруты</a><a href="#topic-13">Диагностика</a></nav><div class=lead><div><h1>Первый запуск</h1><b>Android 10+　 / 　MCRF 2.1.1</b>
-<ol><li>Установите приложение. Для большинства телефонов подходит ARM64.</li><li>Добавьте ссылку, файл или QR-код от провайдера.</li><li>Выберите сервер и VPN. Подтвердите запрос Android.</li></ol>
-<button id=start>▶　Как добавить подписку</button> <button id=download>Выбор APK ↓</button></div><div class=poster><video muted playsinline loop id=preview src="import.mp4?v=labels" controls preload=metadata></video></div></div>
-<section id="book"><h2>Инструкции и ответы</h2><nav id=filters></nav><div id=index></div><div id=reader></div></section><section id=film><h2>Видеоинструкции для Android</h2><nav id=chapters></nav><main><article><small id=count></small><h1 id=title></h1><div class=row id=list></div><p id=help></p><details open><summary id=q></summary><p id=a></p></details><details><summary>Как остановить запись на нужном шаге?</summary><p>Переключитесь на видео. Остановите его на нужном моменте или разверните на весь экран. В режиме GIF показ повторяется по кругу.</p></details></article>
-<aside><div class="screen"><video id=v controls muted loop playsinline></video><img hidden id=g alt=""></div><div class=row><button id=gif>GIF</button><button id=movie>Видео</button><button id=pause>Пауза</button><button id=zoom>Увеличить ↗</button></div></aside></main></section>
-<section id="routes" aria-labelledby="routes-title">
-  <h2 id="routes-title">Смешанная маршрутизация</h2>
+</button>
+      </div>
+    </header>
+    <main id="content" tabindex="-1">
+      <section id="home" class="view">
+        <div class="lead">
+          <div class="welcome">
+            <div class="eyebrow">MCRF для Android и Windows</div>
+            <h1>Первый запуск</h1>
+            <p>Подключите телефон или компьютер к своему серверу. Для начала понадобится ссылка, файл, QR-код или приглашение.</p>
+            <nav id="platform" class="switcher" aria-label="Выберите устройство">
+              <button data-icon="phone" aria-pressed="true">Android</button><button data-icon="desktop" aria-pressed="false">Windows</button>
+            </nav>
+            <ol id="quick-steps"></ol>
+            <div class="row lead-actions">
+              <a id="download" href="https://github.com/vnenapravo7-source/mcrf/releases/tag/android-v2.1.1" target="_blank" rel="noopener" class="action primary">Скачать MCRF для Android</a>
+            </div>
+          </div>
+          <div class="poster"><video aria-label="Подписки в MCRF" muted playsinline loop id="preview" src="import.mp4?v=guide2" controls preload="metadata"></video></div>
+        </div>
+        <div id="shortcuts"></div>
+      </section>
+      <section id="reader" class="view" hidden></section>
+      <section id="faq" class="view" hidden>
+        <h1>Частые вопросы</h1>
+        <div class="faq"><nav aria-label="Темы вопросов"></nav><div class="answers"></div></div>
+      </section>
+      <section id="routes" class="view" hidden aria-labelledby="routes-title">
+  <h1 id="routes-title">Смешанная маршрутизация</h1>
   <nav id="route-examples" aria-label="Примеры маршрутизации"></nav>
   <figure id="route-figure" aria-labelledby="route-title">
     <figcaption aria-live="polite" aria-atomic="true">
@@ -24,10 +76,38 @@
       <div id="route-nodes"></div>
     </div>
     <div class="map-actions">
-      <details id="route-how"><summary>Как настроить в MCRF</summary><ol></ol></details>
+      <details id="route-how">
+        <summary>Как настроить в MCRF</summary>
+        <div class="route-guide"><ol></ol><div class="visual"></div></div>
+      </details>
       <button id="motion" type="button"></button>
     </div>
   </figure>
 </section>
-<dialog><img alt="Оформление MCRF"><button>Закрыть</button></dialog>
-<script src="motion.js?v=pulse"></script><script src="wiki.js?v=pulse"></script><script src="route.js?v=pulse"></script></body></html>
+      <section id="about" class="view" hidden>
+        <h1>О проекте</h1>
+        <p>MCRF объединяет VPN, локальный прокси и маршрутизацию для приложений и сайтов. Для подключения нужен собственный сервер, подписка или приглашение.</p>
+        <div class="versions">
+          <a href="#topic-0" data-icon="phone">Android 2.1.1</a>
+          <a href="#topic-14" data-icon="desktop">Windows 1.2</a>
+        </div>
+        <h2>О справочнике</h2>
+        <p>Записи Android сделаны на Samsung. Для Windows использованы снимки из руководства 1.1.2. В версии 1.2 расположение некоторых кнопок изменилось.</p>
+        <p>В интерактивных примерах можно нажимать на подсвеченные элементы. Они работают в браузере и не меняют настройки устройства.</p>
+        <div class="links">
+          <a href="https://github.com/vnenapravo7-source/mcrf" target="_blank" rel="noopener">Проект на GitHub</a>
+          <a href="https://github.com/vnenapravo7-source/mcrf/releases" target="_blank" rel="noopener">Выпуски</a>
+          <a href="https://github.com/vnenapravo7-source/mcrf/issues" target="_blank" rel="noopener">Сообщить об ошибке</a>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="zoomed" aria-label="Увеличенный показ"><div class="full-media"></div><button type="button" autofocus>Закрыть</button></dialog>
+  <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
+  <script src="library.js?v=guide2"></script>
+  <script src="motion.js?v=guide2"></script>
+  <script src="demo.js?v=guide2"></script>
+  <script src="route.js?v=guide2"></script>
+  <script src="wiki.js?v=guide2"></script>
+</body>
+</html>

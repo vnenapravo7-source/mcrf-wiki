@@ -3,7 +3,7 @@
 (() => {
   const examples = [
     {
-      tab: 'Приложения',
+      key:'apps', tab: 'Приложения',
       title: 'Один сайт в двух браузерах',
       lead: 'В Chrome Яндекс открывается напрямую. В Firefox тот же сайт идёт через VPN, потому что для всего приложения включён «Только VPN».',
       routes: [
@@ -20,7 +20,7 @@
       ]
     },
     {
-      tab: 'Офис',
+      key:'office', tab: 'Офис',
       title: 'Почта через VPN, принтер по локальной сети',
       lead: 'К почтовому серверу допускается только почтовое приложение. Браузер не откроет тот же адрес. Печать останется в офисной сети.',
       routes: [
@@ -35,7 +35,7 @@
       ]
     },
     {
-      tab: 'Списки и DNS',
+      key:'lists', tab: 'Списки и DNS',
       title: 'Рабочие документы, местные сервисы и трекеры',
       lead: 'Список трекеров проверяется первым. Для местных сервисов достаточно совпадения домена или IP. У портала документов свои DNS и маршрут.',
       routes: [
@@ -54,7 +54,7 @@
       ]
     },
     {
-      tab: 'Расписание',
+      key:'time', tab: 'Расписание',
       title: 'Рабочий профиль с 09:00 до 18:00',
       lead: 'Один и тот же сайт открывается через рабочий VPN только по будням в офисном Wi-Fi. В остальных случаях действуют обычные правила.',
       routes: [
@@ -71,7 +71,7 @@
       ]
     },
     {
-      tab: 'VPN и БС',
+      key:'bs', tab: 'VPN и БС',
       title: 'Браузер меняет сервер, карты идут напрямую',
       lead: 'В этом примере проверка сети выбрала обычный VPN по Wi-Fi и БС в мобильной сети. Решение зависит от результата проверки, а не от типа сети.',
       routes: [
@@ -81,12 +81,12 @@
       ],
       steps: [
         'В меню «Авто» проверьте, какие серверы отнесены к БС. Оставьте доступные подключения в обеих группах и включите автоопределение БС.',
-        'В «Маршрутах» включите привязку к типу подключения. Для трафика браузера выберите «Авто VPN + БС».',
+        'В «Маршрутах» включите «Привязать к подключению». Выберите группу «Авто VPN + БС». Для браузера оставьте выход «VPN / прокси».',
         'Для карт в обеих группах укажите «Напрямую». Автовыбор сервера внутри группы настраивается отдельно от определения БС.'
       ]
     },
     {
-      tab: 'Прокси',
+      key:'proxy', tab: 'Прокси',
       title: 'Прокси только в браузере',
       lead: 'Браузер отправляет запросы в MCRF через SOCKS5. Почта использует обычное соединение телефона, поэтому правила MCRF её не касаются.',
       routes: [
@@ -134,6 +134,21 @@
   const lines = root.querySelector('#route-lines');
   const how = root.querySelector('#route-how');
   const motion = root.querySelector('#motion');
+  let current,tutorial;
+  const list=how.querySelector('ol');
+  const panel=how.querySelector('.visual');
+  how.ontoggle=()=>{
+    tutorial?.dispose();
+    tutorial=null;
+    if(!how.open||root.hidden)return;
+    const select=step=>Array.from(list.children).forEach((el,i)=>{
+      if(i===step)el.firstChild.setAttribute('aria-current','step');
+      else el.firstChild.removeAttribute('aria-current');
+    });
+    tutorial=displayGuide(panel,7,null,select,null,current.key);
+    if(how.getBoundingClientRect().top>innerHeight*.45)
+      how.scrollIntoView({block:'start',behavior:uiMotion.enabled()?'smooth':'instant'});
+  };
   let stopped = !uiMotion.enabled();
   let visible = false;
 
@@ -158,7 +173,14 @@
     root.querySelector('#route-title').textContent = example.title;
     root.querySelector('#route-lead').textContent = example.lead;
     how.open = false;
-    how.querySelector('ol').replaceChildren(...example.steps.map(step=>element('li','',step)));
+    current=example;
+    list.replaceChildren(...example.steps.map((step,i)=>{
+      const li=element('li','');
+      const btn=element('button','route-step');
+      btn.append(element('span','num',i+1),element('span','',step));
+      btn.onclick=()=>tutorial?.step(i);
+      li.append(btn);return li;
+    }));
     nodes.replaceChildren();
     let row = 1;
     for(const [target,requests] of example.routes){

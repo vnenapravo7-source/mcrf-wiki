@@ -63,8 +63,10 @@ const uiMotion = (() => {
     const old = nav.querySelector('[aria-pressed=true]');
     const slide = old && old !== button && enabled() && visible(button);
     const from = slide && old.getBoundingClientRect();
-    for (const item of nav.children) item.setAttribute('aria-pressed',String(item===button));
-    if (!slide || !from.width || !('pseudoElement' in KeyframeEffect.prototype)) return;
+    for (const item of nav.children) {
+      if (item.matches('button:not(.expand-demo)')) item.setAttribute('aria-pressed',String(item===button));
+    }
+    if (!slide || !from.width || !window.KeyframeEffect || !('pseudoElement' in KeyframeEffect.prototype)) return;
     const to = button.getBoundingClientRect();
     const box = nav.getBoundingClientRect();
     const vertical = nav.closest('.faq');
@@ -141,7 +143,7 @@ const uiMotion = (() => {
     dot.style.setProperty('--i',i);
     markSvg.append(dot);
   });
-  document.querySelector('header b').prepend(markSvg);
+  document.querySelector('.brand').prepend(markSvg);
 
   // Two orbital tracks sit behind the phone. Freeze both outside the viewport.
   const poster = document.querySelector('.poster');
@@ -189,11 +191,11 @@ const uiMotion = (() => {
     hint = label;
     clearTimeout(timer);
     input.placeholder = hint;
-    if (!enabled() || !inView || document.hidden || input.value || input.matches(':focus')) return;
+    if (!enabled() || !inView || document.hidden || input.value || input.matches(':focus') || input.clientWidth<385) return;
     let index=0, count=0;
     function write() {
       const text = prompts[index];
-      input.placeholder = text.slice(0,++count) + (count<text.length ? '▏' : '');
+      input.placeholder = 'Поиск · '+text.slice(0,++count) + (count<text.length ? '▏' : '');
       if (count < text.length) timer=setTimeout(write,47);
       else {
         count=0;
@@ -204,38 +206,11 @@ const uiMotion = (() => {
     timer=setTimeout(write,1700);
   }
   for(const name of ['focus','blur','input']) input.addEventListener(name,() => suggest());
+  new ResizeObserver(() => suggest()).observe(input);
   window.addEventListener('wiki-motion',() => suggest());
   document.addEventListener('visibilitychange',() => suggest());
   new IntersectionObserver(([entry]) => {inView=entry.isIntersecting;suggest()}).observe(input);
 
-  // Only watch permanent landmarks and the current set of articles.
-  const entrance = new IntersectionObserver(items => {
-    for (const entry of items) {
-      if (!entry.isIntersecting) continue;
-      const el = entry.target;
-      entrance.unobserve(el);
-      if (!enabled()) continue;
-      if (el.id === 'studio') cascade(el.children,56);
-      else if (el.id === 'console') cascade(el.querySelectorAll('label,output'));
-      else if (el.id === 'route-map') trace();
-      else if (el.matches('article')) reveal(el.querySelector('h3'),0,-10,0);
-      else reveal(el);
-    }
-  });
-  const reader = document.querySelector('#reader');
-  function forgetArticles() {
-    reader.querySelectorAll('article').forEach(el => entrance.unobserve(el));
-  }
-  function showArticles() {
-    reader.querySelectorAll('article').forEach(el => entrance.observe(el));
-    if (input.matches(':focus') && input.value) {
-      // Only a quick fade when results follow typing.
-      const list = document.querySelector('#index:not([hidden]),.answers');
-      if (list) tween(list,[{opacity:.68},{opacity:1}],130);
-    } else {
-      cascade(document.querySelectorAll('#index a,.faq .answers details'),27);
-    }
-  }
   function trace() {
     const map = document.querySelector('#route-map');
     if (!enabled() || page.dataset.transition==='visit' || !visible(map)) return;
@@ -248,25 +223,12 @@ const uiMotion = (() => {
     tween(document.querySelector('#route-lines'),
       [{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],315,65);
   }
-  function enter() {
+  window.addEventListener('DOMContentLoaded',()=>{
     typeTitle();
-    typeTitle(document.querySelector('#title'));
-    cascade(document.querySelectorAll('#jump a'));
     reveal(document.querySelector('.poster'),0,0,15);
-    document.querySelectorAll('.lead li').forEach((el,i) => reveal(el,150+68*i,-12,0));
-    document.querySelectorAll('.lead button').forEach((el,i) => reveal(el,320+50*i));
-    document.querySelectorAll('section h2,#studio,#console,#route-map,#film aside').forEach(el => entrance.observe(el));
-  }
-  window.addEventListener('DOMContentLoaded',enter,{once:true});
-  // Bring the requested article into focus on long pages.
-  window.addEventListener('hashchange',() => {
-    if (!enabled()) return;
-    requestAnimationFrame(() => {
-      const el = document.getElementById(location.hash.slice(1));
-      if (!el) return;
-      const heading = el.querySelector('h2,h3,summary') || el;
-      reveal(heading,0,-13,0);
-    });
-  });
-  return {enabled,tween,reveal,cascade,mark,suggest,change,visit,typeTitle,trace,forgetArticles,showArticles};
+    cascade(document.querySelectorAll('#quick-steps li'),58);
+    cascade(document.querySelectorAll('#rail .top-link'),33);
+    cascade(document.querySelectorAll('.lead-actions a'),38);
+  },{once:true});
+  return {enabled,tween,reveal,cascade,mark,suggest,change,visit,typeTitle,trace};
 })();
