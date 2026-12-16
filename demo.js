@@ -7,7 +7,6 @@ const filmsByTopic={
   9:['variants','look','builder','background','fonts-demo','panel'],10:['recovery','work'],
   11:['invite','warp','tgws'],12:['deploy'],13:['search','settings-tour','expert','work']
 };
-const windowsFilms=[14,15,16,17,18,22,23,24];
 const gifs=new Set(['look','builder','fonts-demo','background','routing-demo','variants','invite','tgws','warp','recovery','pattern','search','panel','auto','rule','import']);
 const variants=[
   ['classic','Классическая','Тёмная',0],['classic-light','Классическая','Светлая',0],
@@ -144,7 +143,9 @@ const pathFor={
   modules:modulePath,auto:autoPath,'routing-demo':timeSteps,
   rule:[groupStart,groupEnd,ruleStart,ruleDomain,ruleDest,restStart,restEnd],
   streams:[vkOpen,screenRef('vk-calls','Потоки по умолчанию',133,268,217,41,'Прокрутите VK Turn до раздела «Потоки по умолчанию».'),
-    screenRef('vk-streams','Потоки QWDTT',136,164,217,90,'Выберите свой протокол. Максимум потоков не всегда даёт лучшую скорость.')],
+    screenRef('turn-speed','Потоки CSQTT',135,357,218,101,'У обычного CSQTT своя шкала. Для CSQTT 2.5 · swg-panel проверьте следующий регулятор.'),
+    screenRef('turn-speed','CSQTT 2.5 · swg-panel',135,486,218,142,'Этот регулятор относится к swg-panel. В самом профиле может быть задано отдельное значение.'),
+    screenRef('vk-streams','Потоки QWDTT',136,164,217,90,'Для QWDTT и WDTT выберите соответствующую шкалу. Сравните скорость до и после изменения.')],
   agent:[customSource,agentStep,agentEnd],
   large:[subHome,subPlus,addSub,sample('Большой профиль',['*Добавить','Пропустить'],'Добавьте профиль только если доверяете источнику.')],
   manual:[autoOpen,screenRef('auto','Выбранные серверы',134,453,224,35,'Выберите ручной отбор и нажмите карандаш.'),
@@ -614,7 +615,7 @@ function explain(ui,key,mode,chapter){
   const frame=create('div','media-frame '+(cut?'landscape':'portrait'));
   const description=cut?'Нажмите шаг для перехода к нему. На записи интерфейс из руководства 1.1.2.':data.help;
   const title=cut?guides[chapter].name:data.label;
-  const url=cut?'windows/lesson-'+chapter+'.mp4':key+'.'+(mode==='gif'?'gif':'mp4')+'?v=guide2';
+  const url=cut?'windows/lesson-'+chapter+'.mp4':key+'.'+(mode==='gif'?'gif':'mp4')+'?v=guide3';
   const isGIF=mode==='gif';
   const media=isGIF?imageSource(url,title):create('video');
   const hint=create('p','lesson-note',description);
@@ -689,6 +690,24 @@ function explain(ui,key,mode,chapter){
   };
 }
 
+// Supplementary questions reuse the same stepper and the same recording slot.
+const related={
+  updates:{scenes:faqScenes[26]},editor:{scenes:faqScenes[35]},
+  hwid:{scenes:faqScenes[39]},large:{scenes:pathFor.large},
+  connectionChecks:{scenes:[vpnRow,screenRef('connection-checks','Сайты автоопределения БС',135,318,222,203,'Первые два сайта проверяются напрямую, третий через VPN. Проверьте, доступны ли ваши тестовые сайты.') ]},
+  csqtt:{scenes:faqScenes[45]},vkAccount:{scenes:faqScenes[48]},streams:{scenes:pathFor.streams},
+  wifiBs:{scenes:[vkOpen,screenRef('turn-more','Автопауза БС',135,504,225,109,'Прокрутите до «БС и Wi-Fi». Выберите автопаузу на любом Wi-Fi или только в доверенных сетях.')]},
+  modules:{scenes:modulePath},time:{scenes:timeSteps,clip:'routing-demo'},
+  useBs:{scenes:[...routeTours.bs[0],...routeTours.bs[1]]},
+  advancedDNS:{scenes:[openDns,...pathFor.dns.slice(5)],clip:'dns'},
+  proxy:{scenes:faqScenes[30],clip:'vpn'},kill:{scenes:[vpnRow,pathFor.vpn[3]],clip:'vpn'},
+  panel:{scenes:pathFor.panel,clip:'panel'},builder:{lab:2,clip:'builder'},features:{lab:3,clip:'look'},
+  'fonts-demo':{scenes:pathFor['fonts-demo'],clip:'fonts-demo'},background:{scenes:pathFor.background,clip:'background'},
+  work:{scenes:pathFor.work,clip:'work'},recovery:{scenes:pathFor.recovery,clip:'recovery'},
+  deployLog:{scenes:[ways[12][0],screenRef('deploy','Серверы и панели',135,117,233,62,'Откройте «Серверы и панели». Сверьте состояние нужного сервера и последний этап операции.')]},
+  expert:{scenes:pathFor.expert,clip:'expert'},report:{scenes:reportPath}
+};
+
 // For chapters with a recording, the step buttons synchronise with the matching part of the recording.
 return function(panel,id,requested,selected,questionId,routeKey){
   const wFilm=windowsFilms.includes(id);
@@ -702,7 +721,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
   toolbar.setAttribute('aria-label','Вид демонстрации');
   const plots=create('div','clip-options');
   let active=keys.includes(requested)?requested:keys[0];
-  let selectedMode,seek,dropdown,lab=false;
+  let selectedMode,seek,dropdown,lab=false,supplement=null;
   const ui={stage,selected,desktop:id>=14,hasFilm:Boolean(keys.length||wFilm),mode:show,stop:null};
   const hasDemo=!wFilm;
   const modes=[];
@@ -716,6 +735,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
   if(keys.some(k=>gifs.has(k)))tab('GIF','gif');
   if(keys.length>1){
     dropdown=picker('Запись',keys.map(k=>[k,clips[k].label]),active,key=>{
+      supplement=null;
       active=key;
       if(id===11)selected(keys.indexOf(key));
       show(selectedMode==='gif'&&gifs.has(active)?'gif':'video');
@@ -738,7 +758,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
     selectedMode=mode;
     box.dataset.mode=mode;
     selected(-1);
-    const q=faqScenes[questionId];
+    const q=supplement?.scenes||faqScenes[questionId];
     const route=id===7&&active==='rule';
     lab=id===9&&!q&&(explicit||!['panel','background','fonts-demo'].includes(active));
     const current=modes.find(b=>b.dataset.mode===mode);
@@ -756,7 +776,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
     old?.remove();
     if(mode==='demo'){
       if(lab){
-        seek=appearance(ui,questionId===59?3:active==='builder'?2:0);
+        seek=appearance(ui,supplement?.lab??(questionId===59?3:active==='builder'?2:0));
         if(initial!=null)seek(initial);
       }else{
         const detail=!explicit&&(id===11||id===9||requested||['pattern','work','recovery','routing-demo','search','expert','settings-tour','dns'].includes(active));
@@ -774,7 +794,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
           else if(scenes===pathFor.search)stepMap=scenes.map(()=>0);
         }
         const n=initial!=null&&stepMap?Math.max(0,stepMap.indexOf(initial)):initial;
-        seek=stepper(ui,scenes,n??0,stepMap);
+        seek=stepper(ui,scenes,n??0,supplement?scenes.map(()=>-1):stepMap);
       }
     }else{
       if(wFilm||!dropdown){
@@ -790,7 +810,19 @@ return function(panel,id,requested,selected,questionId,routeKey){
     (requested&&keys.includes(requested)||![0,1,4,9].includes(id)));
   show(startVideo?'video':'demo');
   return {
+    detail(key){
+      if(typeof key==='number'){
+        if(wFilm)seek(key);else show('demo',key,true);
+        return;
+      }
+      supplement=related[key];
+      if(!supplement)return;
+      active=supplement.clip||keys[0];
+      if(dropdown)dropdown.querySelector('select').value=active;
+      show('demo');
+    },
     step(i){
+      supplement=null;
       if(wFilm)seek(i);
       else if(id===11){
         active=keys[i];

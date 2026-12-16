@@ -113,7 +113,8 @@ const films=[
  ['Приглашение',11,'invite'],['WARP',11,'warp'],['Telegram WS',11,'tgws'],
  ['Движки',6,'modules'],['Автодеплой',12,'deploy'],['Настройки',13,'settings-tour'],['Расширенные',13,'expert'],
  ['Боковая панель',9,'panel'],['Восстановление',10,'recovery'],['Фон и уведомления',10,'work'],
- ['БС по названию',3,'pattern'],['Поиск по настройкам',13,'search']
+ ['БС по названию',3,'pattern'],['Поиск по настройкам',13,'search'],
+ ...windowsFilms.map(id=>[guides[id].label,id,'win-'+id])
 ];
 function railGroup(name,title,symbol,items){
   const drawer=create('div','drawer'),body=create('div','rail-items'),links=create('div');
@@ -144,6 +145,19 @@ const platforms=['Android','Windows'].map((name,i)=>{
 railLinks.append(create('div','rail-break'));
 railLinks.append(link('routes','top-link','Схемы маршрутов','route'));
 const videos=railGroup('lessons','Видеоуроки','play',films.map(([label,,key])=>['clip-'+key,label]));
+const filmMenu=$('#group-lessons>div');
+const filmOptions=create('div','video-platform');
+filmOptions.setAttribute('role','group');
+filmOptions.setAttribute('aria-label','Платформа видеоуроков');
+const filmLinks=Array.from(filmMenu.children);
+function videoPlatform(windows,animate=false){
+  uiMotion.mark(filmOptions,filmOptions.children[Number(windows)]);
+  filmLinks.forEach((item,i)=>{item.hidden=(films[i][1]>=14)!==windows});
+  if(animate)uiMotion.cascade(filmLinks,24);
+}
+filmOptions.append(action('Android',()=>videoPlatform(false,true)),action('Windows',()=>videoPlatform(true,true)));
+filmMenu.prepend(filmOptions);
+videoPlatform(false);
 railLinks.append(link('faq','top-link','Частые вопросы','help'),link('about','top-link','О проекте','about'));
 function revealSelection(){
   const active=railLinks.querySelector('[aria-current="page"]');
@@ -170,14 +184,37 @@ function selectMenu(slug){
 
 
 const search=$('#find'),results=$('#results');
-const normalize=text=>text.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
+const synonyms=new Map(Object.entries({
+  впн:'vpn',днс:'dns',вк:'vk',тимс:'teams',варп:'warp',телеграм:'telegram',телеграмм:'telegram',самсунг:'samsung',
+  андроид:'android',виндовс:'windows',виндоус:'windows',винда:'windows',апк:'apk',инвайт:'invite',
+  хэш:'хеш',хэши:'хеши',хэшей:'хешей',сплит:'split',туннелинг:'туннелирование',маршрутизация:'маршруты',
+  иксрей:'xray',куар:'qr'
+}));
+function normalize(text){
+  return text.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim().split(' ')
+    .map(word=>synonyms.get(word)||word).join(' ');
+}
 const searchIndex=[];
+const keywords={
+  'topic-2':'добавить сервер ссылка qr импорт буфер обмена',
+  'topic-8':'нет интернета не загружаются сайты',
+  'topic-11':'куда вставить код приглашение',
+  'topic-13':'где настройки логов экспорт',
+  'topic-27':'не грузит страницы нет интернета после подключения',
+  'topic-48':'vk teams аккаунт вход хеш хеши без хеша без хешей',
+  'topic-51':'исключения split туннелирование приложения',
+  'topic-58':'обои изображение фоновый узор',
+  'topic-59':'пропала вкладка скрыть вернуть показать разделы',
+  'clip-panel':'показать вернуть убрать скрыть закрепить открепить боковая панель',
+  'clip-builder':'переставить передвинуть вкладки порядок разделов',
+  'clip-fonts-demo':'поменять изменить выбрать шрифт приложения'
+};
 function indexEntry(slug,title,kind,body=''){
-  searchIndex.push({slug,title,kind,words:normalize(title),all:normalize([title,kind,body].join(' '))});
+  searchIndex.push({slug,title,kind,words:normalize(title),all:normalize([title,kind,body,keywords[slug]].join(' '))});
 }
 guides.forEach((g,i)=>indexEntry('topic-'+i,g.name,i<14?'Android':'Windows',[g.path,g.label,g.steps,g.extra].flat(Infinity).join(' ')));
 Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Вопрос',q.content.replace(/<[^>]*>/g,' ')));
-films.forEach(([name,,clip])=>indexEntry('clip-'+clip,name,'Видео',clips[clip]?.help||''));
+films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
 indexEntry('routes','Смешанная маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
 indexEntry('about','О проекте','MCRF','исходники GitHub скачать сообщить об ошибке');
 let focused=-1;
@@ -243,7 +280,7 @@ document.addEventListener('keydown',event=>{
     else if(document.body.classList.contains('menu-open'))menu(false,true);
     else if(hidePrefs.matches&&!prefs.hidden){preferences(false);$('#prefs-toggle').focus()}
   }
-  if(((event.key==='/'&&!event.metaKey&&!event.ctrlKey)||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'))&&
+  if(((event.key==='/'&&!event.metaKey&&!event.ctrlKey)||((event.ctrlKey||event.metaKey)&&(event.code==='KeyK'||event.key.toLowerCase()==='k')))&&
      !event.target.matches('input,textarea,select')){
      event.preventDefault();menu(false);preferences(false);
      search.focus();search.select();
@@ -276,7 +313,7 @@ function table(container,headers,rows,apk=false){
   }
   container.append(grid);
 }
-function notes(container,g){
+function notes(container,g,panel){
   for(const [role,a,b,...rest] of g.extra){
     if(role==='table')table(container,[a,b],rest);
     else if(role==='apk')table(container,['Устройство','Файл для скачивания'],[
@@ -289,7 +326,21 @@ function notes(container,g){
     }else if(role==='Замечание')container.append(create('p','caution',a));
     else{
       const detail=create('details');
-      detail.append(create('summary','',role),create('p','',a));container.append(detail);
+      detail.name='lesson-extras';
+      detail.append(create('summary','',role),create('p','',a));
+      if(b!==undefined){
+        const show=()=>viewer?.detail(b);
+        detail.ontoggle=()=>{
+          if(detail.open&&detail.isConnected)show();
+        };
+        const jump=action('Показать на экране',()=>{
+          show();
+          panel.scrollIntoView({block:'start',behavior:uiMotion.enabled()?'smooth':'instant'});
+          panel.focus({preventScroll:true});
+        },'jump-demo','play');
+        detail.append(jump);
+      }
+      container.append(detail);
     }
   }
 }
@@ -315,7 +366,8 @@ function lesson(id,clip){
       else step.removeAttribute('aria-current');
     });
   };
-  notes(more,g);
+  panel.tabIndex=-1;
+  notes(more,g,panel);
   article.append(heading,steps,panel,more);
   const pager=create('nav','pager');
   pager.setAttribute('aria-label','Соседние инструкции');
@@ -417,7 +469,7 @@ function homeOS(isWin,animate=true){
   dl.href='https://github.com/vnenapravo7-source/mcrf/releases/tag/'+(isWin?'v1.2':'android-v2.1.1');
   dl.replaceChildren('Скачать MCRF для '+(isWin?'Windows':'Android'),icon('arrow'));
   homePoster.classList.toggle('desktop',isWin);
-  const src=isWin?'windows/lesson-17.mp4':'import.mp4?v=guide2';
+  const src=isWin?'windows/lesson-17.mp4':'import.mp4?v=guide3';
   if(preview.getAttribute('src')!==src)preview.src=src;
   preview.setAttribute('aria-label',isWin?'Добавление сервера в Windows':'Подписки в MCRF для Android');
   const shortcuts=$('#shortcuts');
@@ -452,9 +504,13 @@ function navigate(fragment,fromLink=false){
   const page=guides[id]?chapters:question||slug==='faq'?faq:
     slug==='routes'?$('#routes'):slug==='about'?$('#about'):$('#home');
   menu(false);preferences(false);
-  hideSearch();
-  search.value='';
-  if(search.matches(':focus'))search.blur();
+  // Input can receive focus while the last script is loading in the embed.
+  if(!fromLink&&document.activeElement===search)listResults();
+  else{
+    hideSearch();
+    search.value='';
+    if(search.matches(':focus'))search.blur();
+  }
   uiMotion.suggest('Поиск по вики');
   stopViewer();
   chapters.replaceChildren();
@@ -463,7 +519,7 @@ function navigate(fragment,fromLink=false){
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
   if(page===chapters){
-    if(film)videos(true);
+    if(film){videoPlatform(id>=14);videos(true)}
     else platforms[Number(id>=14)](true);
     lesson(id,key);
   }else if(page===faq){

@@ -121,6 +121,8 @@ button:enabled:hover,.action:hover,select:hover{border-color:color-mix(in srgb,v
 .rail-items{display:grid;grid-template-rows:0fr}
 .drawer[data-open] .rail-items{grid-template-rows:1fr}
 .rail-items>div{min-height:0;overflow:hidden}
+.video-platform{display:flex;margin:4px 2px 6px 12px;gap:4px}
+.rail-links .video-platform button{flex:1;min-width:0;padding:6px 3px;min-height:39px;font-size:15px;text-align:center;border:1px solid transparent}
 .rail-links .sub-link{position:relative;display:block;margin-left:20px;padding:9px 5px 9px 23px;font-size:16px;line-height:1.28;border-radius:0 var(--soft) var(--soft) 0}
 .sub-link::before{position:absolute;content:"";inset:0 auto 0 0;width:1px;background:var(--line)}
 .rail-links a[aria-current]{background:var(--highlight);color:var(--accent)}
@@ -209,6 +211,12 @@ table:has(td a) td:first-child{width:30%}
 .notes summary,#route-how summary{color:var(--accent)}
 .notes details p,#route-how li{margin-top:10px}
 .notes details p{color:var(--muted)}
+.jump-demo{margin-top:12px;padding:8px 13px;color:var(--accent);font-size:16px}
+.lesson .visual{scroll-margin-block-start:6px}
+.lesson .visual:focus:not(:focus-visible){outline:none}
+@media(min-width:781px) and (min-height:880px){
+  .jump-demo{display:none}
+}
 .notes .related,.answer-copy .related{margin-top:7px;justify-content:flex-start;width:fit-content}
 .pager{display:flex;gap:14px;justify-content:space-between;margin-top:36px;border-top:1px solid var(--line);padding-top:14px}
 .pager a{max-width:49%;color:var(--muted)}

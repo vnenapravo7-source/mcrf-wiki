@@ -43,18 +43,18 @@ h1[tabindex="-1"]:focus,main:focus{outline:none}
 #route-how summary::before{top:calc(.78em + 5px)}
 :is(.notes details,#route-how)[open] summary::before{transform:rotate(135deg)}
 /* Selected surface moves between options, leaving the labels still. */
-:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts){
+:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts,.video-platform){
   --selected:color-mix(in srgb,var(--accent) 18%,var(--bg));
   --edge:color-mix(in srgb,var(--accent) 68%,var(--bg));
   position:relative;isolation:isolate
 }
-:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts) button[aria-pressed=true]{
+:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts,.video-platform) button[aria-pressed=true]{
   background:var(--selected);color:var(--accent);border-color:var(--edge)
 }
-:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts)[data-slide] button[aria-pressed=true]{
+:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts,.video-platform)[data-slide] button[aria-pressed=true]{
   background:transparent;border-color:transparent
 }
-:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts)[data-slide]::before{
+:is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts,.video-platform)[data-slide]::before{
   content:"";position:absolute;inset:0 auto auto 0;z-index:-1;background:var(--selected);border:1px solid var(--edge);
   width:var(--tab-w);height:var(--tab-h);box-sizing:border-box;pointer-events:none;
   border-radius:min(13px,var(--radius));transform-origin:top left
@@ -94,7 +94,7 @@ html[data-motion=on] :is(button,.action,.related,.sub-link,.top-link,.pager a,.s
   transition:scale 145ms var(--quick),translate 190ms var(--quick),border-color 175ms ease,
              color 150ms ease,background-color 170ms ease
 }
-html[data-motion=on] :is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts) button{transition-property:color,scale}
+html[data-motion=on] :is(#platform,#route-examples,.media-tabs,.faq > nav,.lab-modes,.lab-fonts,.video-platform) button{transition-property:color,scale}
 html[data-motion=on] button:enabled:active{scale:.965;transition-duration:95ms}
 html[data-motion=on] .short-link .glyph:last-child{transition:transform 245ms var(--quick)}
 html[data-motion=on] .answers summary::after,html[data-motion=on] :is(.notes,#route-how) summary::before{
