@@ -23,6 +23,7 @@ const drawings={
   layers:'M3 7l9-4 9 4-9 4-9-4M3 12l9 4 9-4M3 17l9 4 9-4',
   expand:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
   replay:'M3 5v6h6M4 10a8 8 0 1 1 1 6',
+  chain:'m9 15 6-6m-5.8-2.7 2.4-2.4a6 6 0 0 1 8.5 8.5l-2.4 2.4m-3 3-2.3 2.3a6 6 0 0 1-8.5-8.5l2.4-2.4',
   done:'M4 12l5 5L20 6',
   arrow:'M4 12h16m-6-6 6 6-6 6'
 };
@@ -187,36 +188,71 @@ const search=$('#find'),results=$('#results');
 const synonyms=new Map(Object.entries({
   впн:'vpn',днс:'dns',вк:'vk',тимс:'teams',варп:'warp',телеграм:'telegram',телеграмм:'telegram',самсунг:'samsung',
   андроид:'android',виндовс:'windows',виндоус:'windows',винда:'windows',апк:'apk',инвайт:'invite',
-  хэш:'хеш',хэши:'хеши',хэшей:'хешей',сплит:'split',туннелинг:'туннелирование',маршрутизация:'маршруты',
-  иксрей:'xray',куар:'qr'
+  хэш:'хеш',хэши:'хеш',хэшей:'хеш',хеши:'хеш',хешей:'хеш',хеша:'хеш',сплит:'split',туннелинг:'туннелирование',
+  маршрутизация:'маршруты',маршрутов:'маршруты',иксрей:'xray',куар:'qr',хвид:'hwid',айпи:'ip',
+  изменить:'сменить',поменять:'сменить',смена:'сменить',имени:'название',названию:'название',
+  сайты:'сайт',сайтов:'сайт',сайта:'сайт',яндекс:'yandex',ру:'ru',российские:'ru',
+  серверы:'сервер',серверов:'сервер',сервера:'сервер',подписку:'подписка',подписки:'подписка',
+  логи:'журнал',лог:'журнал',скинуть:'отправить',шрифты:'шрифт',темы:'тема',тему:'тема',
+  скачать:'установка',установить:'установка',настройка:'настроить',ошибка:'проблема'
 }));
+const filler=new Set('а в во на для по при к со с у из как где что зачем почему такое куда какой какая какие чем есть можно ли мне'.split(' '));
 function normalize(text){
-  return text.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim().split(' ')
+  return text.toLowerCase().replaceAll('ё','е')
+    .replace(/wi[\s-]*fi|вай[\s-]*фай/g,'wifi')
+    .replace(/не (?:работа|открыва|загружа|грузи)[а-я]*|(?:нет|без) интернета/g,'недоступно')
+    .replace(/[^а-яa-z0-9]+/g,' ').trim().split(' ')
     .map(word=>synonyms.get(word)||word).join(' ');
 }
 const searchIndex=[];
 const keywords={
-  'topic-2':'добавить сервер ссылка qr импорт буфер обмена',
-  'topic-8':'нет интернета не загружаются сайты',
+  'topic-0':'установка android обновление приложения телефон apk',
+  'topic-1':'подключить телефон включить vpn весь телефон режим туннель',
+  'topic-2':'добавить сервер ссылка открыть qr сканировать qr импорт буфер обмена',
+  'topic-3':'что такое бс включить бс режим бс определение белые списки',
+  'topic-5':'вк звонки добавить хеш вводить хеш вручную',
+  'topic-7':'добавить правило разделить трафик маршруты приложения',
+  'topic-8':'настроить dns сменить dns ipv4 ipv6',
+  'topic-9':'темы приложения варианты цвет поменять тему',
   'topic-11':'куда вставить код приглашение',
-  'topic-13':'где настройки логов экспорт',
-  'topic-27':'не грузит страницы нет интернета после подключения',
-  'topic-48':'vk teams аккаунт вход хеш хеши без хеша без хешей',
+  'topic-13':'где логи настройки логов экспорт',
+  'topic-14':'установка windows запуск компьютер пк',
+  'topic-15':'настроить tun windows сбросить настройки резервная копия',
+  'topic-27':'не грузит страницы нет интернета после подключения vpn проблема yandex ru сайт',
+  'topic-28':'не обновляется подписка не работает ссылка импорт проблема',
+  'topic-30':'режим без vpn прокси',
+  'topic-39':'что такое hwid',
+  'topic-42':'бс по имени название метка',
+  'topic-46':'медленный исход скорость отдача upload пропускная способность мбит',
+  'topic-48':'vk teams аккаунт вход хеш без хеша',
   'topic-51':'исключения split туннелирование приложения',
-  'topic-58':'обои изображение фоновый узор',
+  'topic-54':'трафик по времени расписание wifi',
+  'topic-58':'обои изображение фоновый узор сменить фон',
   'topic-59':'пропала вкладка скрыть вернуть показать разделы',
+  'topic-61':'отправить логи журнал отчет',
+  'topic-63':'нет подключения не могу подключить не соединяется ошибка подключения vpn',
+  'topic-64':'реконнект обрыв отключается переподключение по кругу пропадает соединение',
+  'topic-67':'убрать закрепление открепить боковая панель',
+  'topic-69':'пропали разделы вернуть вкладки',
+  'topic-70':'включить настроить туннель tun для пк всего компьютера',
+  'topic-75':'где логи windows',
+  'routes-time':'wifi расписание будни рабочее время',
   'clip-panel':'показать вернуть убрать скрыть закрепить открепить боковая панель',
   'clip-builder':'переставить передвинуть вкладки порядок разделов',
   'clip-fonts-demo':'поменять изменить выбрать шрифт приложения'
 };
 function indexEntry(slug,title,kind,body=''){
-  searchIndex.push({slug,title,kind,words:normalize(title),all:normalize([title,kind,body,keywords[slug]].join(' '))});
+  const tags=normalize(keywords[slug]||'');
+  searchIndex.push({slug,title,kind,tags,words:normalize(title),all:normalize([title,kind,body,tags].join(' '))});
 }
 guides.forEach((g,i)=>indexEntry('topic-'+i,g.name,i<14?'Android':'Windows',[g.path,g.label,g.steps,g.extra].flat(Infinity).join(' ')));
-Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Вопрос',q.content.replace(/<[^>]*>/g,' ')));
+Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Вопрос',[
+  q.guide>=14?'Windows':'Android',q.content.replace(/<[^>]*>/g,' ')
+].join(' ')));
 films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
 indexEntry('routes','Смешанная маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
-indexEntry('about','О проекте','MCRF','исходники GitHub скачать сообщить об ошибке');
+for(const {slug,title,description} of routingExamples.index)indexEntry(slug,title,'Схема',description);
+indexEntry('about','О проекте','MCRF','исходники GitHub скачать сообщить об ошибке как пользоваться вики обзор справочника видео горячие клавиши');
 let focused=-1;
 function hideSearch(){
   results.hidden=true;
@@ -234,11 +270,20 @@ function focusResult(i){
 }
 function listResults(){
   const query=normalize(search.value);
-  const words=query.split(' ');
   let rows;
   if(query){
-    const score=item=>item.words===query?4:item.words.startsWith(query)?3:words.every(w=>item.words.includes(w))?2:1;
-    rows=searchIndex.filter(item=>words.every(word=>item.all.includes(word)));
+    const terms=[...new Set(query.split(' '))];
+    const meaningful=terms.filter(t=>!filler.has(t));
+    const words=meaningful.length?meaningful:terms;
+    // Keep short terms like «БС» separate from the middle of an unrelated word.
+    const has=(text,w)=>w.length>=3?text.includes(w):(' '+text+' ').includes(' '+w+' ');
+    const score=item=>{
+      if(item.words===query)return 100;
+      if(item.words.startsWith(query))return 90;
+      if(item.tags.includes(query))return 80;
+      return words.reduce((n,w)=>n+(has(item.words,w)?6:has(item.tags,w)?4:1),0)/words.length;
+    };
+    rows=searchIndex.filter(item=>words.every(word=>has(item.all,word)));
     rows.sort((a,b)=>score(b)-score(a));
   }else rows=['topic-0','topic-2','topic-9','routes','topic-49'].map(key=>searchIndex.find(item=>item.slug===key));
   results.replaceChildren();
@@ -274,7 +319,7 @@ document.addEventListener('pointerdown',event=>{
   if(!event.target.closest('#prefs,#prefs-toggle'))preferences(false);
 });
 document.addEventListener('keydown',event=>{
-  if($('#zoomed').open)return;
+  if(document.querySelector('dialog[open]'))return;
   if(event.key==='Escape'){
     if(!results.hidden){event.preventDefault();hideSearch();search.blur()}
     else if(document.body.classList.contains('menu-open'))menu(false,true);
@@ -295,6 +340,50 @@ function stopViewer(){
   viewer?.dispose();
   viewer=null;
 }
+const linkDialog=$('#link-dialog'),linkStatus=$('#link-status');
+function shareLink(getSlug,label){
+  let linkTimer;
+  const reset=()=>{
+    clearTimeout(linkTimer);
+    button.classList.remove('copied');
+    button.replaceChildren(icon('chain'),'Ссылка');
+    linkStatus.textContent='';
+  };
+  const button=action('Ссылка',async()=>{
+    const url=new URL(location.href);
+    url.search='';
+    url.hash=getSlug();
+    try{
+      await navigator.clipboard.writeText(url.href);
+    }catch{
+      const field=linkDialog.querySelector('input');
+      field.value=url.href;
+      if(!linkDialog.open)linkDialog.showModal();
+      field.focus();field.select();
+      return;
+    }
+    if(!button.isConnected||url.hash!=='#'+getSlug())return;
+    clearTimeout(linkTimer);
+    linkStatus.textContent='Ссылка скопирована';
+    button.classList.add('copied');
+    button.replaceChildren(icon('done'),'Готово');
+    uiMotion.reveal(button.firstChild,0,-5,0);
+    linkTimer=setTimeout(reset,1650);
+  },'share-link','chain');
+  button.title='Скопировать ссылку на '+label;
+  button.setAttribute('aria-label',button.title);
+  button.addEventListener('reset-copy',reset);
+  return button;
+}
+linkDialog.querySelector('button').onclick=()=>linkDialog.close();
+linkDialog.querySelector('input').onclick=e=>e.target.select();
+const routeShare=shareLink(()=>'routes-'+routingExamples.current,'схему');
+$('#routes .route-heading').append(routeShare);
+$('#routes').addEventListener('wiki-route',({detail})=>{
+  if(routeShare.classList.contains('copied'))routeShare.dispatchEvent(new Event('reset-copy'));
+  remember('routes-'+detail);
+  document.title=$('#route-title').textContent+' · MCRF Wiki';
+});
 function table(container,headers,rows,apk=false){
   const grid=create('table');
   const top=grid.createTHead().insertRow();
@@ -328,11 +417,13 @@ function notes(container,g,panel){
       const detail=create('details');
       detail.name='lesson-extras';
       detail.append(create('summary','',role),create('p','',a));
+      detail.ontoggle=()=>{
+        if(!detail.open||!detail.isConnected)return;
+        uiMotion.reveal(detail.querySelector('p'));
+        if(b!==undefined)viewer?.detail(b);
+      };
       if(b!==undefined){
         const show=()=>viewer?.detail(b);
-        detail.ontoggle=()=>{
-          if(detail.open&&detail.isConnected)show();
-        };
         const jump=action('Показать на экране',()=>{
           show();
           panel.scrollIntoView({block:'start',behavior:uiMotion.enabled()?'smooth':'instant'});
@@ -351,6 +442,7 @@ function lesson(id,clip){
   const heading=create('div','lesson-heading');
   heading.append(create('div','eyebrow',id>=14?'Windows 1.2':'Android 2.1.1'),
     create('h1','lesson-title',g.name),create('div','path',g.path));
+  heading.firstChild.append(shareLink(()=>viewer?.linkTarget()||'topic-'+id,'инструкцию'));
   const steps=create('ol','instructions');
   const panel=create('div','visual'),more=create('div','notes');
   g.steps.forEach(([title,copy],i)=>{
@@ -396,18 +488,24 @@ function questionsInGroup(index,expanded){
     const answer=create('div','answer');
     const text=create('div','answer-copy');
     text.innerHTML=q.content;
-    const go=link('topic-'+q.guide,'related',guides[q.guide].label,'arrow');
-    text.append(go);
+    const g=guides[q.guide];
+    const go=link('topic-'+q.guide,'related',g.label==='Главная'?g.name:g.label,'arrow');
+    const links=create('div','answer-links');
+    links.append(go,shareLink(()=>'topic-'+id,'ответ'));
+    text.append(links);
     const panel=create('div','visual');
+    const example=q.example&&routingExamples.index.find(item=>item.slug==='routes-'+q.example);
+    if(example){
+      text.append(link(example.slug,'example-link',example.title,'route'));
+    }
     answer.append(text,panel);
     details.append(summary,answer);
     details.ontoggle=()=>{
       if(!details.isConnected)return;
       if(details.open){
         stopViewer();
-        const key={36:'invite',37:'agent',38:'agent',39:'agent',40:'large',41:'manual',42:'pattern',43:'manual',
-          46:'streams',47:'per-server',51:'apps',52:'domain',53:'rest',54:'routing-demo',56:'ip',57:'variants',58:'background',59:'look',60:'variants'}[id];
-        viewer=displayGuide(panel,q.guide,key,()=>{},id);
+        viewer=displayGuide(panel,q.guide,q.clip,()=>{},id);
+        uiMotion.reveal(answer);
         if(location.hash!=='#topic-'+id)remember('topic-'+id,true);
         document.title=q.name+' · MCRF Wiki';
         requestAnimationFrame(()=>{
@@ -437,14 +535,32 @@ faqTopics.forEach(([name,ids],i)=>{
 
 // Keep the two starting points short and give every link a stable target.
 const primary=$('#platform'),intro=$('.welcome p'),homePoster=$('.poster');
-let desktop=false,autoPreview=false;
+let desktop,autoPreview=false,previewPaused=false;
 function syncPreview(){
-  if(!$('#home').hidden && autoPreview && uiMotion.enabled() && !document.hidden){
+  if($('#home').hidden||!autoPreview||document.hidden){
+    if(!preview.paused)preview.pause();
+    return;
+  }
+  const src=desktop?'windows/lesson-17.mp4':'import.mp4?v=guide3';
+  if(preview.getAttribute('src')!==src){
+    previewPaused=false;
+    preview.poster=desktop?'start-windows.webp':'start-android.webp';
+    preview.src=src;
+  }
+  preview.loop=uiMotion.enabled();
+  if(preview.loop&&!previewPaused&&preview.paused){
     preview.play().catch(()=>{ /* Native controls are always available. */ });
-  }else preview.pause();
+  }
 }
+preview.onpause=()=>{
+  if(autoPreview&&!document.hidden&&!$('#home').hidden&&uiMotion.enabled())previewPaused=true;
+};
+preview.onplay=()=>{previewPaused=false};
 new IntersectionObserver(([entry])=>{autoPreview=entry.isIntersecting;syncPreview()},{threshold:.1}).observe(preview);
-window.addEventListener('wiki-motion',syncPreview);
+window.addEventListener('wiki-motion',()=>{
+  if(!uiMotion.enabled())preview.pause();
+  syncPreview();
+});
 document.addEventListener('visibilitychange',syncPreview);
 function homeOS(isWin,animate=true){
   desktop=isWin;
@@ -469,8 +585,6 @@ function homeOS(isWin,animate=true){
   dl.href='https://github.com/vnenapravo7-source/mcrf/releases/tag/'+(isWin?'v1.2':'android-v2.1.1');
   dl.replaceChildren('Скачать MCRF для '+(isWin?'Windows':'Android'),icon('arrow'));
   homePoster.classList.toggle('desktop',isWin);
-  const src=isWin?'windows/lesson-17.mp4':'import.mp4?v=guide3';
-  if(preview.getAttribute('src')!==src)preview.src=src;
   preview.setAttribute('aria-label',isWin?'Добавление сервера в Windows':'Подписки в MCRF для Android');
   const shortcuts=$('#shortcuts');
   shortcuts.replaceChildren(...(isWin?[
@@ -484,25 +598,45 @@ function homeOS(isWin,animate=true){
   if(animate){uiMotion.cascade(list.children,43);uiMotion.reveal(preview,0,9,0);uiMotion.cascade(shortcuts.children,40)}
   syncPreview();
 }
-for(const [i,b] of Array.from(primary.children).entries())b.onclick=()=>{if(desktop!==Boolean(i))homeOS(i===1)};
-homeOS(false,false);
+for(const [i,b] of Array.from(primary.children).entries())b.onclick=()=>{
+  if(desktop===Boolean(i))return;
+  remember(i?'home-windows':'home');
+  homeOS(i===1);
+};
 const oldPages={book:'topic-0',android:'topic-0',windows:'topic-14',look:'topic-9',film:'clip-look',
   'topic-62':'about',console:'topic-13',interface:'topic-9',start:'home',traffic:'routes',help:'faq'};
 const screens=[...document.querySelectorAll('main>.view')];
+const tour=$('#tour'),moments=Array.from($('.walkthrough figcaption').children);
+for(const moment of moments){
+  moment.onclick=()=>{
+    tour.currentTime=Number(moment.dataset.time);
+    tour.play().catch(()=>{ /* The player also has native controls. */ });
+  };
+}
+tour.ontimeupdate=()=>{
+  const active=moments.filter(item=>Number(item.dataset.time)<=tour.currentTime).pop();
+  for(const item of moments){
+    if(item===active)item.setAttribute('aria-current','true');
+    else item.removeAttribute('aria-current');
+  }
+};
 function remember(slug,replace=false){
   if(location.hash==='#'+slug)return;
   try {history[replace?'replaceState':'pushState'](null,'','#'+slug)}
   catch { if(replace)location.replace('#'+slug);else location.hash=slug }
 }
 function navigate(fragment,fromLink=false){
-  const slug=oldPages[fragment]||fragment;
+  document.querySelectorAll('.share-link.copied').forEach(button=>button.dispatchEvent(new Event('reset-copy')));
+  const slug=Object.hasOwn(oldPages,fragment)?oldPages[fragment]:fragment;
+  const isRoute=slug==='routes'||routingExamples.index.some(item=>item.slug===slug);
   const film=films.find(([, ,key])=>'clip-'+key===slug);
   const number=slug.match(/^topic-(\d{1,2})$/);
   let id=film?.[1]??(number?Number(number[1]):-1);
   let key=film?.[2];
   const question=questions[id];
   const page=guides[id]?chapters:question||slug==='faq'?faq:
-    slug==='routes'?$('#routes'):slug==='about'?$('#about'):$('#home');
+    isRoute?$('#routes'):slug==='about'?$('#about'):$('#home');
+  if(linkDialog.open)linkDialog.close();
   menu(false);preferences(false);
   // Input can receive focus while the last script is loading in the embed.
   if(!fromLink&&document.activeElement===search)listResults();
@@ -516,8 +650,15 @@ function navigate(fragment,fromLink=false){
   chapters.replaceChildren();
   answers.replaceChildren();
   if(page.id!=='routes')$('#route-how').open=false;
+  if(page.id!=='about')tour.pause();
+  else if(!tour.getAttribute('src')){
+    tour.poster='guide-preview.png';
+    tour.src='wiki-tour.mp4';
+  }
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
+  const routeTitle=isRoute?routingExamples.open(slug.slice(7)):null;
+  if(page.id==='home'&&desktop!==(slug==='home-windows'))homeOS(slug==='home-windows',false);
   if(page===chapters){
     if(film){videoPlatform(id>=14);videos(true)}
     else platforms[Number(id>=14)](true);
@@ -527,7 +668,7 @@ function navigate(fragment,fromLink=false){
     questionsInGroup(group,id);
   }
   selectMenu(page===chapters?slug:page.id);
-  document.title=(question?.name||guides[id]?.name||page.querySelector('h1')?.textContent||'Справочник')+' · MCRF Wiki';
+  document.title=(routeTitle||question?.name||film?.[0]||guides[id]?.name||page.querySelector('h1')?.textContent||'Справочник')+' · MCRF Wiki';
   syncPreview();
   if(fromLink){
     const h=page.querySelector('h1');

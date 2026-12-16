@@ -1,6 +1,6 @@
 // Ready-made examples. Each route is a request, a match and an outcome.
 // An outcome can collect multiple requests without repeating its label.
-(() => {
+const routingExamples = (() => {
   const examples = [
     {
       key:'apps', tab: 'Приложения',
@@ -267,8 +267,24 @@
   new ResizeObserver(draw).observe(nodes);
   for(const example of examples){
     const button = element('button','',example.tab);
-    button.onclick=()=>show(example,button);
+    button.onclick=()=>{
+      if(current===example)return;
+      show(example,button);
+      root.dispatchEvent(new CustomEvent('wiki-route',{detail:example.key}));
+    };
     nav.append(button);
   }
-  show(examples[0],nav.firstChild);
+  return {
+    index:examples.map(({key,tab,title,lead,routes,steps})=>({
+      slug:'routes-'+key,title,description:[tab,lead,...routes.flatMap(([target,items])=>[outcomes[target][0],...items.flatMap(item=>item.slice(1))]),...steps].join(' ')
+    })),
+    open(key){
+      const index=Math.max(0,examples.findIndex(example=>example.key===key));
+      const example=examples[index];
+      if(current!==example)show(example,nav.children[index]);
+      else draw();
+      return example.title;
+    },
+    get current(){return current?.key}
+  };
 })();

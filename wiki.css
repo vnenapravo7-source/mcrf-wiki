@@ -155,7 +155,15 @@ header{display:flex;align-items:center;gap:clamp(14px,1.8vw,28px);position:stick
 #fx{padding:10px;min-width:44px;border-radius:var(--soft)}
 #fx span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 main{width:min(100%,calc(var(--measure) + 2 * var(--space)));margin:auto;padding:clamp(30px,3vw,58px) var(--space) 48px;min-height:calc(100dvh - var(--header))}
-#routes h1,#faq h1{margin-bottom:28px}
+.route-heading,#faq h1{margin-bottom:28px}
+.route-heading,.answer-links{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+.share-link{font-size:15px;line-height:1.2;background:none;color:var(--muted);padding:8px 10px;flex:none;border-color:transparent}
+.share-link .glyph{width:18px;height:18px}
+.share-link:hover,.share-link:focus-visible{color:var(--accent);background:var(--surface)}
+.eyebrow .share-link{margin:-10px 0 -10px auto}
+#link-dialog[open]{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);width:min(90vw,540px);padding:24px}
+#link-dialog input{width:100%;font-size:16px}
+.share-link.copied{color:var(--alt);background:var(--layer)}
 
 /* Overview, single chapters, and compact answers. */
 .lead{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(295px,1fr);align-items:center;gap:clamp(28px,4.4vw,82px)}
@@ -217,7 +225,8 @@ table:has(td a) td:first-child{width:30%}
 @media(min-width:781px) and (min-height:880px){
   .jump-demo{display:none}
 }
-.notes .related,.answer-copy .related{margin-top:7px;justify-content:flex-start;width:fit-content}
+.notes .related,.answer-links .related{justify-content:flex-start;width:fit-content}
+.notes .related,.answer-links{margin-top:7px}
 .pager{display:flex;gap:14px;justify-content:space-between;margin-top:36px;border-top:1px solid var(--line);padding-top:14px}
 .pager a{max-width:49%;color:var(--muted)}
 .pager a:hover{color:var(--accent)}
@@ -233,7 +242,24 @@ table:has(td a) td:first-child{width:30%}
 .answer{display:grid;gap:22px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(275px,.95fr);padding:3px 4px 21px}
 .answer-copy{display:grid;gap:8px}
 .answer-copy p{color:var(--muted)}
-#about{max-width:785px;margin:0 auto}
+.example-link{display:flex;align-items:center;gap:12px;padding:13px 15px;line-height:1.35;color:var(--alt);background:var(--layer);border-radius:var(--soft)}
+.example-link:hover{text-decoration:underline;text-underline-offset:.2em}
+.about-lead{display:grid;grid-template-columns:1fr 1.12fr;gap:clamp(24px,3vw,60px)}
+.about-lead p+p{margin-top:16px}
+.walkthrough{min-width:0}
+.walkthrough video{width:100%;height:auto;display:block;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.walkthrough video::cue{font-family:var(--face,Matrix),system-ui,sans-serif;background:#101017e6;color:#f4f1ff}
+.walkthrough figcaption{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.walkthrough button{font-size:15px;justify-content:flex-start;text-align:left;padding:9px 12px}
+.walkthrough button time{color:var(--alt);font-variant-numeric:tabular-nums}
+.walkthrough button[aria-current] time{color:inherit}
+.walkthrough button[aria-current]{background:var(--accent);color:var(--bg)}
+.about-note{margin-top:32px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);max-width:100%}
+.about-lead kbd{border-radius:5px;border:1px solid var(--line);background:var(--layer);padding:1px 5px;white-space:nowrap;font-size:.94em}
+@media(max-width:1100px){.about-lead{grid-template-columns:1fr}.walkthrough{max-width:780px}}
+@media(max-width:560px),(min-width:1101px) and (max-width:1330px){
+  .walkthrough button{align-items:flex-start;flex-direction:column;gap:4px}
+}
 #about h1,#about h2{margin-bottom:18px}
 #about h2{margin-top:38px}
 #about .links,#about .versions{margin-top:22px}
@@ -324,7 +350,10 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
   .faq > nav button{padding:8px 10px;background:var(--layer)}
   .answers summary{padding:16px 0;font-size:18px}
   .answer{gap:12px;padding-inline:0}
-  #routes h1,#faq h1{margin-bottom:20px}
+  .route-heading,#faq h1{margin-bottom:20px}
+  .route-heading{flex-wrap:nowrap;align-items:flex-start;gap:6px}
+  .route-heading h1{min-width:0;overflow-wrap:anywhere}
+  .route-heading .share-link{font-size:0;gap:0;min-width:44px;background:var(--surface)}
   .lesson-title,h1{font-size:clamp(28px,6.35vw,37px)}
   .lesson-title{letter-spacing:-.03em}
   .lesson-heading .eyebrow{margin-bottom:8px}
@@ -352,6 +381,9 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
   .pager a{gap:5px}
 }
 @media(max-width:420px){
+  #about .versions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #about .versions a{justify-content:center;padding-inline:5px;font-size:15px}
+  #about .versions svg{display:none}
   .faq > nav{font-size:15px}
   .faq > nav button{padding-inline:7px;line-height:1.26}
   .faq > nav button span{display:none}

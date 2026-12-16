@@ -5,12 +5,24 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Справочник MCRF для Android и Windows. Подключение, подписки, БС, маршруты и настройки с интерактивными примерами.">
   <title>MCRF Wiki · Android и Windows</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://vnenapravo7-source.github.io/mcrf-wiki/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="MCRF Wiki · Android и Windows">
+  <meta property="og:description" content="Подключение, подписки, БС и DNS. Повторите действия на экране и разберите шесть примеров маршрутизации.">
+  <meta property="og:url" content="https://vnenapravo7-source.github.io/mcrf-wiki/">
+  <meta property="og:image" content="https://vnenapravo7-source.github.io/mcrf-wiki/guide-preview.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="890">
+  <meta property="og:image:alt" content="Интерактивная инструкция по оформлению MCRF для Android">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=guide3">
-  <link rel="stylesheet" href="demo.css?v=guide3">
-  <link rel="stylesheet" href="motion.css?v=guide3">
+  <link rel="stylesheet" href="wiki.css?v=guide4">
+  <link rel="stylesheet" href="demo.css?v=guide4">
+  <link rel="stylesheet" href="motion.css?v=guide4">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -54,7 +66,7 @@
               <a id="download" href="https://github.com/vnenapravo7-source/mcrf/releases/tag/android-v2.1.1" target="_blank" rel="noopener" class="action primary">Скачать MCRF для Android</a>
             </div>
           </div>
-          <div class="poster"><video aria-label="Подписки в MCRF" muted playsinline loop id="preview" src="import.mp4?v=guide3" controls preload="metadata"></video></div>
+          <div class="poster"><video aria-label="Подписки в MCRF" muted playsinline id="preview" controls preload="none"></video></div>
         </div>
         <div id="shortcuts"></div>
       </section>
@@ -64,7 +76,7 @@
         <div class="faq"><nav aria-label="Темы вопросов"></nav><div class="answers"></div></div>
       </section>
       <section id="routes" class="view" hidden aria-labelledby="routes-title">
-  <h1 id="routes-title">Смешанная маршрутизация</h1>
+  <div class="route-heading"><h1 id="routes-title">Смешанная маршрутизация</h1></div>
   <nav id="route-examples" aria-label="Примеры маршрутизации"></nav>
   <figure id="route-figure" aria-labelledby="route-title">
     <figcaption aria-live="polite" aria-atomic="true">
@@ -85,29 +97,52 @@
   </figure>
 </section>
       <section id="about" class="view" hidden>
-        <h1>О проекте</h1>
-        <p>MCRF объединяет VPN, локальный прокси и маршрутизацию для приложений и сайтов. Для подключения нужен собственный сервер, подписка или приглашение.</p>
-        <div class="versions">
-          <a href="#topic-0" data-icon="phone">Android 2.1.1</a>
-          <a href="#topic-14" data-icon="desktop">Windows 1.2</a>
+        <div class="about-lead">
+          <div>
+            <h1>О проекте</h1>
+            <p>MCRF объединяет VPN, локальный прокси и маршрутизацию для приложений и сайтов. Для подключения нужен свой сервер, подписка или приглашение.</p>
+            <div class="versions">
+              <a href="#topic-0" data-icon="phone">Android 2.1.1</a>
+              <a href="#topic-14" data-icon="desktop">Windows 1.2</a>
+            </div>
+            <h2>Как пользоваться вики</h2>
+            <p>Откройте инструкцию и нажмите на нужный шаг. Подсветка покажет, куда нажать в приложении. Можно попробовать настройки прямо в браузере. На телефоне ничего не изменится.</p>
+            <p>Чтобы поделиться инструкцией, ответом или схемой, нажмите «Ссылка». Поиск открывается по клавише <kbd>/</kbd> или сочетанием <kbd>Ctrl K</kbd>.</p>
+          </div>
+          <figure class="walkthrough">
+            <video id="tour" controls playsinline preload="none" aria-label="Обзор вики с указателем мыши" width="1440" height="928">
+              <track kind="captions" src="wiki-tour.ru.vtt" srclang="ru" label="Русский">
+            </video>
+            <figcaption>
+              <button data-time="0"><time datetime="PT0S">00:00</time> Темы</button>
+              <button data-time="6"><time datetime="PT6S">00:06</time> Порядок кнопок</button>
+              <button data-time="9"><time datetime="PT9S">00:09</time> Поиск</button>
+              <button data-time="17"><time datetime="PT17S">00:17</time> Схемы</button>
+            </figcaption>
+          </figure>
         </div>
-        <h2>О справочнике</h2>
-        <p>Записи Android сделаны на Samsung. Для Windows использованы снимки из руководства 1.1.2. В версии 1.2 расположение некоторых кнопок изменилось.</p>
-        <p>В интерактивных примерах можно нажимать на подсвеченные элементы. Они работают в браузере и не меняют настройки устройства.</p>
+        <p class="about-note">Android показан на Samsung. В инструкциях для Windows использованы снимки из руководства 1.1.2. В версии 1.2 расположение некоторых кнопок изменилось.</p>
         <div class="links">
           <a href="https://github.com/vnenapravo7-source/mcrf" target="_blank" rel="noopener">Проект на GitHub</a>
           <a href="https://github.com/vnenapravo7-source/mcrf/releases" target="_blank" rel="noopener">Выпуски</a>
+          <a href="https://github.com/vnenapravo7-source/mcrf-wiki" target="_blank" rel="noopener">Исходники вики</a>
           <a href="https://github.com/vnenapravo7-source/mcrf/issues" target="_blank" rel="noopener">Сообщить об ошибке</a>
         </div>
       </section>
     </main>
   </div>
   <dialog id="zoomed" aria-label="Увеличенный показ"><div class="full-media"></div><button type="button" autofocus>Закрыть</button></dialog>
+  <dialog id="link-dialog" aria-labelledby="share-label">
+    <label for="link-address" id="share-label">Скопируйте ссылку</label>
+    <input id="link-address" type="text" readonly>
+    <button type="button">Закрыть</button>
+  </dialog>
+  <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=guide3"></script>
-  <script src="motion.js?v=guide3"></script>
-  <script src="demo.js?v=guide3"></script>
-  <script src="route.js?v=guide3"></script>
-  <script src="wiki.js?v=guide3"></script>
+  <script src="library.js?v=guide4"></script>
+  <script src="motion.js?v=guide4"></script>
+  <script src="demo.js?v=guide4"></script>
+  <script src="route.js?v=guide4"></script>
+  <script src="wiki.js?v=guide4"></script>
 </body>
 </html>

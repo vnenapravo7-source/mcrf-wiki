@@ -1,0 +1,24 @@
+# Local captures and test output stay outside the published guide.
+/capture/
+/captures/
+/raw/
+/private/
+/proof/
+/recordings/
+/test-results/
+/playwright-report/
+node_modules/
+.env
+.env.*
+*.log
+*.har
+*.apk
+*.aab
+*.jks
+*.keystore
+*.pem
+*.key
+*.ovpn
+*.conf
+.DS_Store
+Thumbs.db

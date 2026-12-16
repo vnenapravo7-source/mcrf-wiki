@@ -182,7 +182,12 @@ const faqScenes={
       screenRef('vk','Аккаунт',137,348,71,35,'Для работы через аккаунт выполните привязку VK.')],
   49:pathFor.recovery,50:modulePath,51:pathFor.apps,52:[appsStart,groupStart,...pathFor.domain],
   53:pathFor.rest,54:timeSteps,55:[dnsCompare,restStart,restEnd],56:pathFor.ip,
-  58:pathFor.background,61:reportPath
+  58:pathFor.background,61:reportPath,
+  63:[profile,chooseMode,requestVPN,...modulePath,reportPath[0]],
+  64:[...autoPath,...reportPath],
+  65:pathFor.warp,66:pathFor.tgws,67:pathFor.panel,
+  68:[subHome,subPlus,addSub,
+      sample('Правила подписки',['*Правила MCRF','Правила сервера'],'Выберите источник правил для всей группы с учётом настроек поставщика.')]
 };
 
 // Each group of screens corresponds to one numbered instruction below a route diagram.
@@ -613,7 +618,9 @@ function explain(ui,key,mode,chapter){
   const data=clips[key];
   const box=create('div','film-box');
   const frame=create('div','media-frame '+(cut?'landscape':'portrait'));
-  const description=cut?'Нажмите шаг для перехода к нему. На записи интерфейс из руководства 1.1.2.':data.help;
+  const description=cut
+    ?(ui.compact?'':'Нажмите шаг для перехода к нему. ')+'На записи интерфейс из руководства 1.1.2.'
+    :data.help;
   const title=cut?guides[chapter].name:data.label;
   const url=cut?'windows/lesson-'+chapter+'.mp4':key+'.'+(mode==='gif'?'gif':'mp4')+'?v=guide3';
   const isGIF=mode==='gif';
@@ -712,7 +719,7 @@ const related={
 return function(panel,id,requested,selected,questionId,routeKey){
   const wFilm=windowsFilms.includes(id);
   const tour=routeTours[routeKey];
-  const keys=tour?[]:filmsByTopic[id]||[];
+  const keys=tour?[]:questionId?(requested?[requested]:[]):filmsByTopic[id]||[];
   const compact=Boolean(questionId||tour);
   const stage=create('div','stage');
   const box=create('section','viewer'+(compact?' compact':'')+(id>=14?' wide':''));
@@ -722,7 +729,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
   const plots=create('div','clip-options');
   let active=keys.includes(requested)?requested:keys[0];
   let selectedMode,seek,dropdown,lab=false,supplement=null;
-  const ui={stage,selected,desktop:id>=14,hasFilm:Boolean(keys.length||wFilm),mode:show,stop:null};
+  const ui={stage,selected,compact,desktop:id>=14,hasFilm:Boolean(keys.length||wFilm),mode:show,stop:null};
   const hasDemo=!wFilm;
   const modes=[];
   function tab(label,code){
@@ -767,9 +774,9 @@ return function(panel,id,requested,selected,questionId,routeKey){
       if(b.dataset.mode==='demo')b.textContent=lab?'Примерить':'По шагам';
     }
     const hasTwo=modes.filter(b=>!b.hidden).length>1;
-    enlarge.hidden=mode!=='demo'||(!hasTwo&&!tour);
-    toolbar.hidden=!hasTwo&&!tour;
-    if(tour&&current.isConnected)current.replaceWith(create('strong','','Действия на экране'));
+    enlarge.hidden=mode!=='demo';
+    toolbar.hidden=!hasTwo&&!hasDemo;
+    if(!hasTwo&&hasDemo&&current.isConnected)current.replaceWith(create('strong','','Действия на экране'));
     plots.hidden=mode==='demo'||!dropdown;
     if(!tour)uiMotion.mark(toolbar,current);
     const old=box.querySelector('.demo-title');
@@ -810,6 +817,11 @@ return function(panel,id,requested,selected,questionId,routeKey){
     (requested&&keys.includes(requested)||![0,1,4,9].includes(id)));
   show(startVideo?'video':'demo');
   return {
+    linkTarget(){
+      if(wFilm)return requested?'clip-win-'+id:'topic-'+id;
+      if(selectedMode!=='demo'&&active&&(requested||active!==keys[0]||!startVideo))return 'clip-'+active;
+      return 'topic-'+id;
+    },
     detail(key){
       if(typeof key==='number'){
         if(wFilm)seek(key);else show('demo',key,true);
