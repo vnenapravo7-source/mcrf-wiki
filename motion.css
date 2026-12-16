@@ -1,0 +1,205 @@
+/* One motion system for every theme. All controls remain usable without it. */
+:root{--quick:cubic-bezier(.23,1,.32,1);--switch:cubic-bezier(.65,0,.2,1)}
+:focus-visible{outline:2px solid var(--alt);outline-offset:4px}
+header b{display:flex;align-items:center;gap:12px}
+.dot-mark{width:32px;height:29px;flex:none;fill:var(--accent)}
+.dot-mark circle{transform-box:fill-box;transform-origin:center}
+.dot-mark circle:nth-child(11){fill:var(--alt)}
+#fx{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);background:transparent}
+#fx[aria-pressed=true]{color:var(--fg)}
+#fx path{transform-box:fill-box;transform-origin:center}
+#fx[aria-pressed=true] svg{color:var(--alt)}
+#fx[aria-pressed=false] path{transform:scaleY(.25)}
+@media(max-width:1040px){
+  #fx span{display:none}
+  #fx{width:44px;height:44px}
+}
+@media(min-width:941px){
+  header{flex-wrap:nowrap}
+  header b{flex:none}
+  header label{min-width:0}
+  header select{width:auto;min-width:0}
+  #fx{flex:none}
+}
+@media(max-width:940px){
+  header{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+  header b{width:auto}
+  #fx{grid-area:1/2;width:auto;justify-self:end}
+  #fx span{display:inline}
+  header label{display:grid;min-width:0;gap:4px}
+  header select{width:100%}
+}
+@media(max-width:500px){
+  header{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  #fx span{display:none}
+  #fx{width:44px}
+  header b{white-space:nowrap;gap:8px;font-size:21px}
+  header label{font-size:15px}
+  header select{padding-inline:7px;font-size:15px}
+  #jump{justify-content:center;gap:9px 18px}
+}
+@media(max-width:365px){
+  header{grid-template-columns:auto 1fr}
+  header label{grid-column:1/-1;grid-template-columns:28% minmax(0,1fr);align-items:center}
+}
+.search-bar{position:relative;grid-column:1/-1;margin-bottom:16px}
+.search-bar svg{position:absolute;width:20px;left:15px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+.search-bar #find{padding-left:46px;margin:0}
+.search-bar:focus-within svg{color:var(--accent)}
+.search-bar #find:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 44%,transparent);outline-offset:2px}
+.screen{position:relative;width:min(100%,245px,29vh);aspect-ratio:540/1236;border-radius:clamp(19px,2vw,29px)}
+.screen>*{width:100%;height:100%;border-radius:inherit}
+.screen>canvas{display:block;position:absolute;inset:0;pointer-events:none}
+dialog>video{width:min(78vw,34vh);margin-bottom:12px}
+.poster{position:relative;isolation:isolate;overflow:hidden}
+.poster .orbit{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;color:var(--accent)}
+.orbit g:last-child{color:var(--alt)}
+.orbit g:last-child path{opacity:.27}
+.orbit circle:last-of-type{filter:drop-shadow(0 0 6px currentColor)}
+#studio button{overflow:hidden}
+#studio img{object-position:center}
+#console input{cursor:pointer;vertical-align:middle;margin:0 10px 3px 0}
+#console label{cursor:pointer;max-width:max-content}
+#console label:has(input:checked){color:var(--alt)}
+#jump a{position:relative}
+#jump a::after{content:"";position:absolute;inset:auto 0 -4px;height:2px;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+#jump a:is(:hover,:focus-visible){text-decoration:none}
+#jump a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+#route-nodes .route-lane[data-lit] :is(.route-origin svg,.route-rule){color:var(--lane)}
+#route-lines [data-lit] path:first-child{stroke-width:2.6;stroke-opacity:1}
+#route-lines [data-lit] circle:last-child{r:4.7px}
+#route-lines:has([data-lit]) g:not([data-lit]){opacity:.22}
+#route-nodes:has([data-lit]) :is(.route-exit,.route-lane):not([data-lit]){opacity:.64}
+@media(max-width:390px){#route-nodes{column-gap:46px}}
+/* The plus folds into a minus. Native details keeps keyboard and group semantics. */
+.answers details > summary::after,.answers details[open] > summary::after{
+  content:"";display:block;width:16px;height:16px;flex:none;
+  background:linear-gradient(currentColor 0 0) center / 100% 1.7px no-repeat,
+             linear-gradient(currentColor 0 0) center / 1.7px 100% no-repeat
+}
+.answers details[open] > summary::after{transform:rotate(90deg);background-size:0 2px,2px 100%}
+.answers summary:focus-visible{outline-offset:1px}
+:is(#film,#route-how) summary{list-style:none;padding-inline-start:24px;position:relative}
+:is(#film,#route-how) summary::-webkit-details-marker{display:none}
+:is(#film,#route-how) summary::before{
+  content:"";display:block;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;
+  position:absolute;left:2px;top:calc(.78em - 5px);transform:rotate(45deg)
+}
+#route-how summary::before{top:calc(.78em + 5px)}
+:is(#film details,#route-how)[open] summary::before{transform:rotate(135deg)}
+/* Selected surface moves between options, leaving the labels still. */
+:is(#filters,#route-examples,#chapters,#list,.faq nav){
+  --selected:color-mix(in srgb,var(--accent) 18%,var(--bg));
+  --edge:color-mix(in srgb,var(--accent) 68%,var(--bg));
+  position:relative;isolation:isolate
+}
+:is(#filters,#route-examples,#chapters,#list,.faq nav) button[aria-pressed=true]{
+  background:var(--selected);color:var(--accent);border-color:var(--edge)
+}
+:is(#filters,#route-examples,#chapters,#list,.faq nav)[data-slide] button[aria-pressed=true]{
+  background:transparent;border-color:transparent
+}
+:is(#filters,#route-examples,#chapters,#list,.faq nav)[data-slide]::before{
+  content:"";position:absolute;inset:0 auto auto 0;z-index:-1;background:var(--selected);border:1px solid var(--edge);
+  width:var(--tab-w);height:var(--tab-h);box-sizing:border-box;pointer-events:none;
+  border-radius:min(13px,var(--radius));transform-origin:top left
+}
+@keyframes write-glyph{from{opacity:0}to{opacity:1}}
+@keyframes write-cursor{from{box-shadow:2px 0 var(--alt)}to{box-shadow:none}}
+@keyframes ink{from{transform:scale(.12);opacity:0}to{transform:none;opacity:1}}
+@keyframes volume{from{transform:scaleY(.45)}to{transform:scaleY(1.06)}}
+@keyframes tick{0%{scale:1}50%{scale:1.26}100%{scale:1}}
+@keyframes pulse-theme{from{clip-path:circle(0 at var(--origin))}to{clip-path:circle(var(--radius-to-edge) at var(--origin))}}
+@keyframes pulse-font{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes depart{to{opacity:0;transform:translateY(-13px)}}
+@keyframes arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+html[data-transition]::view-transition-old(root){animation:none;mix-blend-mode:normal}
+html[data-transition]::view-transition-new(root){mix-blend-mode:normal}
+html[data-transition=theme]::view-transition-new(root){animation:pulse-theme 450ms var(--switch) both}
+html[data-transition=font]::view-transition-new(root){animation:pulse-font 220ms var(--quick) both}
+html[data-transition=visit]::view-transition-old(root){animation:depart 155ms ease-in both}
+html[data-transition=visit]::view-transition-new(root){animation:arrive 270ms 45ms var(--quick) both}
+.type-title{--delay:44ms}
+#title.type-title{--delay:19ms}
+html[data-motion=on] .type-title span{
+  animation:write-glyph 65ms linear both,write-cursor 53ms step-end;
+  animation-delay:calc(var(--delay) * var(--i)),calc(var(--delay) * var(--i));
+}
+html[data-motion=on] .type-title span:last-child{animation-duration:65ms,235ms}
+html[data-motion=on] #title.type-title span:not(:last-child){animation-duration:45ms,22ms}
+html[data-motion=on] .dot-mark circle{animation:ink 220ms calc(16ms * var(--i)) var(--quick) backwards}
+html[data-motion=on] #fx path{animation:volume 550ms ease-in-out alternate 4}
+#fx path:nth-child(2){--offset:-325ms}
+#fx path:nth-child(3){--offset:-635ms}
+#fx path:nth-child(4){--offset:-230ms}
+html[data-motion=on] #fx path{animation-delay:var(--offset,0ms)}
+html[data-motion=on] #console input:checked{animation:tick 240ms var(--quick)}
+html[data-motion=on] :is(button,input,select,#index a,summary,output,#console label){
+  transition:scale 145ms var(--quick),translate 190ms var(--quick),border-color 175ms ease,
+             color 150ms ease,background-color 170ms ease
+}
+html[data-motion=on] :is(#filters,#route-examples,#chapters,#list,.faq nav) button{transition-property:color,scale}
+html[data-motion=on] button:enabled:active{scale:.965;transition-duration:95ms}
+html[data-motion=on] #jump a::after{transition:transform 245ms var(--quick)}
+html[data-motion=on] .answers summary::after,html[data-motion=on] :is(#film,#route-how) summary::before{
+  transition:transform 210ms var(--quick)
+}
+html[data-motion=on] .search-bar svg{transition:transform 235ms var(--quick),color 200ms ease}
+html[data-motion=on] .search-bar:focus-within svg{transform:translateY(-50%) rotate(-12deg) scale(1.12)}
+html[data-motion=on] :is(.route-lane,.route-exit,#route-lines g,.route-rule,.route-origin svg){
+  transition:opacity 190ms ease,color 180ms ease
+}
+html[data-motion=on] #route-lines path{transition:stroke-width 200ms ease,stroke-opacity 180ms ease}
+html[data-motion=on] #route-lines circle{transition:r 180ms ease}
+html[data-motion=on] #studio img{transition:transform 370ms var(--quick)}
+@media(hover:hover) and (pointer:fine){
+  html[data-motion=on] #studio button:hover img{transform:translateY(-4px) scale(1.025)}
+  html[data-motion=on] #fx:hover path{animation-iteration-count:infinite}
+  html[data-motion=on] :is(#start,#download,#zoom,#studio button,.inline button):hover{translate:0 -2px}
+  html[data-motion=on] #index a:hover{translate:4px 0;border-color:var(--accent);text-decoration:none}
+  html[data-motion=on] :is(#film,#route-how) summary:hover{color:var(--alt)}
+  html[data-motion=on] #console label:hover{translate:3px 0}
+}
+@supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  html[data-motion=on] details::details-content{
+    interpolate-size:allow-keywords;block-size:0;opacity:0;overflow:clip;
+    transition:block-size 235ms var(--quick),opacity 170ms ease,content-visibility 235ms allow-discrete
+  }
+  html[data-motion=on] details[open]::details-content{block-size:auto;opacity:1}
+}
+@supports (transition-behavior:allow-discrete){
+  html[data-motion=on] dialog{
+    transition:transform 245ms var(--quick),opacity 180ms ease,display 245ms allow-discrete,overlay 245ms allow-discrete;
+    opacity:0;transform:translateY(12px) scale(.96)
+  }
+  html[data-motion=on] dialog[open]{opacity:1;transform:none}
+  html[data-motion=on] dialog::backdrop{
+    transition:background 210ms ease,display 230ms allow-discrete,overlay 230ms allow-discrete;
+    background:transparent
+  }
+  html[data-motion=on] dialog[open]::backdrop{background:#000c}
+  @starting-style{
+    html[data-motion=on] dialog[open]{opacity:0;transform:translateY(12px) scale(.96)}
+    html[data-motion=on] dialog[open]::backdrop{background:transparent}
+  }
+}
+@media(forced-colors:active){
+  [aria-pressed=true]{outline:2px solid Highlight}
+  .answers details > summary::after{forced-color-adjust:none}
+}
+
+/* Equal width, with native select interaction and a shared arrow. */
+.choice{display:grid;align-items:center;min-width:0;position:relative}
+.choice select{appearance:none;display:block;width:100%;height:46px;padding:8px 40px 8px 14px;cursor:pointer}
+.chevron{width:19px;height:19px;position:absolute;right:13px;color:var(--accent);pointer-events:none}
+html[data-motion=on] .chevron{transition:transform 165ms var(--quick)}
+.choice select:open + .chevron{transform:rotate(180deg)}
+@media(min-width:941px){header label{display:grid;grid-template-columns:auto clamp(226px,21vw,270px);align-items:center}}
+@media(max-width:940px){header label{width:100%}}
+@media(max-width:600px){
+ header{grid-template-columns:1fr 1fr}
+ header label{grid-column:1/-1;grid-template-columns:64px minmax(0,1fr)}
+}
+.search-bar{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:8px}
+html{scroll-padding-top:72px}
+@media(forced-colors:active){.choice select{appearance:auto}.chevron{display:none}}

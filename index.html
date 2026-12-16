@@ -1,31 +1,33 @@
-<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MCRF Wiki · Android и Windows</title><style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
-</style><link rel="stylesheet" href="wiki.css"><body><header><b>MCRF Wiki</b><label>Тема<select id="theme"><option value="focus">Фокус</option><option value="journal">Журнал</option><option value="cinema">Кинозал</option><option value="terminal">Командная строка</option><option value="studio">Студия настройки</option><option value="catalog">Картотека</option><option value="player">Плеер</option><option value="answer">Быстрый ответ</option></select></label><label>Шрифт<select aria-label="Шрифт"><option value="Inter">Inter</option><option selected value="Matrix">Matrix Sans Print</option><option value="system-ui">Системный</option><option value="monospace">Моноширинный</option><option value="Arial Narrow">Узкий системный</option><option>Tiny5</option><option>Jura</option><option>Tektur</option><option>Bellota</option><option value="MontserratAlternates">Montserrat Alternates</option><option value="BalsamiqSans">Balsamiq Sans</option><option value="upload">Свой файл TTF/OTF…</option></select><input type=file hidden accept=".ttf,.otf"></label></header><nav id="jump"><a href="#book">Инструкции</a><a href="#faq">Вопросы</a><a href="#film">Видео</a><a href="#routes">Конструктор маршрутов</a><a href="#console">Диагностика</a></nav><div class=lead><div><h1>Первый запуск</h1><b>Android 10+　 / 　MCRF 2.1.1</b>
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MCRF Wiki · Android и Windows</title><link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin><style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
+</style><link rel="stylesheet" href="wiki.css?v=pulse"><link rel="stylesheet" href="motion.css?v=pulse"><body><header><b>MCRF Wiki</b><label>Тема<span class="choice"><select id="theme"><option value="focus">Фокус</option><option value="journal">Журнал</option><option value="cinema">Кинозал</option><option value="terminal">Командная строка</option><option value="studio">Студия настройки</option><option value="catalog">Картотека</option><option value="player">Плеер</option><option value="answer">Быстрый ответ</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label><label>Шрифт<span class="choice"><select aria-label="Шрифт"><option value="Inter">Inter</option><option selected value="Matrix">Matrix Sans Print</option><option value="system-ui">Системный</option><option value="monospace">Моноширинный</option><option value="Arial Narrow">Узкий системный</option><option>Tiny5</option><option>Jura</option><option>Tektur</option><option>Bellota</option><option value="MontserratAlternates">Montserrat Alternates</option><option value="BalsamiqSans">Balsamiq Sans</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label>
+<button id="fx" type="button" aria-pressed="false" aria-label="Анимации интерфейса">
+ <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+   <path d="M2 7v6"/><path d="M7 3v14"/><path d="M12 6v8"/><path d="M17 8v4"/>
+ </svg><span>Анимации</span>
+</button></header><div class="search-bar">
+ <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+ <input id=find type=search placeholder="Найти по названию или тексту" aria-label="Поиск" autocomplete="off"></div><nav id="jump"><a href="#book">Инструкции</a><a href="#faq">Вопросы</a><a href="#film">Видео</a><a href="#routes">Маршруты</a><a href="#topic-13">Диагностика</a></nav><div class=lead><div><h1>Первый запуск</h1><b>Android 10+　 / 　MCRF 2.1.1</b>
 <ol><li>Установите приложение. Для большинства телефонов подходит ARM64.</li><li>Добавьте ссылку, файл или QR-код от провайдера.</li><li>Выберите сервер и VPN. Подтвердите запрос Android.</li></ol>
-<button id=start>▶　Как добавить подписку</button> <button id=download>Выбор APK ↓</button></div><div class=poster><video muted playsinline loop id=preview src="import.mp4?v=60" controls preload=metadata></video></div></div>
-<section id="book"><h2>Инструкции и ответы</h2><input id=find type=search placeholder="Найти по названию или тексту" aria-label="Поиск"><nav id=filters></nav><div id=index></div><div id=reader></div></section><section id=film><h2>Видеоинструкции для Android</h2><nav id=chapters></nav><main><article><small id=count></small><h1 id=title></h1><div class=row id=list></div><p id=help></p><details open><summary id=q></summary><p id=a></p></details><details><summary>Как остановить запись на нужном шаге?</summary><p>Переключитесь на видео. Остановите его на нужном моменте или разверните на весь экран. В режиме GIF показ повторяется по кругу.</p></details></article>
-<aside><video id=v controls muted loop playsinline></video><img hidden id=g alt=""><div class=row><button id=gif>GIF</button><button id=movie>Видео</button><button id=pause>Пауза</button><button id=zoom>Увеличить ↗</button></div></aside></main></section><section><h2>Темы приложения Android</h2><div id=studio><button><img loading=lazy src="appearance.webp" alt="">Классическая</button><button><img loading=lazy src="orbit.webp" alt="">AMOLED Орбита</button><button><img loading=lazy src="material.webp" alt="">Material 3 Expressive</button><button><img loading=lazy src="classic2.webp" alt="">Classic 2.0</button></div></section>
-<section id="routes">
-<h2>Конструктор маршрутов</h2>
-<p>Соберите пример для Android. Расчёт выполняется здесь, без подключения к сети и изменения настроек телефона.</p>
-<div class="tools"><label>Пример<select id=example><option>Браузер и почта</option><option>VPN только в офисе</option><option>Смена VPN на БС</option><option>Запрет подсети</option><option>Прокси в браузере</option></select></label><button id=reset>Начать заново</button></div>
-<div class="lab">
-<div class="inputs">
-<label>Режим<select id=mode><option>Системный VPN</option><option>Локальный прокси</option></select></label>
-<label>Приложение<select id=app><option>Браузер</option><option>Почта</option><option>Карты</option><option>Мессенджер</option></select></label>
-<label>Домен<input id=domain value="yandex.ru" maxlength=90 autocomplete=off></label>
-<label>IPv4 сайта<input id=address placeholder="Не задан" maxlength=15 autocomplete=off></label>
-<label>Сеть<select id=net><option>Wi-Fi</option><option>Мобильная сеть</option></select></label>
-<label>Время<input id=clock type=time value="10:00"></label>
-<label id=splitbox>Политика приложения<select id=split><option>По правилам</option><option>Напрямую</option><option>Только VPN</option></select></label>
-<label id=proxybox hidden>Прокси в приложении<select id=proxy><option>Настроен</option><option>Не настроен</option></select></label>
-<label>Группа маршрутов<select id=pool><option>VPN</option><option>БС</option><option>Авто VPN + БС</option></select></label>
-<label id=bsbox hidden>Автоопределение БС<select id=bs><option>Доступна обычная сеть</option><option>Нужен сервер БС</option></select></label>
-<label>Остальной трафик<select id=rest><option>Через сервер</option><option>Напрямую</option><option>Заблокировать</option></select></label>
-</div>
-<details id=timed><summary>Профиль по расписанию</summary><label><input id=useTime type=checkbox> Применять список правил только в выбранной сети и в эти часы</label><div class=inputs><label>Сеть профиля<select id=wifi><option>Wi-Fi</option><option>Мобильная сеть</option></select></label><label>С<input type=time id=from value="09:00"></label><label>До<input type=time id=to value="18:00"></label></div><p>В этом примере вне расписания действует только «Остальной трафик». В приложении используется обычный профиль. Расписание само не включает VPN.</p></details>
-<h3>Правила по порядку</h3><div id=rules></div><button id=add>＋ Добавить правило</button>
-<div class=graph><div id=path></div><div class=explain><div aria-live=polite id=result></div><button id=motion></button></div></div>
-<details><summary>Как проверить результат в MCRF?</summary><p>Откройте «Маршруты». Сверьте глобальные исключения приложений, группу и порядок правил. Для «Авто VPN + БС» включите привязку к типу подключения и автоопределение БС. Здесь вы сами задаёте результат проверки сети.</p><p>Домен и IPv4 вводятся отдельно. Адрес не запрашивается у DNS. Схема моделирует выбранные условия без списков GeoIP, GeoSite и правил провайдера.</p></details>
-</div></section>
-<section id=console><h2>Проверка VPN</h2>Отметьте то, что уже работает.<label><input type=checkbox> Сервер есть в списке</label><label><input type=checkbox> Нужный движок установлен</label><label><input type=checkbox> Android показывает активный VPN</label><label><input type=checkbox> Сайты открываются</label><output aria-live=polite></output></section><dialog><img alt="Оформление MCRF"><button>Закрыть</button></dialog>
-<script src="wiki.js"></script><script src="route.js"></script></body></html>
+<button id=start>▶　Как добавить подписку</button> <button id=download>Выбор APK ↓</button></div><div class=poster><video muted playsinline loop id=preview src="import.mp4?v=labels" controls preload=metadata></video></div></div>
+<section id="book"><h2>Инструкции и ответы</h2><nav id=filters></nav><div id=index></div><div id=reader></div></section><section id=film><h2>Видеоинструкции для Android</h2><nav id=chapters></nav><main><article><small id=count></small><h1 id=title></h1><div class=row id=list></div><p id=help></p><details open><summary id=q></summary><p id=a></p></details><details><summary>Как остановить запись на нужном шаге?</summary><p>Переключитесь на видео. Остановите его на нужном моменте или разверните на весь экран. В режиме GIF показ повторяется по кругу.</p></details></article>
+<aside><div class="screen"><video id=v controls muted loop playsinline></video><img hidden id=g alt=""></div><div class=row><button id=gif>GIF</button><button id=movie>Видео</button><button id=pause>Пауза</button><button id=zoom>Увеличить ↗</button></div></aside></main></section>
+<section id="routes" aria-labelledby="routes-title">
+  <h2 id="routes-title">Смешанная маршрутизация</h2>
+  <nav id="route-examples" aria-label="Примеры маршрутизации"></nav>
+  <figure id="route-figure" aria-labelledby="route-title">
+    <figcaption aria-live="polite" aria-atomic="true">
+      <h3 id="route-title"></h3>
+      <p id="route-lead"></p>
+    </figcaption>
+    <div id="route-map">
+      <svg aria-hidden="true" focusable="false" id="route-lines"></svg>
+      <div id="route-nodes"></div>
+    </div>
+    <div class="map-actions">
+      <details id="route-how"><summary>Как настроить в MCRF</summary><ol></ol></details>
+      <button id="motion" type="button"></button>
+    </div>
+  </figure>
+</section>
+<dialog><img alt="Оформление MCRF"><button>Закрыть</button></dialog>
+<script src="motion.js?v=pulse"></script><script src="wiki.js?v=pulse"></script><script src="route.js?v=pulse"></script></body></html>

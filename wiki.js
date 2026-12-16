@@ -1,5 +1,6 @@
-const $=s=>document.querySelector(s),media={"auto.mp4":"auto.mp4","background.gif":"background.gif","background.mp4":"background.mp4","builder.gif":"builder.gif","builder.mp4":"builder.mp4","deploy.mp4":"deploy.mp4","dns.mp4":"dns.mp4","expert.mp4":"expert.mp4","import.mp4":"import.mp4","look.gif":"look.gif","look.mp4":"look.mp4","modules.mp4":"modules.mp4","routing-demo.gif":"routing-demo.gif","routing-demo.mp4":"routing-demo.mp4","rule.mp4":"rule.mp4","settings-tour.mp4":"settings-tour.mp4","theme.gif":"theme.gif","theme.mp4":"theme.mp4","vk.mp4":"vk.mp4","vpn.mp4":"vpn.mp4"},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s),media={"auto.mp4":"auto.mp4","background.gif":"background.gif","background.mp4":"background.mp4","builder.gif":"builder.gif","builder.mp4":"builder.mp4","deploy.mp4":"deploy.mp4","dns.mp4":"dns.mp4","expert.mp4":"expert.mp4","import.mp4":"import.mp4","look.gif":"look.gif","look.mp4":"look.mp4","modules.mp4":"modules.mp4","routing-demo.gif":"routing-demo.gif","routing-demo.mp4":"routing-demo.mp4","rule.mp4":"rule.mp4","settings-tour.mp4":"settings-tour.mp4","theme.gif":"theme.gif","theme.mp4":"theme.mp4","vk.mp4":"vk.mp4","vpn.mp4":"vpn.mp4"};
 for(const key of Object.keys(media))if(key.endsWith(".mp4"))media[key]+="?v=60";
+media['import.mp4']='import.mp4?v=labels';
 const data=[
 ['Оформление',['look','Обзор','Откройте «Настройки» → «Оформление». Прокрутите страницу от выбора темы до параметров панели и навигации.','Что меняет тема?','Тема меняет вид элементов. Шрифт и фон можно настроить отдельно.'],
 ['theme','Темы','В начале «Оформления» переключайте темы. Следите за формой кнопок, подложкой и отступами.','Как сравнить варианты?','Посмотрите смену оформления в ролике. Запомните текущую тему перед экспериментом, чтобы вернуться к ней из того же списка.'],
@@ -16,31 +17,133 @@ const data=[
 ['modules','Движки','Откройте список движков и найдите компонент для нужного протокола. Проверьте его состояние.','Нужно установить все?','Выберите только компоненты, которые нужны вашим подключениям.'],
 ['deploy','Серверы','Откройте управление серверами и форму новой установки. В примере показан пустой список и начало настройки.','Это подключение по подписке?','Нет. Для обычной ссылки от провайдера откройте добавление подписки.'],
 ['expert','Расширенные','Просмотрите дополнительные параметры. Перед изменением запомните исходное значение и меняйте по одному пункту.','Как проверить результат?','Повторите одно и то же действие в той же сети. Если стало хуже, верните исходное значение.']]];
-function menu(id,items,fn){let root=$(id);root.replaceChildren();items.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>{[...root.children].forEach(t=>t.setAttribute('aria-pressed',t===b));fn(i)};root.append(b)});root.firstChild.click()}
-const v=$('#v'),g=$('#g'),dlg=$('dialog');let source,mode,start;
-function play(asGif){mode=asGif;v.pause();g.hidden=!mode;v.hidden=mode;$('#gif').hidden=!media[source+'.gif'];$('#gif').setAttribute('aria-pressed',mode);$('#movie').setAttribute('aria-pressed',!mode);$('#pause').hidden=!mode;if(mode){start=performance.now();g.src=media[source+'.gif'];g.alt=$('#help').textContent}else if(!reduce){if(v.getBoundingClientRect().top<innerHeight&&v.getBoundingClientRect().bottom>0)v.play().catch(()=>{});else v.dataset.resume='1'}}
-$('#gif').onclick=()=>play(true);$('#movie').onclick=()=>play(false);$('#pause').onclick=()=>{let t=(performance.now()-start)/1000;play(false);v.pause();if(v.duration)v.currentTime=t%v.duration};$('#zoom').onclick=()=>{if(mode){dlg.querySelector('img').src=g.src;dlg.showModal()}else v.requestFullscreen()};dlg.querySelector('button').onclick=()=>dlg.close();
-menu('#chapters',data.map(d=>d[0]),i=>{let [name,...clips]=data[i];$('#title').textContent=name;menu('#list',clips.map(c=>c[1]),j=>{let [key,label,help,q,a]=clips[j];source=key;v.src=media[key+'.mp4'];$('#count').textContent='Samsung　/　'+(j+1)+' из '+clips.length;$('#help').textContent=help;$('#q').textContent=q;$('#a').textContent=a;play(false)})});
+function menu(id,items,fn){
+ const root=$(id);
+ root.replaceChildren();
+ items.forEach((s,i)=>{
+   const b=document.createElement('button');
+   b.textContent=s;
+   b.onclick=()=>{uiMotion.mark(root,b);fn(i)};
+   root.append(b);
+ });
+ root.firstChild.click();
+}
+const v=$('#v'),g=$('#g'),dlg=$('dialog'),preview=$('#preview');
+let source,mode,start,coverTimer;
+function isOnScreen(el){
+ const rect=el.getBoundingClientRect();
+ return rect.height>0 && rect.top<innerHeight && rect.bottom>0 && !document.hidden;
+}
+function play(asGif){
+ mode=asGif;
+ v.pause();
+ delete v.dataset.resume;
+ g.hidden=!mode;v.hidden=mode;
+ $('#gif').hidden=!media[source+'.gif'];
+ $('#gif').setAttribute('aria-pressed',mode);
+ $('#movie').setAttribute('aria-pressed',!mode);
+ $('#pause').hidden=!mode;
+ if(mode){
+   start=performance.now();
+   g.src=media[source+'.gif'];
+   g.alt=$('#help').textContent;
+ }else if(uiMotion.enabled()){
+   if(isOnScreen(v))v.play().catch(()=>{});
+   else v.dataset.resume='1';
+ }
+}
+function uncover(){
+ const cover=$('.screen canvas');
+ if(!cover)return;
+ clearTimeout(coverTimer);
+ const fade=uiMotion.tween(cover,[{opacity:1},{opacity:0}],205);
+ if(fade)fade.addEventListener('finish',()=>cover.remove(),{once:true});
+ else cover.remove();
+}
+// Hold the last frame during a source change. No network request or export.
+function holdFrame(){
+ const frame=mode?g:v;
+ if(!uiMotion.enabled() || !isOnScreen(frame))return;
+ const w=mode?g.naturalWidth:v.videoWidth,h=mode?g.naturalHeight:v.videoHeight;
+ if(!w || !h || (!mode&&v.readyState<2))return;
+ const cover=document.createElement('canvas');
+ cover.setAttribute('aria-hidden','true');
+ cover.width=w;cover.height=h;
+ const ctx=cover.getContext('2d');
+ if(!ctx)return;
+ ctx.drawImage(frame,0,0,w,h);
+ $('.screen canvas')?.remove();
+ $('.screen').append(cover);
+ clearTimeout(coverTimer);
+ coverTimer=setTimeout(()=>cover.remove(),900);
+}
+v.addEventListener('loadeddata',()=>{if(!mode)uncover()});
+g.onload=()=>{if(mode)uncover()};
+$('#gif').onclick=()=>{if(!mode){holdFrame();play(true)}};
+$('#movie').onclick=()=>{if(mode){holdFrame();play(false);uncover()}};
+$('#pause').onclick=()=>{
+ const t=(performance.now()-start)/1000;
+ play(false);
+ v.pause();
+ if(v.duration)v.currentTime=t%v.duration;
+};
+$('#zoom').onclick=()=>{
+ if(mode){dlg.querySelector('img').src=g.src;dlg.showModal()}
+ else if(v.requestFullscreen&&document.fullscreenEnabled)v.requestFullscreen().catch(()=>enlargeVideo());
+ else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+ else enlargeVideo();
+};
+function enlargeVideo(){
+ dlg.querySelector('img').hidden=true;
+ dlg.prepend(v);
+ dlg.showModal();
+}
+dlg.onclose=()=>{
+ if(v.parentNode===dlg){
+   $('.screen').prepend(v);
+   dlg.querySelector('img').hidden=false;
+ }
+};
+dlg.querySelector('button').onclick=()=>dlg.close();
+menu('#chapters',data.map(d=>d[0]),i=>{
+ const [name,...clips]=data[i];
+ $('#title').textContent=name;
+ uiMotion.typeTitle($('#title'));
+ menu('#list',clips.map(c=>c[1]),j=>{
+   const [key,label,help,q,a]=clips[j];
+   if(source!==key||mode)holdFrame();
+   if(source!==key)v.src=media[key+'.mp4'];
+   source=key;
+   $('#count').textContent='Samsung　/　'+(j+1)+' из '+clips.length;
+   $('#help').textContent=help;
+   $('#q').textContent=q;
+   $('#a').textContent=a;
+   uiMotion.reveal($('#count'),0,0,-6);
+   uiMotion.cascade([$('#help'),$('#q'),$('#a')],38);
+   play(false);
+   if(v.readyState>=2)uncover();
+ });
+ uiMotion.cascade($('#list').children,28);
+});
 
 const entries=[{"name":"Установка и обновление","content":"<p>Выберите APK под архитектуру устройства:</p><table><tr><th>Устройство</th><th>APK</th></tr><tr><td>Большинство современных телефонов — ARM64</td><td><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vnenapravo7-source/mcrf/releases/download/android-v2.1.1/arm64-v8a-release.apk\">arm64-v8a-release.apk</a></td></tr><tr><td>32-битные устройства — ARMv7</td><td><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vnenapravo7-source/mcrf/releases/download/android-v2.1.1/armeabi-v7a-release.apk\">armeabi-v7a-release.apk</a></td></tr><tr><td>Android x86_64 и соответствующие эмуляторы</td><td><a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vnenapravo7-source/mcrf/releases/download/android-v2.1.1/androidApp-x86_64-release.apk\">androidApp-x86_64-release.apk</a></td></tr></table><p>Обновляйте поверх установленного приложения: удаление может привести к потере локальных данных и ключей их расшифровки. Приложение и движки обновляются отдельно.</p><p>Встроенная проверка обновлений подбирает APK по архитектуре. Перед установкой проверяются размер, SHA-256, подпись, пакет и версия. Загрузку можно отменить и повторить. Android может запросить разрешение устанавливать приложения из MCRF, а затем показать системное подтверждение установки.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Главная и подключение","content":"<p>На главной видны выбранный сервер, состояние соединения и действия с подключениями. Выберите сервер и включите VPN. При первом запуске Android запросит системное разрешение на создание VPN.</p><p>Режим «Только прокси» создаёт локальный HTTP/SOCKS5-вход. Это отдельный режим: он не направляет через VPN весь трафик телефона.</p><p>Удержание сервера открывает его действия: выбор, редактирование, проверку доступности, передачу и удаление. В AMOLED-теме действие БС находится в общем ряду иконок.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Серверы и подписки","content":"<p>Подключения можно импортировать из ссылки, буфера, файла или QR-кода. Поддерживаются отдельные ссылки и подписки, включая полные профили Xray. Приложение сохраняет поддерживаемые параметры транспорта, шифрования, DNS и маршрутов; профиль с неподдерживаемыми параметрами не должен незаметно превращаться в упрощённый.</p><p>Для подписки доступны переименование, изменение ссылки, расписание обновления и User-Agent. Если провайдер отказывает выбранному User-Agent, MCRF показывает причину. Изменение имени клиента не отменяет ограничения самого провайдера.</p><p>Разрешение <b>«Разрешить отдавать HWID»</b> задаётся отдельно для каждой подписки при добавлении и в её настройках User-Agent. При выключенной галочке идентификатор не отправляется. HWID приложения — случайный идентификатор установки, а не IMEI или серийный номер телефона.</p><p>При импорте большого профиля можно выбрать добавление или пропуск. Для всей подписки можно применить правила MCRF либо правила сервера. Для самостоятельных ссылок, которым необходима маршрутизация MCRF, неподходящий вариант недоступен.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Меню «Авто» и определение БС","content":"<p>Пункт <b>«Авто»</b> на боковой панели открывает одно окно с двумя независимыми группами:</p><p>1. <b>Автовыбор сервера:</b> включение, режим, интервал проверки и допустимое отклонение.</p><p>2. <b>Автоопределение БС:</b> включение, интервал, тип проверки и способы отнесения подключений к БС.</p><p>Окно открывается по центру экрана и прокручивается, если настройки не помещаются. Изменение интервала одной функции не меняет интервал другой и само по себе её не включает.</p><p>Серверы относятся к БС следующими способами:</p><p>- <b>По протоколу:</b> WDTT, QWDTT, CSQTT и OpenFlux; этот способ включён по умолчанию.</p><p>- <b>Вручную:</b> выберите подключения в настройках или используйте действие БС при удержании сервера.</p><p>- <b>По названию:</b> задайте фрагменты текста, которые нужно искать в именах серверов.</p><p>Для проверки наличия ограничений настраиваются три сайта. Первые два проверяются напрямую, третий — через VPN. Отсутствие сети или незавершённая проверка не равны обнаруженным БС.</p><p>Автоопределение может переключать VPN ↔ БС по результатам проверки. Автовыбор выбирает сервер внутри подходящего набора. Режим смены только при недоступности позволяет сохранять исправно работающий сервер.</p>","type":1,"platform":"Android 2.1.1"},{"name":"БС и версии транспортов","content":"<p>CSQTT и QWDTT устанавливаются в составе общего пакета БС. WDTT использует отдельный модуль. Номер Android-модуля и версия серверного протокола — разные значения.</p><table><tr><th>Подключение</th><th>Что учитывать</th></tr><tr><td>CSQTT 2.0 / 2.1.5 / 2.1.9</td><td>Поколение протокола должно соответствовать серверу. Неоднозначную старую ссылку нельзя считать доказательством точной версии.</td></tr><tr><td>CSQTT / SWG 2.5.1–2.5.3</td><td>Используется совместимый вариант семейства 2.5. Поддерживаются параметры соответствующей панели.</td></tr><tr><td>Автоопределение CSQTT</td><td>Подходящий вариант проверяется при подключении. Реальные подключения проверены для 2.1.9 и 2.5.3; это не гарантия всех сторонних конфигураций.</td></tr><tr><td>QWDTT / WDTT</td><td>Важны порты, пароль и формат подключения. Поддержаны обычные WDTT-ссылки и совместимые ссылки из оригинального qWDTT.</td></tr><tr><td>OpenFlux</td><td>Сервер и транспорт должны быть совместимы с установленным модулем. Файлы JS-транспортов и Android-модуль обновляются отдельно.</td></tr></table>","type":1,"platform":"Android 2.1.1"},{"name":"VK: Teams, аккаунт и правила сервера","content":"<p>В разделе <b>«Аккаунт и звонки VK»</b> находятся вход, капча, ручные звонки и общие настройки TURN-транспортов.</p><p>Глобальная настройка <b>«Как входить в VK звонки»</b> предлагает:</p><p>- <b>Vk Teams</b> — использовать этот способ для подходящих подключений.</p><p>- <b>Аккаунт</b> — использовать привязанный аккаунт VK там, где он разрешён.</p><p>- <b>Правила сервера</b> — учитывать выбор в редакторе каждого подключения.</p><p>При предложении изменить способ входа доступны «Vk Teams», «Войти» и «Игнор». Затем можно применить выбор ко всем подходящим подключениям, текущему или отметить нужные вручную. Сам вход в VK не даёт согласия использовать аккаунт во всех QWDTT/WDTT/CSQTT-подключениях.</p><p>Сохранённая сессия переживает перезапуск приложения и позволяет обновлять доступ к звонкам. VK может отозвать сессию или запросить подтверждение входа. Если открыто окно авторизации и вход уже выполнен, завершите привязку кнопкой «Привязать».</p><p>Ручные звонки и хэши можно дополнять общими значениями без дублей. Число потоков зависит от транспорта и доступных звонков; увеличение потоков повышает нагрузку и не гарантирует рост скорости.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Основные и дополнительные движки","content":"<table><tr><th>Основной движок</th><th>Назначение</th></tr><tr><td>sing-box</td><td>Широкий набор протоколов, маршрутизация и DNS; модуль 23.</td></tr><tr><td>Steer</td><td>Компактный основной движок; модуль 18.</td></tr><tr><td>Xray</td><td>Полные профили Xray, VLESS/REALITY, XHTTP и другие поддерживаемые протоколы; модуль 9. Это основной движок.</td></tr></table><p>Xray и Steer доступны для ARM64 и x86_64. Наличие остальных пакетов зависит от архитектуры. Подходящий установленный движок подбирается с учётом протокола и настроек профиля.</p><p>Дополнительные модули нужны отдельным транспортам: общему пакету БС, WDTT, OpenFlux, DNS-туннелям, WG/AWG и другим. Актуальные APK публикуются в <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/vnenapravo7-source/mcrf/releases/tag/android-engines-v2.0.0\">каталоге движков</a>. Установку подтверждает Android; уже установленный подходящий пакет не нужно устанавливать повторно.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Маршруты","content":"<p>Правила направляют трафик через VPN/прокси, напрямую или в блокировку. Условия задаются доменами, IP, GeoIP/GeoSite и приложениями. Для правил доступны исключения и отдельные настройки DNS.</p><p>«Глобальные политики» задают приложения, которые всегда работают напрямую или через VPN. «Остальной трафик» определяет действие для запросов вне списков. Пресеты помогают настроить распространённые сервисы; список российских приложений позволяет выбрать прямой выход.</p><p>Можно использовать группы VPN, БС и «Авто VPN + БС». При привязке маршрутов к типу подключения серверы выбираются из общих наборов VPN/БС. Автоматический переход между наборами требует отдельно включённого автоопределения БС. Эта настройка не запускает отключённый VPN сама по себе.</p>","type":1,"platform":"Android 2.1.1"},{"name":"DNS, VPN и локальный прокси","content":"<p>DNS разделён по назначению: трафик VPN, прямой выход и получение адресов самих VPN-серверов до создания туннеля. DNS подключения к серверу не заменяет DNS всех сайтов.</p><p>«Совместимость IPv4» и «IPv6 в VPN» — разные параметры. Первый влияет на выбор адреса сервера, второй — на адреса и маршруты IPv6 внутри туннеля. Доступ из локальной сети и авторизация HTTP/SOCKS5 настраиваются отдельно.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Оформление и блок управления","content":"<p>В «Оформлении» выбираются тема, цвета, фон, анимация подключения и видимость разделов. Доступны AMOLED, Material и другие семейства интерфейса.</p><p>Боковую панель можно закрепить, скрыть или заменить блоком управления. Масштаб <b>94%, 100%, 108%, 117%, 133%</b> соответствует <b>45, 48, 52, 56, 64 dp</b>. Элементы внутри меняются пропорционально. Значение по умолчанию — 100% (48 dp).</p>","type":1,"platform":"Android 2.1.1"},{"name":"Фоновая работа и восстановление","content":"<p>Настройки подключения, уведомлений, восстановления и поведения в фоне собраны на отдельной странице. Интервалы статистики и ненужные счётчики можно изменить для снижения фоновой нагрузки.</p><p>При сообщениях «Движок занят», зависшем обновлении, удалении или остановке откройте кнопку восстановления рядом с инвайтом и подтвердите остановку связанных процессов. Она предназначена для процессов, которыми управляет MCRF. Это прерывает их текущую работу.</p><p>После ручного отключения VPN старый запрос на подключение не должен запускать его заново. Если зависание повторяется, сохраните лог и укажите протокол, движок и последовательность действий.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Invite, WARP и Telegram WS","content":"<p>Инвайт-код связывает приложение с набором серверов; после привязки доступны получение и обновление подключений. Сам код не следует публиковать в отчёте об ошибке.</p><p>Значок Telegram открывает настройки локального WS-прокси. WARP создаёт подключение WG/AWG; параметры поиска и дополнительный модуль сканера настраиваются отдельно.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Автодеплой","content":"<p>В разделе «Автодеплой» добавляются серверы и выбирается поддерживаемая установка. Для развёртывания нужны SSH-доступ и необходимые права на сервере. Приложение показывает этапы операции и результат; установка или обновление сервера выполняются только после соответствующего действия.</p><p>Возможности существующих панелей зависят от выбранного типа сервера. Не используйте повторный запуск развёртывания как замену диагностике: сначала проверьте статус, доступ по SSH и журнал операции.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Настройки и диагностика","content":"<p>Поиск в настройках помогает найти нужный раздел. Простой режим показывает основные параметры, экспертный — дополнительные возможности; переключение режима интерфейса не удаляет сохранённые настройки.</p><p>В логах доступны фильтр, срок хранения и копирование отчёта. Для разбора ошибки нужны версия приложения и модуля, тип подключения, время и шаги воспроизведения. Перед публикацией удалите из отчёта личные ссылки, ключи и данные аккаунта.</p><p>Исходная жалоба на UDP over TCP пока не воспроизведена. Двенадцать проверенных вариантов с Shadowsocks, Naive TCP и Naive QUIC передали реальные данные, но это не доказывает устранение первоначальной причины. Прямой сетевой путь к одному тестовому TLS-серверу был нестабилен также вне VPN; работа движка с тем же сервером отдельно проверена через контролируемый туннель.</p>","type":1,"platform":"Android 2.1.1"},{"name":"Интерфейс и поведение окна","content":"<p>Внизу боковой панели — список «Интерфейс»: <b>Весь функционал</b> или <b>Только VPN</b>. Выбор запоминается. Во втором режиме остаются серверы с управлением подключением, конструктор, обновления VPN-компонентов и TUN; главная и WARP скрыты.</p><p>Здесь же выбирается действие при сворачивании — трей или панель задач — и при закрытии: трей или завершение.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Главная","content":"<p>VPN, Zapret, WARP и Telegram WS; выбор сервера и автовыбор, время подключения, скорость, события. TUN направляет трафик через виртуальный адаптер, локальный режим предоставляет HTTP/SOCKS5-прокси. Автозапуск, горячие клавиши, резервная копия, восстановление и сброс профиля.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Маршрутизация","content":"<p>Правила для доменов, IP и приложений. Выходы: VPN/прокси, напрямую, блокировка, Telegram WS, WARP, Zapret и ByeTube. Приоритет меняется перетаскиванием; доступны общий DNS и отдельный DNS правила.</p><p>Готовые пресеты, объединение списков, глобальные исключения, захват адресов процесса и игровые шаблоны с TCP/UDP. Списки запущенных процессов обновляются кнопкой в захвате, редакторе правила и глобальных исключениях. Записи hosts для Instagram, ChatGPT и других сервисов задаются над таблицей.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Серверы","content":"<p>- <b>VPN / прокси:</b> импорт ссылок, файлов и подписок, обновление подписок, пинг, выбор сервера и автовыбор, копирование подключения. В режиме «Только VPN» управление подключением находится сверху этого раздела.</p><p>- <b>VK TURN:</b> параметры аккаунта и отдельных подключений.</p><p>- <b>WARP:</b> профили Cloudflare, выбор страны и WireGuard/AmneziaWG, подбор адреса и удаление профиля. Доступен в полном интерфейсе.</p><p>- <b>Протоколы:</b> возможности движков и состояние их установки.</p><p>Поддерживаются VLESS/REALITY, VMess, Trojan, Shadowsocks, Hysteria/2, TUIC, AnyTLS, NaiveProxy, SSH, HTTP/SOCKS5, WireGuard/AmneziaWG и дополнительные OpenFlux/CSQTT/WDTT/QWDTT.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"VK TURN","content":"<p>Выбор и редактирование подключения, вход VK, звонки, режим капчи и потоки. Для готовых ссылок звонков вход в VK не нужен. Параметры можно задать отдельно каждому серверу; локальные настройки сохраняются при обновлении подписки.</p><p>- <b>CSQTT:</b> поколения 2.0, 2.1.5, SWG 2.1 / WIRE-3 и SWG 2.5.1 / Rebirth. Для старых ссылок без версии доступен выбор поколения. Маскировка, TLS-отпечаток, получение TURN-данных, TCP/UDP и параметры устройства — по возможностям выбранного поколения.</p><p>- <b>CSQTT 2.5:</b> точное число потоков, перераспределение звонков, свои TURN IP, client IDs, generation/salt и выбор реализации.</p><p>- <b>WDTT:</b> маскировка, TLS, MASQUE/SNI, preflight, stream-first, client IDs и собственные данные VK-клиента.</p><p>- <b>QWDTT:</b> RAW/WireGuard, отдельный RAW-порт, DNS, TURN-транспорт, маскировка, TLS и способ авторизации.</p><p>Пояснения находятся рядом с настройками. Импорт и экспорт профиля MCRF сохраняет параметры подключения; экспортируемая ссылка содержит его данные доступа. Движки загружаются отдельно; общий локальный компонент CSQTT не требует установки WDTT.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Zapret & ByeTube","content":"<p>Профили Zapret: имя, стратегия, включение, пресеты и горячие клавиши. Доступны стратегии Flowseal/V/YouTube и собственные копии. ByeTube использует локальный ByeDPI с выбором стратегии и маршрутов.</p><p>Редактор стратегий — конструктор блоков или текст BAT, значения с пояснениями и предпросмотр. BAT импортируется как конфигурация, а не исполняется. Генератор подбирает варианты для выбранных сервисов и сохраняет стратегию.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Мастер настройки","content":"<p>Проверяет выбранные сервисы без обхода и с выбранными стратегиями, предлагает конфигурации и открывает очные проверки YouTube, Discord и других выбранных сервисов. Применение — после подтверждения. Проверку можно остановить и продолжить по сохранённым результатам, включая повторные очные проверки.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Журнал","content":"<p>События клиента и движков, цветные строки, вкладки по компонентам, фильтр ошибок и копирование событий.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Конструктор","content":"<p>Доступен в режиме «Только VPN». Две группы пресетов — через VPN/прокси и напрямую. «Весь интернет», РФ и торренты выбираются внутри списков. Для своих доменов, IP и подсетей задаётся направление: VPN или напрямую. Поле ввода увеличивается вместе с окном; кнопка применения остаётся внизу.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Обновления","content":"<p>Начиная с 1.1.1 приложение скачивает небольшой пакет кода; неизменившиеся</p><p>движки и библиотеки повторно не загружаются. Для отсутствующего или изменившегося</p><p>компонента скачивается только его файл. После проверки SHA-256 доступна кнопка</p><p>«Установить и перезапустить»; настройки и профиль сохраняются.</p><p>Для перехода со старой 1.1 один раз замените EXE на 1.1.1: в 1.1 установка</p><p>обновлений приложения была отключена. Отдельный патчер не нужен.</p><p>Программа и основные компоненты, дополнительные движки, стратегии и списки маршрутизации. Текущая и доступная версии, проверка вручную или при запуске, пропуск версии и открытие источника. В режиме «Только VPN» показываются соответствующие компоненты.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Автодеплой","content":"<p>Установка по SSH на Debian/Ubuntu с паролем или ключом:</p><p>- <b>3x-ui:</b> VLESS TCP/gRPC REALITY, порты, SNI и имя gRPC.</p><p>- <b>OpenFlux:</b> выбор транспорта и генерация ключа шифрования.</p><p>- <b>SWG:</b> CSQTT 2.1/2.5, WDTT или QWDTT; порты и звонки VK. Ссылки добавляются плюсом или вставкой нескольких сразу. Можно создать шесть звонков через вход на vk.ru.</p><p>Панели и серверы сохраняются. В существующую панель можно добавлять несколько подключений одного протокола с разными названиями; для них подбираются свободные порты и отдельные подсети. Панель можно открыть, проверить и переименовать. Реквизиты и подключения хранятся зашифрованными; SSH-пароль не сохраняется.</p><p>Готовые подключения доступны как ссылка, ключ/UUID и QR-код; их можно добавить в серверы MCRF.</p>","type":2,"platform":"Windows 1.1.2"},{"name":"Как установить MCRF на Android?","content":"<p>Откройте страницу выпусков и выберите APK для архитектуры устройства. Разрешите установку из выбранного источника и подтвердите установку Android. Для VPN при первом подключении потребуется системное разрешение.</p>","type":3,"platform":"Вопросы"},{"name":"Как обновить приложение с сохранением настроек?","content":"<p>Установите новую версию поверх существующей с той же подписью. Перед обновлением сохраните резервную копию профиля.</p>","type":3,"platform":"Вопросы"},{"name":"Почему VPN подключён, а сайты не открываются?","content":"<p>Проверьте выбранный сервер, DNS и правила маршрутизации. Посмотрите журнал сразу после попытки открыть сайт. Проверьте другой сервер и сравните результат.</p>","type":3,"platform":"Вопросы"},{"name":"Почему не работает подписка?","content":"<p>Проверьте срок действия и доступность ссылки. Обновите подписку и посмотрите сообщение об ошибке. Перед отправкой журнала удалите ссылку и данные доступа.</p>","type":3,"platform":"Вопросы"},{"name":"Нужен ли аккаунт VK?","content":"<p>Для подключения через VK Teams аккаунт не требуется. При выборе входа через аккаунт выполните авторизацию и привязку, затем выберите подключения, которым разрешено использовать аккаунт.</p>","type":3,"platform":"Вопросы"},{"name":"Чем VPN отличается от режима прокси?","content":"<p>VPN использует системный туннель. Прокси принимает соединения приложений, которые настроены на его адрес.</p>","type":3,"platform":"Вопросы"},{"name":"Где найти сведения об ошибке?","content":"<p>Откройте журнал MCRF, повторите действие и сохраните строки вокруг времени ошибки. Укажите версию приложения и тип движка.</p>","type":3,"platform":"Вопросы"},{"name":"Какой APK выбрать для Samsung?","content":"<p>Сверьте архитектуру устройства. Для современного 64-битного ARM обычно нужен arm64-v8a-release.apk. Откройте «Установка и обновление» для выбора файла.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Почему Android просит разрешение на установку?","content":"<p>Разрешение выдаётся источнику установки. При обновлении из MCRF вернитесь в приложение после подтверждения и повторите установку.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Где взять сервер?","content":"<p>Получите профиль или подписку у своего провайдера либо используйте собственный сервер. </p>","type":3,"platform":"Вопросы · Android"},{"name":"Как открыть редактор сервера?","content":"<p>Удерживайте сервер в списке. В открывшейся панели выберите карандаш.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Куда вводить Invite?","content":"<p>Нажмите значок приглашения и введите выданный код. После привязки получите список подключений. Не публикуйте код.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Можно ли изменить User-Agent?","content":"<p>Откройте настройки конкретной подписки и выберите имя клиента, разрешённое провайдером. Обновите подписку.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Что значит App not supported?","content":"<p>Провайдер может отклонять выбранный клиент. Сверьте User-Agent и условия доступа у провайдера. Смена DNS не исправляет отказ сервера подписки.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Что передаёт «Разрешить отдавать HWID»?","content":"<p>Это разрешение передавать идентификатор устройства при запросе подписки. Проверьте выбор отдельно для каждого поставщика.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как поступить с большим профилем?","content":"<p>Если вы доверяете источнику и профиль нужен, выберите добавление. Иначе пропустите его. Проверьте состав импортированной подписки.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Где кнопка «Отнести к БС» в AMOLED?","content":"<p>Удерживайте сервер и найдите значок БС среди действий в нижнем ряду.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как помечать БС по названию?","content":"<p>Откройте «Авто», затем метод определения БС и задайте фрагмент названия. Проверьте, что этот фрагмент не встречается в названиях обычных серверов.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как вручную выбрать БС?","content":"<p>В методах определения БС выберите серверы из списка. Для единичного изменения используйте действие в меню сервера.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Чем автовыбор отличается от определения БС?","content":"<p>Автовыбор сравнивает доступные серверы. Определение БС проверяет условия сети. Параметры обоих механизмов находятся в меню «Авто».</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как выбрать версию CSQTT?","content":"<p>Если версия неизвестна, начните с автоопределения. Если провайдер указал точное поколение, выберите его в редакторе.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Поможет ли максимум потоков?","content":"<p>Большее число потоков повышает нагрузку. Сравните скорость и стабильность с исходными настройками в одной сети.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как использовать VK только для одного подключения?","content":"<p>При выборе области применения укажите текущее подключение или выберите его из списка. В глобальных настройках оставьте «Правила сервера».</p>","type":3,"platform":"Вопросы · Android"},{"name":"Чем отличается VK Teams от входа через аккаунт?","content":"<p>VK Teams работает без привязки личного аккаунта. Для режима аккаунта завершите авторизацию и подтвердите привязку.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Что делать, если движок занят?","content":"<p>Остановите подключение. Откройте восстановление рядом со значком инвайта, подтвердите остановку связанных процессов и повторите действие.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Зачем отдельные движки?","content":"<p>Они добавляют поддержку транспортов. Найдите компонент по протоколу подключения и проверьте его установку.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как исключить приложение из VPN?","content":"<p>В настройках маршрутизации добавьте приложение в прямые исключения. Проверьте результат именно в этом приложении.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Почему правило домена не срабатывает?","content":"<p>Проверьте исключения приложения, выбранную группу и порядок правил. Более широкое совпадение выше в списке может перехватить запрос.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Куда идёт трафик без правила?","content":"<p>Проверьте действие «Остальной трафик» для активной группы маршрутов.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как настроить маршруты на рабочее время?","content":"<p>Добавьте профиль расписания, задайте дни и часы. Если указана сеть, она тоже должна совпасть. Проверьте выбор профиля в нужный интервал.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Почему смена DNS не меняет внешний IP?","content":"<p>DNS возвращает адрес сайта. Внешний адрес зависит от пути соединения. Проверьте действие маршрута и выбранный сервер.</p>","type":3,"platform":"Вопросы · Android"},{"name":"IPv4 и IPv6 в VPN — одна настройка?","content":"<p>Нет. Совместимость IPv4 и использование IPv6 внутри туннеля регулируются отдельно. Проверяйте по одному изменению.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как сравнить темы?","content":"<p>В студии нажмите на миниатюру, чтобы увеличить её. В видеогиде выберите «Оформление» → «Темы».</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как поменять фон?","content":"<p>Откройте «Оформление» и выбор фона. Посмотрите короткий ролик «Фон» и проверьте читаемость подписей.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Где изменить видимость разделов?","content":"<p>Откройте «Оформление» и проверьте параметры видимости. Если нужный пункт скрыт, верните его и проверьте навигацию.</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как развернуть ролик?","content":"<p>Нажмите «Увеличить». Для остановки и перемотки перейдите в режим «Видео».</p>","type":3,"platform":"Вопросы · Android"},{"name":"Как отправить безопасный отчёт?","content":"<p>Запишите версию, модель устройства, тип сети, время и шаги до ошибки. Скройте адреса и имена серверов, ссылки, коды, токены и данные аккаунта в журнале и на каждом кадре.</p>","type":3,"platform":"Вопросы · Android"}];
-document.querySelectorAll('#studio button').forEach(b=>b.onclick=()=>{dlg.querySelector('img').src=b.querySelector('img').src;dlg.showModal()});
-const steps=[...document.querySelectorAll('#console input')],hints=['Обновите подписку или проверьте исходную ссылку.','Откройте список движков и проверьте статус нужного модуля.','Убедитесь, что выбран VPN и Android разрешил подключение.','Проверьте исключения приложений, действие для остального трафика и DNS. Сравните с другим сервером.','Если ошибка повторяется, запишите время сбоя и откройте журнал. Перед отправкой скройте адреса, ключи и ссылки.'];function check(){let i=steps.findIndex(s=>!s.checked);$('#console output').textContent='› '+hints[i<0?4:i]}steps.forEach(s=>s.onchange=check);check();
-
-
-const sel=$('select[aria-label="Шрифт"]'),theme=$('#theme'),file=$('header input');
+const sel=$('select[aria-label="Шрифт"]'),theme=$('#theme');
 function preference(key,val){try{if(val===undefined)return localStorage.getItem('wiki-'+key);localStorage.setItem('wiki-'+key,val)}catch{return null}}
 for(const [key,input] of [['theme',theme],['font',sel]]){
  const saved=preference(key);
  if([...input.options].some(o=>o.value===saved))input.value=saved;
- input.onchange=()=>{
- if(input.value==='upload'){file.click();return}
- if(input===theme)document.documentElement.dataset.theme=input.value;
- else document.body.style.setProperty('--face',input.value);
- preference(key,input.value)
+ input.onchange=event=>{
+
+ const value=input.value;
+ const apply=()=>{
+   if(input===theme)document.documentElement.dataset.theme=value;
+   else document.body.style.setProperty('--face',value);
+   preference(key,value);
+ };
+ if(event)uiMotion.change(input,apply);
+ else apply();
  };input.onchange()
 }
-file.oncancel=()=>{sel.value=preference('font')||'Matrix'};
-file.onchange=async()=>{try{let face=await new FontFace('Custom',await file.files[0].arrayBuffer()).load();document.fonts.add(face);document.body.style.setProperty('--face','Custom')}catch{file.oncancel();alert('Не удалось прочитать файл шрифта. Выберите TTF или OTF.')}file.value=''};
 entries.push({platform:'MCRF',type:4,name:'О проекте',content:'<p>MCRF объединяет VPN, локальный прокси и правила для приложений и сайтов. Для работы нужен свой сервер, подписка или приглашение.</p><p>Здесь собраны инструкции для Android 2.1.1 и Windows 1.1.2. Снимки и видео сделаны на Samsung. В меню сверху меняется оформление справочника. Настройки приложения на телефоне останутся прежними.</p><p><a href="https://github.com/vnenapravo7-source/mcrf" target="_blank" rel="noopener">Проект</a> · <a href="https://github.com/vnenapravo7-source/mcrf/releases" target="_blank" rel="noopener">Выпуски</a> · <a href="https://github.com/vnenapravo7-source/mcrf/issues" target="_blank" rel="noopener">Сообщить об ошибке</a></p>'});
 const clipMap={1:['vpn'],2:['import'],3:['auto'],5:['vk'],6:['modules'],7:['rule','routing-demo'],8:['dns','vpn'],9:['look','theme','builder','background'],12:['deploy'],13:['settings-tour','expert']};
 const names={vpn:'Параметры VPN',import:'Добавление подписки',auto:'Автовыбор и БС',vk:'Настройки VK Turn',modules:'Движки',rule:'Новое правило', 'routing-demo':'Профиль по расписанию',dns:'Настройки DNS',look:'Обзор оформления',theme:'Смена темы',builder:'Конструктор интерфейса',background:'Выбор фона',deploy:'Добавление сервера','settings-tour':'Разделы настроек',expert:'Расширенные настройки'};
@@ -52,33 +155,186 @@ function attach(article,id){
  button.onclick=()=>{
  const close=button.getAttribute('aria-pressed')==='true';
  for(let child of buttons.children)child.setAttribute('aria-pressed',!close&&child===button);
- player.pause();player.hidden=close;if(!close){player.src=media[clip+'.mp4'];player.play().catch(()=>{});player.scrollIntoView({block:'nearest'})}
+ player.pause();player.hidden=close;if(!close){player.src=media[clip+'.mp4'];uiMotion.reveal(player);player.play().catch(()=>{});player.scrollIntoView({block:'nearest'})}
  };buttons.append(button)
  }
  article.insertBefore(panel,article.lastChild)
 }
 document.addEventListener('play',e=>{if(e.target.tagName==='VIDEO')for(const other of document.querySelectorAll('video'))if(other!==e.target&&!other.paused)other.pause()},true);
 
+// Keep the existing topic-N links stable, including links to individual answers.
+const faqTopics=[
+ ['Начало работы', [25,32,33,26,34,35,36]],
+ ['Подписки', [28,37,38,39,40]],
+ ['БС и автовыбор', [44,41,42,43,45,46]],
+ ['Звонки VK', [29,48,47]],
+ ['Маршруты и DNS', [30,51,52,53,54,55,56]],
+ ['Оформление', [57,58,59,60]],
+ ['Ошибки и движки', [27,49,50,31,61]]
+];
+let faqTopic=faqTopics[0][0];
+function showQuestions(ids,openId){
+ const remaining=new Set(ids);
+ const topics=faqTopics.map(([title,keys])=>[title,keys.filter(id=>remaining.delete(id))])
+                       .filter(([,keys])=>keys.length);
+ if(remaining.size)topics.push(['Другие вопросы',[...remaining]]);
+ const root=document.createElement('div');
+ root.className='faq';
+ const nav=document.createElement('nav'),select=document.createElement('select');
+ nav.setAttribute('aria-label','Темы вопросов');
+ select.setAttribute('aria-label','Тема вопросов');
+ const list=document.createElement('div');
+ list.className='answers';
+ root.append(nav,select,list);
+ function selectTopic(i,expand){
+   const [title,keys]=topics[i];
+   faqTopic=title;
+   select.selectedIndex=i;
+   uiMotion.mark(nav,nav.children[i]);
+   list.replaceChildren();
+   for(const id of keys){
+     const item=document.createElement('details'),summary=document.createElement('summary');
+     item.id='topic-'+id;
+     item.setAttribute('name','mcrf-answer');
+     summary.textContent=entries[id].name;
+     item.append(summary);
+     item.insertAdjacentHTML('beforeend',entries[id].content);
+     item.open=id===expand;
+     list.append(item);
+   }
+   if(list.isConnected)uiMotion.cascade(list.children,31);
+ }
+ topics.forEach(([title,keys],i)=>{
+   const b=document.createElement('button'),count=document.createElement('span');
+   count.textContent=keys.length;
+   b.textContent=title;
+   b.append(count);
+   b.onclick=()=>selectTopic(i);
+   nav.append(b);
+   select.add(new Option(title+' ('+keys.length+')'));
+ });
+ select.onchange=()=>selectTopic(select.selectedIndex);
+ const expand=openId??(ids.length===1?ids[0]:undefined);
+ selectTopic(Math.max(0,topics.findIndex(([title,keys])=>expand===undefined?title===faqTopic:keys.includes(expand))),expand);
+ return root;
+}
 let group=1;
-function render(){
- const query=$('#find').value.trim().toLowerCase().split(/\s+/);
- const items=entries.filter(x=>(!group||x.type===group)&&query.every(w=>(x.name+' '+x.content.replace(/<[^>]*>/g,' ')).toLowerCase().includes(w)));
- $('#index').replaceChildren();$('#reader').replaceChildren();
- if(!items.length){$('#reader').textContent='Ничего не найдено. Проверьте запрос или выберите «Все разделы».';return}
- for(let x of items){
- const article=document.createElement('article'),a=document.createElement('a');
- article.id='topic-'+entries.indexOf(x);a.href='#'+article.id;a.textContent=x.name;
- article.innerHTML='<small>'+x.platform+'</small><h3>'+x.name+'</h3>'+x.content+'<a href="#book">К оглавлению ↑</a>';
- attach(article,entries.indexOf(x));$('#index').append(a);$('#reader').append(article)
+const find=$('#find'),reader=$('#reader'),contents=$('#index');
+const normalize=s=>s.toLowerCase().replaceAll('ё','е');
+const searchText=entries.map(x=>normalize(x.name+' '+x.content.replace(/<[^>]*>/g,' ')));
+function render(openId){
+ const query=normalize(find.value.trim()).split(/\s+/);
+ const questions=[];
+ uiMotion.forgetArticles();
+ contents.replaceChildren();
+ reader.replaceChildren();
+ $('#book h2').textContent=group===3?'Частые вопросы':'Инструкции и ответы';
+ uiMotion.suggest(group===3?'Найти вопрос или ответ':'Найти по названию или тексту');
+ entries.forEach((x,id)=>{
+   if((group&&x.type!==group)||!query.every(term=>searchText[id].includes(term)))return;
+   if(x.type===3){questions.push(id);return}
+   const article=document.createElement('article'),a=document.createElement('a');
+   article.id='topic-'+id;
+   article.hidden=x.type!==4&&id!==openId;
+   a.href='#'+article.id;
+   a.textContent=x.name;
+   article.innerHTML='<small>'+x.platform+'</small><h3>'+x.name+'</h3>'+x.content+'<a href="#book">К оглавлению ↑</a>';
+   attach(article,id);
+   contents.append(a);
+   reader.append(article);
+ });
+ contents.hidden=!contents.childElementCount||group===4;
+ $('#book').classList.toggle('questions-only',contents.hidden);
+ if(questions.length){
+   const faq=showQuestions(questions,openId);
+   if(contents.hidden)reader.append(faq);
+   else{
+     const link=document.createElement('a'),heading=document.createElement('h3');
+     link.href='#faq-results';
+     link.textContent=heading.textContent='Частые вопросы ('+questions.length+')';
+     heading.id='faq-results';
+     contents.append(link);
+     reader.append(heading,faq);
+   }
+ }
+ if(!reader.childElementCount)reader.textContent='Ничего не найдено. Проверьте запрос или выберите «Все разделы».';
+ uiMotion.showArticles();
+}
+menu('#filters',['Android','Windows','Частые вопросы','О проекте','Все разделы'],i=>{
+ group=[1,2,3,4,0][i];render()
+});
+find.oninput=()=>{
+ if(find.value&&$('#book').getBoundingClientRect().top>innerHeight*.6)find.scrollIntoView({block:'start'});
+ if(find.value&&group!==3&&group!==0)$('#filters').lastChild.click();
+ else render();
+};
+function book(i){
+ find.value='';
+ $('#filters').children[i].click();
+ $('#book').scrollIntoView()
+}
+$('#download').onclick=()=>uiMotion.visit(()=>{book(0);reader.firstChild.hidden=false;reader.firstChild.scrollIntoView()});
+$('#start').onclick=()=>uiMotion.visit(()=>{$('#chapters').children[1].click();$('#film').scrollIntoView()});
+function jump(){
+ const h=location.hash;
+ if(h==='#look'){$('#chapters button').click();$('#film').scrollIntoView()}
+ if(h==='#faq')book(2);
+ if(h==='#faq-results'&&!$('#faq-results')){book(4);$('#faq-results')?.scrollIntoView()}
+ if(!/^#topic-\d+$/.test(h))return;
+ const id=Number(h.slice(7)),entry=entries[id];
+ if(!entry)return;
+ if(!document.getElementById(h.slice(1)))book(entry.type-1);
+ if(entry.type===3)render(id);
+ else for(const article of reader.querySelectorAll('article'))article.hidden=article.id!==h.slice(1);
+ document.getElementById(h.slice(1))?.scrollIntoView();
+}
+window.addEventListener('hashchange',jump);
+jump();
+// Native hash links still work on initial load and through browser history.
+document.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#"]');
+ if(!link||event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+ const hash=link.hash;
+ if(hash!=='#faq'&&!document.getElementById(hash.slice(1)))return;
+ event.preventDefault();
+ uiMotion.visit(()=>{
+   if(location.hash!==hash){
+     try{history.pushState(null,'',hash)}catch{location.hash=hash}
+   }
+   if(hash==='#book'&&link.closest('#jump'))book(0);
+   else if(hash==='#faq'||hash.startsWith('#topic-'))jump();
+   else document.getElementById(hash.slice(1))?.scrollIntoView();
+   const target=hash==='#faq'?$('#book'):document.getElementById(hash.slice(1));
+   if(target){
+     target.setAttribute('tabindex','-1');
+     target.focus({preventScroll:true});
+   }
+ });
+});
+// No autoplay when the page or player is hidden. Manual playback still works.
+const players=[preview,v];
+function syncPlayback(el,autostart){
+ if(el===v&&mode)return;
+ if(!isOnScreen(el)){
+   if(!el.paused)el.dataset.resume='1';
+   el.pause();
+ }else if(uiMotion.enabled()&&(el.dataset.resume||autostart)){
+   delete el.dataset.resume;
+   el.play().catch(()=>{});
  }
 }
-menu('#filters',['Android','Windows','Частые вопросы','О проекте','Все разделы'],i=>{group=[1,2,3,4,0][i];render()});
-$('#find').oninput=()=>{if($('#find').value)$('#filters').lastChild.click();else render()};
-function book(i){$('#find').value='';$('#filters').children[i].click();$('#book').scrollIntoView()}
-$('#download').onclick=()=>{$('#find').value='';$('#filters button').click();$('#reader').firstChild.scrollIntoView()};
-$('#start').onclick=()=>{$('#chapters').children[1].click();$('#film').scrollIntoView()};
-function jump(){let h=location.hash;if(h==='#look'){$('#chapters button').click();$('#film').scrollIntoView()}if(h==='#faq')book(2);
- if(h.startsWith('#topic-')){const entry=entries[Number(h.slice(7))];if(entry&&!document.getElementById(h.slice(1))){book(entry.type-1);document.getElementById(h.slice(1))?.scrollIntoView()}}}
-window.addEventListener('hashchange',jump);jump();
-$('#jump a').onclick=()=>book(0);$('#jump a[href="#faq"]').onclick=()=>book(2);
-let io=new IntersectionObserver(items=>items.forEach(({target,isIntersecting})=>{if(target===v&&mode)return;if(!isIntersecting){if(!target.paused)target.dataset.resume='1';target.pause()}else if(!reduce&&(target.dataset.resume||target===$('#preview'))){target.play().catch(()=>{});delete target.dataset.resume}}));io.observe($('#preview'));io.observe(v);
+const io=new IntersectionObserver(items=>{
+ for(const item of items)syncPlayback(item.target,item.target===preview&&item.target.currentTime===0);
+});
+players.forEach(el=>io.observe(el));
+document.addEventListener('visibilitychange',()=>players.forEach(el=>syncPlayback(el,false)));
+window.addEventListener('wiki-motion',({detail:on})=>{
+ if(!on){
+   if(mode)$('#pause').click();
+   $('.screen canvas')?.remove();
+   document.querySelectorAll('video').forEach(el=>{
+     if(!el.paused)el.dataset.resume='1';
+     el.pause();
+   });
+ }else players.forEach(el=>syncPlayback(el,true));
+});
