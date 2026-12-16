@@ -69,6 +69,24 @@ async function check(p, base) {
   await p.goForward();
   await p.waitForFunction(()=>document.title.includes('09:00'));
 
+  // Queue a disclosure event in the same turn as a new deep link.
+  await p.goto(base+'#faq');
+  await p.waitForSelector('.answers summary');
+  await p.evaluate(()=>{
+    document.querySelector('.answers details').open=true;
+    location.hash='routes-proxy';
+  });
+  await p.waitForSelector('#routes:not([hidden])');
+  assert.equal(new URL(p.url()).hash, '#routes-proxy');
+  await p.goto(base+'#topic-63');
+  await p.waitForSelector('#topic-63[open] .viewer');
+  await p.evaluate(()=>{
+    document.querySelector('#topic-63').open=false;
+    location.hash='routes-bs';
+  });
+  await p.waitForSelector('#routes:not([hidden])');
+  assert.equal(new URL(p.url()).hash, '#routes-bs');
+
   const counts = await p.evaluate(async()=>{
     const $ = sel=>document.querySelector(sel);
     const all = sel=>[...document.querySelectorAll(sel)];
@@ -211,6 +229,18 @@ async function check(p, base) {
   await p.locator('#preview').scrollIntoViewIfNeeded();
   await p.waitForSelector('#preview[poster="start-windows.webp"]');
   assert(await p.evaluate(()=>['#tour','#preview'].every(sel=>document.querySelector(sel).paused)));
+  await p.click('#shortcuts [href="#faq-windows"]');
+  await p.waitForSelector('#topic-70 summary');
+  await p.click('#topic-70 summary');
+  await p.waitForSelector('#topic-70 video');
+  await p.click('#topic-70 summary');
+  await p.waitForFunction(()=>location.hash==='#faq-windows');
+  await p.reload();
+  await p.waitForSelector('#topic-70 summary');
+  assert.equal(await p.locator('.answers [open]').count(),0);
+  await p.goto(base+'#home');
+  await p.click('#shortcuts [href="#faq-start"]');
+  await p.waitForSelector('#topic-25 summary');
   assert.deepEqual(errors,[]);
 }
 

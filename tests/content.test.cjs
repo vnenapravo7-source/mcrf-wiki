@@ -74,6 +74,9 @@ test('Chapters, tables and related links are complete', () => {
 });
 
 test('Every answer belongs to one category and links to a guide', () => {
+  const keys=faqTopics.map(([,,key])=>key);
+  assert.equal(new Set(keys).size,keys.length);
+  assert(keys.every(key=>/^[a-z-]+$/.test(key)));
   const ids = Array.from(faqTopics.flatMap(([,group])=>group), String);
   assert.deepEqual(ids.sort(), Object.keys(questions).sort());
   assert(ids.length >= 50);
@@ -109,6 +112,7 @@ test('Media catalogues resolve to real assets', () => {
 test('README uses stable links for all six routing examples', () => {
   const links = Array.from(read('README.md').matchAll(/\/mcrf-wiki\/#([\w-]+)/g), m => m[1]);
   const slugs = new Set(['home','home-windows','faq','about','routes',
+    ...faqTopics.map(([,,key])=>'faq-'+key),
     ...guides.map((_,i)=>'topic-'+i), ...Object.keys(questions).map(i=>'topic-'+i),
     ...Object.keys(clips).map(k=>'clip-'+k), ...windowsFilms.map(i=>'clip-win-'+i),
     ...routeKeys.map(key=>'routes-'+key)]);

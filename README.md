@@ -1,6 +1,6 @@
 # MCRF Wiki
 
-[**Открыть вики**](https://vnenapravo7-source.github.io/mcrf-wiki/) · [Первый запуск на Android](https://vnenapravo7-source.github.io/mcrf-wiki/#home) · [Первый запуск на Windows](https://vnenapravo7-source.github.io/mcrf-wiki/#home-windows) · [Ответы на вопросы](https://vnenapravo7-source.github.io/mcrf-wiki/#faq)
+[**Открыть вики**](https://vnenapravo7-source.github.io/mcrf-wiki/) · [Первый запуск на Android](https://vnenapravo7-source.github.io/mcrf-wiki/#home) · [Первый запуск на Windows](https://vnenapravo7-source.github.io/mcrf-wiki/#home-windows) · [Вопросы об Android](https://vnenapravo7-source.github.io/mcrf-wiki/#faq-start) · [Вопросы о Windows](https://vnenapravo7-source.github.io/mcrf-wiki/#faq-windows)
 
 Интерактивные инструкции по MCRF для [Android 2.1.1](https://github.com/vnenapravo7-source/mcrf/releases/tag/android-v2.1.1) и [Windows 1.2](https://github.com/vnenapravo7-source/mcrf/releases/tag/v1.2). Для подключения нужен свой сервер, подписка или приглашение. Для знакомства с интерфейсом достаточно браузера.
 

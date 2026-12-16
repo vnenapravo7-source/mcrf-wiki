@@ -478,6 +478,9 @@ const faqNav=$('.faq > nav'),answers=$('.answers');
 let activeTopic=0;
 function questionsInGroup(index,expanded){
   activeTopic=index;
+  // A native <details> toggle is queued. A later hash change can already be
+  // in the address bar while the previous group is still in the document.
+  let groupHash=location.hash;
   stopViewer();
   uiMotion.mark(faqNav,faqNav.children[index]);
   answers.replaceChildren();
@@ -501,23 +504,25 @@ function questionsInGroup(index,expanded){
     answer.append(text,panel);
     details.append(summary,answer);
     details.ontoggle=()=>{
-      if(!details.isConnected)return;
+      if(!details.isConnected||location.hash!==groupHash)return;
       if(details.open){
         stopViewer();
         viewer=displayGuide(panel,q.guide,q.clip,()=>{},id);
         uiMotion.reveal(answer);
         if(location.hash!=='#topic-'+id)remember('topic-'+id,true);
+        groupHash=location.hash;
         document.title=q.name+' · MCRF Wiki';
         requestAnimationFrame(()=>{
-          if(!details.open||!details.isConnected)return;
+          if(!details.open||!details.isConnected||location.hash!==groupHash)return;
           const r=summary.getBoundingClientRect();
           if(r.top<90||r.top>innerHeight*.43)details.scrollIntoView({block:'start',behavior:uiMotion.enabled()?'smooth':'instant'});
         });
       }else{
         if(!answers.querySelector('[open]')){
           stopViewer();
-          remember('faq',true);
-          document.title='Частые вопросы · MCRF Wiki';
+          remember('faq-'+faqTopics[index][2],true);
+          groupHash=location.hash;
+          document.title=faqTopics[index][0]+' · Частые вопросы · MCRF Wiki';
         }
         panel.replaceChildren();
       }
@@ -527,8 +532,12 @@ function questionsInGroup(index,expanded){
   }
   uiMotion.cascade(answers.children,33);
 }
-faqTopics.forEach(([name,ids],i)=>{
-  const b=action(name,()=>{remember('faq',true);questionsInGroup(i)});
+faqTopics.forEach(([name,ids,slug],i)=>{
+  const b=action(name,()=>{
+    remember('faq-'+slug,true);
+    questionsInGroup(i);
+    document.title=name+' · Частые вопросы · MCRF Wiki';
+  });
   b.append(create('span','',ids.length));faqNav.append(b);
 });
 
@@ -588,9 +597,9 @@ function homeOS(isWin,animate=true){
   preview.setAttribute('aria-label',isWin?'Добавление сервера в Windows':'Подписки в MCRF для Android');
   const shortcuts=$('#shortcuts');
   shortcuts.replaceChildren(...(isWin?[
-    ['route','Схемы маршрутов','routes'],['layers','Пресеты VPN','topic-22'],['help','Частые вопросы','faq']
+    ['route','Схемы маршрутов','routes'],['layers','Пресеты VPN','topic-22'],['help','Частые вопросы','faq-windows']
   ]:[
-    ['paint','Попробовать темы','topic-9'],['route','Схемы маршрутов','routes'],['help','Частые вопросы','faq']
+    ['paint','Попробовать темы','topic-9'],['route','Схемы маршрутов','routes'],['help','Частые вопросы','faq-start']
   ]).map(([glyph,title,address])=>{
     const a=link(address,'short-link',title,glyph);
     a.append(icon('arrow'));return a;
@@ -634,7 +643,8 @@ function navigate(fragment,fromLink=false){
   let id=film?.[1]??(number?Number(number[1]):-1);
   let key=film?.[2];
   const question=questions[id];
-  const page=guides[id]?chapters:question||slug==='faq'?faq:
+  const category=faqTopics.findIndex(([,ids,code])=>question?ids.includes(id):slug==='faq-'+code);
+  const page=guides[id]?chapters:category>=0||slug==='faq'?faq:
     isRoute?$('#routes'):slug==='about'?$('#about'):$('#home');
   if(linkDialog.open)linkDialog.close();
   menu(false);preferences(false);
@@ -664,11 +674,11 @@ function navigate(fragment,fromLink=false){
     else platforms[Number(id>=14)](true);
     lesson(id,key);
   }else if(page===faq){
-    const group=question?faqTopics.findIndex(([,ids])=>ids.includes(id)):activeTopic;
-    questionsInGroup(group,id);
+    questionsInGroup(category>=0?category:activeTopic,id);
   }
   selectMenu(page===chapters?slug:page.id);
-  document.title=(routeTitle||question?.name||film?.[0]||guides[id]?.name||page.querySelector('h1')?.textContent||'Справочник')+' · MCRF Wiki';
+  const categoryTitle=category>=0?faqTopics[category][0]+' · Частые вопросы':null;
+  document.title=(routeTitle||question?.name||categoryTitle||film?.[0]||guides[id]?.name||page.querySelector('h1')?.textContent||'Справочник')+' · MCRF Wiki';
   syncPreview();
   if(fromLink){
     const h=page.querySelector('h1');
