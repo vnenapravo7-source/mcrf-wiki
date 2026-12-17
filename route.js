@@ -1,290 +1,136 @@
-// Ready-made examples. Each route is a request, a match and an outcome.
-// An outcome can collect multiple requests without repeating its label.
-const routingExamples = (() => {
-  const examples = [
-    {
-      key:'apps', tab: 'Приложения',
-      title: 'Один сайт в двух браузерах',
-      lead: 'В Chrome Яндекс открывается напрямую. В Firefox тот же сайт идёт через VPN, потому что для всего приложения включён «Только VPN».',
-      routes: [
-        ['direct', [['browser', 'Chrome', 'yandex.ru', 'Домен в исключениях']]],
-        ['vpn', [
-          ['browser', 'Firefox', 'yandex.ru', 'Только VPN'],
-          ['browser', 'Chrome', 'docs.example', 'Остальной трафик']
-        ]]
-      ],
-      steps: [
-        'Включите системный VPN. В разделе «Маршруты» откройте «Приложения» и назначьте Firefox политику «Только VPN». Для Chrome оставьте обычные правила.',
-        'Добавьте правило для домена yandex.ru с действием «Напрямую».',
-        'Для остального трафика выберите «VPN / прокси». Политика Firefox сработает раньше доменного правила.'
-      ]
-    },
-    {
-      key:'office', tab: 'Офис',
-      title: 'Почта через VPN, принтер по локальной сети',
-      lead: 'К почтовому серверу допускается только почтовое приложение. Браузер не откроет тот же адрес. Печать останется в офисной сети.',
-      routes: [
-        ['office', [['mail', 'Почта', 'mail.office.example', 'Приложение и домен']]],
-        ['block', [['browser', 'Браузер', 'mail.office.example', 'Запрет для домена']]],
-        ['direct', [['print', 'Печать', '192.168.10.24', '192.168.10.0/24']]]
-      ],
-      steps: [
-        'Первым создайте правило с двумя условиями одновременно — приложение почты и домен mail.office.example. Выберите выход через рабочий VPN.',
-        'Ниже заблокируйте тот же домен для всех остальных запросов. Если поставить запрет выше, он затронет и почту.',
-        'Для подсети принтера задайте «Напрямую». Подставьте адреса своей сети и подключитесь к её Wi-Fi.'
-      ]
-    },
-    {
-      key:'lists', tab: 'Списки и DNS',
-      title: 'Рабочие документы, местные сервисы и трекеры',
-      lead: 'Список трекеров проверяется первым. Для местных сервисов достаточно совпадения домена или IP. У портала документов свои DNS и маршрут.',
-      routes: [
-        ['block', [['stop', 'Аналитика', 'stats.example', 'Список трекеров']]],
-        ['direct', [
-          ['news', 'Новости', 'Домен из списка', 'GeoSite · RU'],
-          ['radio', 'Интернет-радио', 'Поток по IP', 'GeoIP · RU']
-        ]],
-        ['vpn', [['file', 'Документы', 'docs.example', 'Правило для портала']]]
-      ],
-      steps: [
-        'Разместите список запрещённых доменов выше остальных правил и назначьте «Блокировать».',
-        'Для docs.example создайте отдельное доменное правило с выходом через VPN. В нём укажите DNS, который знает адрес портала. Не добавляйте условие по приложению к этому правилу.',
-        'Ниже направьте списки GeoSite RU и GeoIP RU напрямую. GeoSite сверяет домен, GeoIP — адрес. Проверьте, что нужные списки загружены.',
-        'Для остального трафика выберите VPN. DNS находит адрес, а выход задаёт правило маршрута.'
-      ]
-    },
-    {
-      key:'time', tab: 'Расписание',
-      title: 'Рабочий профиль с 09:00 до 18:00',
-      lead: 'Один и тот же сайт открывается через рабочий VPN только по будням в офисном Wi-Fi. В остальных случаях действуют обычные правила.',
-      routes: [
-        ['office', [['wifi', 'Среда, 10:00', 'Wi-Fi «Офис»', 'Сеть и время совпали']]],
-        ['direct', [
-          ['mobile', 'Среда, 10:00', 'Мобильная сеть', 'Другая сеть'],
-          ['clock', 'Среда, 19:00', 'Wi-Fi «Офис»', 'После 18:00']
-        ]]
-      ],
-      steps: [
-        'В обычных маршрутах направьте нужный сайт напрямую. Затем в «Маршруты → Расписание» добавьте профиль с выходом для этого сайта через рабочий VPN.',
-        'Выберите Wi-Fi по имени «Офис» и задайте интервал с понедельника по пятницу с 09:00 до 18:00. Включите автоприменение профилей.',
-        'При совпадении нескольких профилей применяется один. Преимущество у большего числа в поле приоритета. Само расписание не запускает отключённый VPN.'
-      ]
-    },
-    {
-      key:'bs', tab: 'VPN и БС',
-      title: 'Браузер меняет сервер, карты идут напрямую',
-      lead: 'В этом примере проверка сети выбрала обычный VPN по Wi-Fi и БС в мобильной сети. Решение зависит от результата проверки, а не от типа сети.',
-      routes: [
-        ['vpn', [['wifi', 'Браузер', 'Wi-Fi', 'Обычный доступ']]],
-        ['bs', [['mobile', 'Браузер', 'Мобильная сеть', 'Нужен сервер БС']]],
-        ['direct', [['map', 'Карты', 'Обе сети', 'Исключение приложения']]]
-      ],
-      steps: [
-        'В меню «Авто» проверьте, какие серверы отнесены к БС. Оставьте доступные подключения в обеих группах и включите автоопределение БС.',
-        'В «Маршрутах» включите «Привязать к подключению». Выберите группу «Авто VPN + БС». Для браузера оставьте выход «VPN / прокси».',
-        'Для карт в обеих группах укажите «Напрямую». Автовыбор сервера внутри группы настраивается отдельно от определения БС.'
-      ]
-    },
-    {
-      key:'proxy', tab: 'Прокси',
-      title: 'Прокси только в браузере',
-      lead: 'Браузер отправляет запросы в MCRF через SOCKS5. Почта использует обычное соединение телефона, поэтому правила MCRF её не касаются.',
-      routes: [
-        ['proxy', [['browser', 'Браузер', 'docs.example', 'Остальной трафик']]],
-        ['block', [['browser', 'Браузер', 'stats.example', 'Запрет для домена']]],
-        ['direct', [
-          ['browser', 'Браузер', 'yandex.ru', 'Домен в исключениях'],
-          ['mail', 'Почта', 'mail.example', 'Без прокси']
-        ]]
-      ],
-      steps: [
-        'В MCRF выберите «Только прокси». В браузере с поддержкой SOCKS5 укажите локальный адрес и порт из приложения. Передавайте доменные имена через прокси.',
-        'Заблокируйте stats.example, направьте yandex.ru напрямую и выберите «VPN / прокси» для остальных запросов.',
-        'Оставьте почту без прокси. Она не попадает в MCRF. Для выбора приложений на уровне Android нужен системный VPN.'
-      ]
-    }
+// Public fragment names from earlier editions now focus a stage of one flow.
+const routingExamples=(()=>{
+  const stages=[
+    ['Телефон','Браузер запрашивает страницу.','home'],
+    ['Режим работы','Туннель передаёт запрос на обработку MCRF.','topic-8'],
+    ['Расписание','Проверьте день, часы и приоритет группы.','topic-7'],
+    ['Сеть','Например, для доступа к принтеру применяйте рабочую группу только в офисной сети.','topic-7'],
+    ['Автоопределение БС','Определяет, нужна ли группа БС в этой сети.','topic-3'],
+    ['Автовыбор сервера','Выбирает доступное подключение в группе.','topic-3'],
+    ['Сервер входа','Первое подключение цепочки.','topic-7'],
+    ['Anubis','Проверьте, действует ли Anubis для этого приложения.','topic-7'],
+    ['Приложение','Глобальное правило приложения имеет приоритет над сайтом.','topic-7'],
+    ['IP или домен','Если приложение не задало выход, ищем первое совпадение.','topic-7'],
+    ['Сервер выхода','Для запроса через VPN используется выбранный выход.','topic-7'],
+    ['Подмена ответа','Проверьте условия подмены для выбранного запроса.','topic-7'],
+    ['Трафик','Страница загружается по выбранному пути.','topic-8']
   ];
-  const outcomes = {
-    direct: ['Напрямую', 'arrow'],
-    vpn: ['VPN', 'shield'],
-    office: ['Рабочий VPN', 'shield'],
-    proxy: ['Через сервер', 'server'],
-    bs: ['Сервер БС', 'server'],
-    block: ['Блокировка', 'stop']
-  };
-  const icons = {
-    browser: 'M3 5h18v14H3z M3 9h18 M6 7h.2 M9 7h.2',
-    mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
-    print: 'M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1',
-    news: 'M3 5h14v14H5a2 2 0 0 1-2-2z M17 9h4v8a2 2 0 0 1-2 2h-2 M6 9h8 M6 12h8 M6 15h4',
-    radio: 'M4 13a8 8 0 1 1 16 0 M4 13h4v7H6a2 2 0 0 1-2-2z M20 13h-4v7h2a2 2 0 0 0 2-2z',
-    file: 'M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6 M9 17h4',
-    wifi: 'M2 8q10-9 20 0 M5.5 12q6.5-6 13 0 M9 16q3-3 6 0 M12 19h.1',
-    mobile: 'M4 20v-3 M9 20v-8 M14 20V8 M19 20V3',
-    clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2',
-    map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15',
-    arrow: 'M5 19L19 5 M6 5h13v13',
-    shield: 'M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z M8 12l3 3 5-6',
-    stop: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M6 6l12 12',
-    server: 'M3 4h18v6H3z M3 14h18v6H3z M7 7h.2 M7 17h.2'
-  };
-  const root = document.querySelector('#routes');
-  const nav = root.querySelector('nav');
-  const nodes = root.querySelector('#route-nodes');
-  const lines = root.querySelector('#route-lines');
-  const how = root.querySelector('#route-how');
-  const motion = root.querySelector('#motion');
-  let current,tutorial;
-  const list=how.querySelector('ol');
-  const panel=how.querySelector('.visual');
-  how.ontoggle=()=>{
-    tutorial?.dispose();
-    tutorial=null;
-    if(!how.open||root.hidden)return;
-    const select=step=>Array.from(list.children).forEach((el,i)=>{
-      if(i===step)el.firstChild.setAttribute('aria-current','step');
-      else el.firstChild.removeAttribute('aria-current');
-    });
-    tutorial=displayGuide(panel,7,null,select,null,current.key);
-    if(how.getBoundingClientRect().top>innerHeight*.45)
-      how.scrollIntoView({block:'start',behavior:uiMotion.enabled()?'smooth':'instant'});
-  };
-  let stopped = !uiMotion.enabled();
-  let visible = false;
+  const aliases={apps:8,office:3,lists:9,time:2,bs:4,proxy:1};
+  const index=Object.entries(aliases).map(([key,i])=>({slug:'routes-'+key,title:stages[i][0],description:stages[i][1]}));
+  const get=id=>document.getElementById(id);
+  const choices=new Map();
+  let direct=false,focus=-1;
+  stages.slice(2,-1).forEach(([name],j)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.checked=true;
+    input.onchange=()=>{focus=-1;render()};
+    label.append(input,name);get('checks').append(label);choices.set(j+2,input);
+  });
+  const paths=[
+    'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2 M10 18h4',
+    'M12 2l9 4v5q0 7-9 11Q3 18 3 11V6Z M8 12l3 3 5-6',
+    'M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9M12 6v6l4 2',
+    'M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20h.1',
+    'M3 9a9 9 0 0 1 18 0M6 13a6 6 0 0 1 12 0M12 10l-4 11m4-11 4 11M10 17h4',
+    'M3 18h3q3 0 6-6t6-6h3m-3-3 3 3-3 3M3 6h3l3 3m6 6 3 3h3m-3-3 3 3-3 3',
+    'M11 3h10v18H11M2 12h14m-5-5 5 5-5 5',
+    'M3 3l9 6 9-6-2 13-7 6-7-6Z M8 12l2 1m6-1-2 1M12 17v4',
+    'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    'M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14M15 15l6 6',
+    'M12 3H3v18h9M8 12h14m-5-5 5 5-5 5',
+    'M3 7h18l-4-4M21 17H3l4 4',
+    'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M2 12h20M12 2q-9 10 0 20 9-10 0-20'
+  ];
+  const labels=['Телефон','Режим работы','Расписание','Сеть','Определение БС','Автовыбор','Сервер входа','Anubis','Приложение','IP / домен','Сервер выхода','Подмена ответа','Трафик'];
+  const map=get('journey'),wire=get('wires');
+  let paused=false;
+  function show(i){
 
-  function svg(tag, attributes) {
-    const el = document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [key,value] of Object.entries(attributes))el.setAttribute(key,value);
-    return el;
+    for(const btn of map.children)btn.setAttribute('aria-pressed',+btn.dataset.stage===i);
+    const [name,detail,target]=stages[i];
+    get('stepTitle').textContent=name;
+    get('stepTitle').href='#'+target;
+    get('verdict').textContent=i===1?(direct?'Запрос идёт через сеть оператора или Wi-Fi, минуя VPN.':'Браузер идёт через туннель. Для почты задано исключение, её трафик идёт напрямую.'):detail;
   }
-  function icon(key) {
-    const symbol = svg('svg',{viewBox:'0 0 24 24','aria-hidden':true});
-    symbol.append(svg('path',{d:icons[key]}));
-    return symbol;
-  }
-  function element(tag, className, value) {
-    const el = document.createElement(tag);
-    el.className = className;
-    if(value)el.textContent = value;
-    return el;
-  }
-  function show(example,button) {
-    uiMotion.mark(nav,button);
-    root.querySelector('#route-title').textContent = example.title;
-    root.querySelector('#route-lead').textContent = example.lead;
-    how.open = false;
-    current=example;
-    list.replaceChildren(...example.steps.map((step,i)=>{
-      const li=element('li','');
-      const btn=element('button','route-step');
-      btn.append(element('span','num',i+1),element('span','',step));
-      btn.onclick=()=>tutorial?.step(i);
-      li.append(btn);return li;
-    }));
-    nodes.replaceChildren();
-    let row = 1;
-    for(const [target,requests] of example.routes){
-      const [name,symbol] = outcomes[target];
-      const exit = element('div','route-exit');
-      exit.dataset.target = target;
-      exit.style.gridRow = row+' / span '+requests.length;
-      exit.setAttribute('aria-hidden',true);
-      exit.append(icon(symbol),element('span','',name));
-      for(const [key,source,detail,rule] of requests){
-        const lane = element('div','route-lane');
-        lane.style.gridRow = row++;
-        lane.dataset.target = target;
-        const origin = element('div','route-origin');
-        origin.append(icon(key),element('span','',source),element('small','',detail));
-        lane.append(origin,element('span','route-rule',rule),element('span','route-spoken',' → '+name));
-        nodes.append(lane);
-      }
-      nodes.append(exit);
-    }
-    draw();
-    uiMotion.cascade([root.querySelector('#route-title'),root.querySelector('#route-lead')]);
-    uiMotion.trace();
-  }
-
-  // Measure only when layout changes. The browser moves packets along the paths.
   function draw(){
-    const area = nodes.getBoundingClientRect();
-    if(!area.width)return;
-    const paths = [];
-    for(const lane of nodes.querySelectorAll('.route-lane')){
-      const end = nodes.querySelector('.route-exit[data-target="'+lane.dataset.target+'"]');
-      const from = lane.getBoundingClientRect(),to = end.getBoundingClientRect();
-      const x = from.right-area.left+8,y = from.top-area.top+from.height/2;
-      const ex = to.left-area.left-8,ey = to.top-area.top+to.height/2;
-      const curve = (ex-x)*.48;
-      const d = 'M'+x+' '+y+' C'+(x+curve)+' '+y+' '+(ex-curve)+' '+ey+' '+ex+' '+ey;
-      const group = svg('g',{'data-target':lane.dataset.target});
-      const packet = svg('circle',{r:3.3,fill:'currentColor'});
-      packet.append(svg('animateMotion',{path:d,dur:'2.4s',begin:-(paths.length*.68)+'s',repeatCount:'indefinite',calcMode:'linear'}));
-      group.append(svg('path',{d,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-opacity':.58}),
-        svg('circle',{cx:x,cy:y,r:2.5,fill:'currentColor'}),
-        svg('path',{d:'M'+(ex-5)+' '+(ey-4)+'l5 4-5 4',fill:'none',stroke:'currentColor','stroke-width':1.8}),packet);
-      paths.push(group);
+    const width=map.clientWidth;
+    if(!width)return;
+    const cols=width>=760?4:width>=525?3:2;
+    const nodes=[...map.children],margin=cols===2?14:28,space=(width-margin*2)/cols;
+    const w=Math.min(168,space*(cols===2?.86:.77)),h=cols===2?80:83,dy=h+40;
+    const pts=nodes.map((node,j)=>{
+      const row=Math.floor(j/cols),col=row%2?cols-1-j%cols:j%cols;
+      let x=margin+(col+.5)*space,y=16+h/2+row*dy;
+      if(j===nodes.length-1&&!direct&&j%cols===0)x=width*(cols===2?.5:.65);
+      if(direct&&cols>=3)x=width*(j+0.5)/3;
+      Object.assign(node.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
+      return {x,y};
+    });
+    const last=pts.at(-1),mode=pts[1];
+    const height=last.y+h/2+(direct?22:47);
+    map.style.height=height+'px';
+    wire.setAttribute('viewBox','0 0 '+width+' '+height);
+    wire.replaceChildren();
+    function line(d,kind){
+      const ns='http://www.w3.org/2000/svg';
+      const base=document.createElementNS(ns,'path');
+      base.setAttribute('d',d);base.setAttribute('class',kind);wire.append(base);
+      const len=base.getTotalLength(),step=Math.max(140,len/Math.max(1,Math.round(len/350)));
+      const glow=base.cloneNode();
+      glow.classList.add('beam');glow.style.strokeDasharray='20 '+(step-20);
+      glow.style.setProperty('--shift',-step+'px');
+      glow.style.animationDuration=step/125+'s';
+      wire.append(glow);
     }
-    lines.replaceChildren(...paths);
-    highlight(null);
-    syncMotion();
-  }
-  // Read a path from either end. A shared exit lights all requests using it.
-  function highlight(item){
-    const active=item?.dataset.target;
-    const lane=item?.classList.contains('route-lane');
-    let i=0;
-    for(const node of nodes.children){
-      const source=node.classList.contains('route-lane');
-      const lit=node.dataset.target===active && (!lane||!source||node===item);
-      node.toggleAttribute('data-lit',lit);
-      if(source)lines.children[i++]?.toggleAttribute('data-lit',lit);
+    let d='M'+pts[0].x+' '+pts[0].y;
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],mid=(a.y+b.y)/2;
+      if(a.y===b.y)d+=' L'+b.x+' '+b.y;
+      else{
+        const bend=a.x<width/2?-space*.5:space*.5;
+        d+=' C'+(a.x+bend)+' '+mid+' '+(b.x+bend)+' '+mid+' '+b.x+' '+b.y;
+      }
+    }
+    line(d,direct?'bypass':'vpn');
+    if(!direct){
+      const y=mode.y+dy/2,edge=11,end=height-18;
+      line('M'+mode.x+' '+mode.y+' Q'+mode.x+' '+y+' '+(mode.x-50)+' '+y+' H46 Q'+edge+' '+y+' '+edge+' '+(y+36)+' V'+(end-32)+' Q'+edge+' '+end+' 48 '+end+' H'+(last.x-48)+' Q'+last.x+' '+end+' '+last.x+' '+last.y,'bypass');
     }
   }
-  nodes.addEventListener('pointerover',event=>{
-    if(event.pointerType==='touch')return;
-    const node=event.target.closest('[data-target]');
-    if(!node?.contains(event.relatedTarget))highlight(node);
-  });
-  nodes.addEventListener('pointerleave',()=>highlight(null));
-  nodes.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='touch')highlight(event.target.closest('[data-target]'));
-  });
-  for(const name of ['pointerup','pointercancel'])nodes.addEventListener(name,event=>{
-    if(event.pointerType==='touch')highlight(null);
-  });
-  function syncMotion(){
-    if(stopped||!visible||document.hidden)lines.pauseAnimations();
-    else lines.unpauseAnimations();
-    motion.textContent=stopped?'Включить анимацию':'Пауза';
-    motion.setAttribute('aria-label',stopped?'Включить анимацию маршрутов':'Пауза в анимации маршрутов');
+  new ResizeObserver(draw).observe(get('network'));
+  function animate(){requestAnimationFrame(draw)}
+  function render(){
+    map.replaceChildren();
+    const legend=document.querySelector('#network .legend');
+    legend.firstElementChild.hidden=direct;
+    legend.lastElementChild.textContent=direct?'Все приложения · напрямую':'Почта · напрямую';
+    get('tunnel').setAttribute('aria-pressed',!direct);get('direct').setAttribute('aria-pressed',direct);
+    get('route-how').hidden=direct;
+    stages.forEach(([name,detail],i)=>{
+      if(choices.has(i)&&(direct||!choices.get(i).checked))return;
+      const btn=document.createElement('button');
+      btn.dataset.stage=i;btn.title=name+' · '+detail;
+      btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg><span>'+labels[i]+'</span>';
+      btn.onclick=()=>show(i);
+      map.append(btn);
+    });
+    show(focus>=0?focus:1);draw();
   }
-  motion.onclick=()=>{stopped=!stopped;syncMotion()};
-  window.addEventListener('wiki-motion',({detail:on})=>{stopped=!on;syncMotion()});
-  document.addEventListener('visibilitychange',syncMotion);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncMotion()}).observe(lines);
-  new ResizeObserver(draw).observe(nodes);
-  for(const example of examples){
-    const button = element('button','',example.tab);
-    button.onclick=()=>{
-      if(current===example)return;
-      show(example,button);
-      root.dispatchEvent(new CustomEvent('wiki-route',{detail:example.key}));
-    };
-    nav.append(button);
+  function motion(){
+    get('pauseFlow').hidden=!uiMotion.enabled();
   }
-  return {
-    index:examples.map(({key,tab,title,lead,routes,steps})=>({
-      slug:'routes-'+key,title,description:[tab,lead,...routes.flatMap(([target,items])=>[outcomes[target][0],...items.flatMap(item=>item.slice(1))]),...steps].join(' ')
-    })),
-    open(key){
-      const index=Math.max(0,examples.findIndex(example=>example.key===key));
-      const example=examples[index];
-      if(current!==example)show(example,nav.children[index]);
-      else draw();
-      return example.title;
-    },
-    get current(){return current?.key}
+  window.addEventListener('wiki-motion',motion);
+  get('pauseFlow').onclick=()=>{
+    paused=!paused;wire.classList.toggle('still',paused);
+    get('pauseFlow').textContent=paused?'▷ Продолжить':'Ⅱ Пауза';
   };
+  get('direct').onclick=()=>{direct=true;focus=-1;render()};
+  get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
+  get('restore').onclick=()=>{direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
+  return {index,animate,open(key){
+    focus=aliases[key]??-1;
+    if(focus>=0){direct=false;const c=choices.get(focus);if(c)c.checked=true}
+    motion();render();
+    return 'Маршрутизация';
+  }};
 })();

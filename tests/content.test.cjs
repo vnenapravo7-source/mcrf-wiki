@@ -12,7 +12,7 @@ const library = read('library.js');
 const {guides, questions, faqTopics, clips, windowsFilms} = vm.runInNewContext(
   library + '\n;({guides, questions, faqTopics, clips, windowsFilms})', {}, {timeout: 1500}
 );
-const routeKeys = Array.from(read('route.js').matchAll(/\bkey:\s*'([\w-]+)',\s*tab:/g), m => m[1]);
+const routeKeys = Object.keys(require('vm').runInNewContext('('+read('route.js').match(/const aliases=(.*);/)[1]+')'));
 
 function fileExists(file) {
   const resolved = path.resolve(root, file);
@@ -101,15 +101,20 @@ test('Media catalogues resolve to real assets', () => {
     assert(id>=14 && guides[id]);
     fileExists('windows/lesson-' + id + '.mp4');
   }
-  const gifKeys = read('demo.js').match(/const gifs\s*=\s*new Set\(\[([^\]]+)\]\)/);
-  assert(gifKeys);
-  for (const [,key] of gifKeys[1].matchAll(/'([\w-]+)'/g)) {
-    assert(clips[key]);
-    fileExists(key + '.gif');
+  assert(!read('demo.js').includes("tab('GIF'"));
+  const crypto=require('node:crypto');
+  for(const name of ['variants','controls']){
+    const files=read('demo.js').split('const '+name+'=[')[1].split('];')[0];
+    const hashes=Array.from(files.matchAll(/\['([\w-]+)',/g),m=>{
+      const dir=name==='controls'?'switches':'themes';
+      return crypto.createHash('sha256').update(fs.readFileSync(path.join(root,dir,m[1]+'.webp'))).digest('hex');
+    });
+    assert(hashes.length>=6);
+    assert.equal(new Set(hashes).size,hashes.length);
   }
 });
 
-test('README uses stable links for all six routing examples', () => {
+test('README links to the unified route and all legacy targets still resolve', () => {
   const links = Array.from(read('README.md').matchAll(/\/mcrf-wiki\/#([\w-]+)/g), m => m[1]);
   const slugs = new Set(['home','home-windows','faq','about','routes',
     ...faqTopics.map(([,,key])=>'faq-'+key),
@@ -117,6 +122,6 @@ test('README uses stable links for all six routing examples', () => {
     ...Object.keys(clips).map(k=>'clip-'+k), ...windowsFilms.map(i=>'clip-win-'+i),
     ...routeKeys.map(key=>'routes-'+key)]);
   assert(routeKeys.length >= 6);
-  for(const key of routeKeys) assert(links.includes('routes-'+key), 'Missing link for ' + key);
+  assert(links.includes('routes'));
   for(const key of links) assert(slugs.has(key), 'Unknown link #' + key);
 });

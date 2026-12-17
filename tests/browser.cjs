@@ -57,17 +57,16 @@ async function check(p, base) {
     }});
   });
   await p.goto(base+'#routes-office');
-  await p.waitForSelector('#route-nodes .route-lane');
-  assert.match(await p.title(), /принтер/);
-  assert.deepEqual(media, [], 'An unrelated video was fetched');
+  await p.waitForSelector('#journey button[aria-pressed=true]');
+  assert.match(await p.title(), /Маршрутизация/);
+  assert.deepEqual(media, []);
   await p.click('#routes .share-link');
-  assert.equal(await p.evaluate(()=>window.copied),base+'#routes-office');
-  await p.click('#route-examples button:nth-child(4)');
-  assert.equal(new URL(p.url()).hash, '#routes-time');
-  await p.goBack();
-  await p.waitForFunction(()=>document.title.includes('принтер'));
-  await p.goForward();
-  await p.waitForFunction(()=>document.title.includes('09:00'));
+  assert.equal(await p.evaluate(()=>window.copied),base+'#routes');
+  await p.click('#direct');
+  assert.equal(await p.locator('#journey>button').count(),3);
+  await p.click('#restore');
+  assert.equal(await p.locator('#journey>button').count(),13);
+
 
   // Queue a disclosure event in the same turn as a new deep link.
   await p.goto(base+'#faq');
@@ -136,17 +135,10 @@ async function check(p, base) {
       }
       check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img'),'unfinished demonstration');
     }
-    const routeTabs=all('#route-examples button');
-    for (const tab of routeTabs) {
-      tab.click();
-      await until(()=>all('#route-lines>g').length===all('.route-lane').length,'paths');
-      check(all('.route-lane').length>1,'missing requests');
-      $('#route-how').open=true;
-      await until(()=>visible($('.route-guide .viewer')),'route steps');
-      await ready();
-      await walk();
-      $('#route-how').open=false;
-      await until(()=>!$('.route-guide .viewer'),'close demonstration');
+    const routeTabs=all('#checks input');
+    for(const input of routeTabs){
+      input.click();check(all('#journey>button').length===12,'disable stage');
+      input.click();check(all('#journey>button').length===13,'enable stage');
     }
     const chapters=all('#group-os-0 a,#group-os-1 a').map(item=>item.hash.slice(1));
     let notes=0;
@@ -184,7 +176,7 @@ async function check(p, base) {
     return {chapters:chapters.length, notes, answers:entries.length, films:films.length, gifs, routes:routeTabs.length, actions};
   });
   console.log(counts);
-  assert(counts.chapters>=25 && counts.answers>=50 && counts.routes>=6 && counts.films>=32 && counts.gifs>=16);
+  assert(counts.chapters>=25 && counts.answers>=50 && counts.routes>=6 && counts.films>=32 && counts.gifs===0);
   for (const [phrase,expected] of [
     ['как настроить днс','topic-8'],['что такое бс','topic-3'],
     ['вк тимс','topic-5'],['не грузится яндекс','topic-27'],
@@ -206,11 +198,11 @@ async function check(p, base) {
     await p.waitForSelector('#topic-58[open] .viewer img');
     await p.evaluate(()=>document.fonts.ready);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
-    await p.click('.answers [open] .share-link');
-    assert.equal(await p.evaluate(()=>window.copied),base+'#topic-58');
+    assert.equal(await p.locator('.answers .share-link').count(),0);
+    assert.equal(new URL(p.url()).hash,'#topic-58');
     await p.fill('#find','принтер');
     await p.click('#results [href="#routes-office"]');
-    await p.waitForSelector('#route-nodes .route-lane');
+    await p.waitForSelector('#journey button[aria-pressed=true]');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'route at '+width);
     await p.goto(base+'#topic-54');
     await p.click('.answers [open] .example-link');
@@ -218,7 +210,7 @@ async function check(p, base) {
   }
   await p.evaluate(()=>window.denyClipboard=true);
   await p.click('#routes .share-link');
-  assert.equal(await p.inputValue('#link-address'),base+'#routes-time');
+  assert.equal(await p.inputValue('#link-address'),base+'#routes');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#link-dialog',{state:'hidden'});
   await p.goto(base+'#about');

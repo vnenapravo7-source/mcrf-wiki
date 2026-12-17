@@ -7,7 +7,7 @@ const filmsByTopic={
   9:['variants','look','builder','background','fonts-demo','panel'],10:['recovery','work'],
   11:['invite','warp','tgws'],12:['deploy'],13:['search','settings-tour','expert','work']
 };
-const gifs=new Set(['look','builder','fonts-demo','background','routing-demo','variants','invite','tgws','warp','recovery','pattern','search','panel','auto','rule','import']);
+const gifs=new Set();
 const variants=[
   ['classic','Классическая','Тёмная',0],['classic-light','Классическая','Светлая',0],
   ['orbit','AMOLED Орбита','Чёрный фон',1],['orbit-bg','AMOLED Орбита','С фоном',1],
@@ -16,7 +16,7 @@ const variants=[
 ];
 const controls=[
   ['side','Из боковой панели'],['toggle','Классический переключатель'],['blueprint','MCRF'],
-  ['magnet','Магнитный разбор'],['lathe','Токарный станок'],['matrix','Dot Matrix'],['reactor','Arc Reactor'],['eclipse','Eclipse']
+  ['matrix','Dot Matrix'],['reactor','Arc Reactor'],['eclipse','Eclipse']
 ];
 // Coordinates use the original 270 × 660 reference with the Android status and gesture bars removed.
 const screenRef=(file,label,x,y,w,h,note)=>({file,label,x,y,w,h,note});
@@ -340,11 +340,9 @@ function appearance(ui,first=0){
     uiMotion.mark(modes,modes.children[mode]);
     body.replaceChildren();
     if(mode===0)showTheme(current);
-    else if(mode===1)showStyle(windowStyle);
-    else if(mode===2)builder();
-    else features();
+    else showStyle(windowStyle);
   }
-  ['Темы','Окно','Порядок','Разделы'].forEach((label,i)=>modes.append(action(label,()=>choose(i))));
+  ['Темы','Окно'].forEach((label,i)=>modes.append(action(label,()=>choose(i))));
   wrap.append(modes,body);
   ui.stage.replaceChildren(wrap);
   function showTheme(n,focus,open=false){
@@ -403,7 +401,7 @@ function appearance(ui,first=0){
   }
   function showStyle(n,focus){
     const orbit=variants[current][3]===1;
-    const allowed=controls.map(([,label],i)=>[i,label]).filter(([i])=>!orbit||![2,3,4].includes(i));
+    const allowed=controls.map(([,label],i)=>[i,label]).filter(([i])=>!orbit||i!==2);
     if(!allowed.some(([i])=>i===n))n=0;
     windowStyle=n;
     const select=picker('Окно подключения Android',allowed,n,v=>showStyle(+v,true));
@@ -422,113 +420,7 @@ function appearance(ui,first=0){
     flipIn(img);
   }
 
-  function features(){
-    const labels=['VPN','VPN Proxy','WARP','TURN-протоколы для БС','OpenFlux','S3 Bypass','TGWS Proxy'];
-    const choices=create('div','feature-list');
-    const output=create('div','feature-preview');
-    const status=create('p','footnote');
-    status.setAttribute('role','status');
-    const update=()=>{
-      const items=new Set();
-      if([0,1,2].some(i=>enabled.has(i)))items.add('Главная');
-      if([3,4,5].some(i=>enabled.has(i)))items.add('БС');
-      if(enabled.has(3))items.add('VK Turn');
-      if(enabled.has(4))items.add('OpenFlux');
-      if(enabled.has(2))items.add('WARP');
-      if(enabled.has(1))items.add('Раздача');
-      if(enabled.has(6))items.add('TG WS');
-      output.replaceChildren(...Array.from(items,text=>create('span','',text)));
-      status.textContent='Выбрано функций — '+enabled.size+' из '+labels.length;
-      uiMotion.cascade(output.children,35);
-    };
-    labels.forEach((text,i)=>{
-      const row=create('label','feature-toggle');
-      const tick=create('input');
-      tick.type='checkbox';tick.checked=enabled.has(i);
-      tick.onchange=()=>{
-        if(!tick.checked&&enabled.size===1){
-          tick.checked=true;status.textContent='Оставьте хотя бы одну функцию.';return;
-        }
-        if(tick.checked)enabled.add(i);else enabled.delete(i);
-        update();
-      };
-      row.append(tick,create('span','',text));choices.append(row);
-    });
-    body.append(create('p','lesson-note','Откройте «Скрыть разделы» в настройках оформления. Попробуйте включить WARP или TGWS Proxy.'),
-      choices,create('strong','feature-caption','Что появится в интерфейсе'),output,status);
-    update();ui.selected(2);
-  }
-  function builder(){
-    const list=create('ol','builder-list'),bar=create('div','bar-preview');
-    bar.setAttribute('aria-label','Панель разделов после изменений');
-    const status=create('p','footnote');
-    status.setAttribute('role','status');
-    function change(next,index,control){
-      const positions=Object.fromEntries([...list.children].map(el=>[el.dataset.item,el.getBoundingClientRect().top]));
-      names=next;paint();
-      Array.from(list.children).forEach(el=>{
-        const offset=positions[el.dataset.item]-el.getBoundingClientRect().top;
-        if(offset)uiMotion.tween(el,[{transform:'translateY('+offset+'px)'},{transform:'none'}],230);
-      });
-      const row=list.children[index];
-      const focus=row?.querySelectorAll('button')[control];
-      if(focus)(focus.disabled?row.querySelector('button:enabled'):focus)?.focus({preventScroll:true});
-    }
-    function move(index,to){
-      if(to<0||to>=names.length||index===to)return;
-      const next=[...names];next.splice(to,0,...next.splice(index,1));
-      change(next,to,index>to?0:1);
-    }
-    function paint(){
-      list.replaceChildren();bar.replaceChildren();
-      for(const [i,name] of names.entries()){
-        const row=create('li');
-        row.dataset.item=name;
-        const up=action('',()=>move(i,i-1),'icon up','down'),down=action('',()=>move(i,i+1),'icon','down');
-        up.setAttribute('aria-label',name+' выше');down.setAttribute('aria-label',name+' ниже');
-        up.disabled=i===0;down.disabled=i===names.length-1;
-        const title=create('span','item-name',name);
-        const handle=create('span','grip','⠿');
-        handle.setAttribute('aria-hidden','true');
-        handle.onpointerdown=e=>{
-          if(e.button!==0)return;
-          e.preventDefault();
-          handle.setPointerCapture(e.pointerId);
-          const origin=e.clientY;
-          const rows=Array.from(list.children);
-          let to=i;
-          const delta=rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().top;
-          row.classList.add('carried');
-          handle.onpointermove=event=>{
-            const y=Math.min((rows.length-1-i)*delta,Math.max(-i*delta,event.clientY-origin));
-            to=i+Math.round(y/delta);
-            row.style.transform='translateY('+y+'px)';
-            rows.forEach((s,j)=>{
-              const lift=j>i&&j<=to?-delta:j<i&&j>=to?delta:0;
-              if(i!==j)s.style.transform='translateY('+lift+'px)';
-            });
-          };
-          function release(cancel){
-            handle.onpointermove=handle.onpointerup=handle.onpointercancel=null;
-            row.classList.remove('carried');
-            for(const r of rows)r.style.removeProperty('transform');
-            if(!cancel)move(i,to);
-          }
-          handle.onpointerup=()=>release(false);
-          handle.onpointercancel=()=>release(true);
-        };
-        row.append(handle,title,up,down);list.append(row);
-        const item=create('div','bar-item',name);
-        item.prepend(icon(['home','route','layers','tune'][defaults.indexOf(name)]));bar.append(item);
-      }
-      status.textContent='Порядок в примере: '+names.join(' → ');
-    }
-    paint();ui.selected(2);
-    const reset=action('Сбросить пример',()=>change([...defaults]),'quiet','replay');
-    body.append(create('p','lesson-note','Перетащите строку за ручку или используйте стрелки. Панель внизу меняется сразу.'),list,bar,reset,status);
-    uiMotion.cascade(list.children,32);
-  }
-  choose(first);
+  choose(0);
   return i=>{
     if(i===2){choose(1);return}
     choose(0);
@@ -708,7 +600,7 @@ const related={
   useBs:{scenes:[...routeTours.bs[0],...routeTours.bs[1]]},
   advancedDNS:{scenes:[openDns,...pathFor.dns.slice(5)],clip:'dns'},
   proxy:{scenes:faqScenes[30],clip:'vpn'},kill:{scenes:[vpnRow,pathFor.vpn[3]],clip:'vpn'},
-  panel:{scenes:pathFor.panel,clip:'panel'},builder:{lab:2,clip:'builder'},features:{lab:3,clip:'look'},
+  panel:{scenes:pathFor.panel,clip:'panel'},builder:{clip:'builder'},features:{clip:'look'},
   'fonts-demo':{scenes:pathFor['fonts-demo'],clip:'fonts-demo'},background:{scenes:pathFor.background,clip:'background'},
   work:{scenes:pathFor.work,clip:'work'},recovery:{scenes:pathFor.recovery,clip:'recovery'},
   deployLog:{scenes:[ways[12][0],screenRef('deploy','Серверы и панели',135,117,233,62,'Откройте «Серверы и панели». Сверьте состояние нужного сервера и последний этап операции.')]},
@@ -739,7 +631,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
   }
   if(hasDemo)tab('По шагам','demo');
   if(ui.hasFilm)tab('Видео','video');
-  if(keys.some(k=>gifs.has(k)))tab('GIF','gif');
+
   if(keys.length>1){
     dropdown=picker('Запись',keys.map(k=>[k,clips[k].label]),active,key=>{
       supplement=null;
@@ -767,7 +659,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
     selected(-1);
     const q=supplement?.scenes||faqScenes[questionId];
     const route=id===7&&active==='rule';
-    lab=id===9&&!q&&(explicit||!['panel','background','fonts-demo'].includes(active));
+    lab=id===9&&!q&&['variants','look','theme'].includes(active)&&!supplement;
     const current=modes.find(b=>b.dataset.mode===mode);
     for(const b of modes){
       b.hidden=b.dataset.mode==='gif'&&!gifs.has(active);
@@ -783,7 +675,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
     old?.remove();
     if(mode==='demo'){
       if(lab){
-        seek=appearance(ui,supplement?.lab??(questionId===59?3:active==='builder'?2:0));
+        seek=appearance(ui,0);
         if(initial!=null)seek(initial);
       }else{
         const detail=!explicit&&(id===11||id===9||requested||['pattern','work','recovery','routing-demo','search','expert','settings-tour','dns'].includes(active));
@@ -831,7 +723,7 @@ return function(panel,id,requested,selected,questionId,routeKey){
       if(!supplement)return;
       active=supplement.clip||keys[0];
       if(dropdown)dropdown.querySelector('select').value=active;
-      show('demo');
+      show(['builder','features'].includes(key)?'video':'demo');
     },
     step(i){
       supplement=null;

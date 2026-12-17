@@ -10,7 +10,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="MCRF Wiki · Android и Windows">
-  <meta property="og:description" content="Подключение, подписки, БС и DNS. Повторите действия на экране и разберите шесть примеров маршрутизации.">
+  <meta property="og:description" content="Подключение, подписки, БС и DNS. Повторите действия на экране и разберите путь запроса.">
   <meta property="og:url" content="https://vnenapravo7-source.github.io/mcrf-wiki/">
   <meta property="og:image" content="https://vnenapravo7-source.github.io/mcrf-wiki/guide-preview.png">
   <meta property="og:image:width" content="1440">
@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=guide4">
-  <link rel="stylesheet" href="demo.css?v=guide4">
-  <link rel="stylesheet" href="motion.css?v=guide4">
+  <link rel="stylesheet" href="wiki.css?v=path6">
+  <link rel="stylesheet" href="demo.css?v=path6">
+  <link rel="stylesheet" href="motion.css?v=path6">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -43,7 +43,7 @@
       </div>
       <button type="button" class="icon" id="prefs-toggle" data-icon="tune" aria-label="Тема, шрифт и анимации" aria-controls="prefs" aria-expanded="false"></button>
       <div id="prefs">
-        <label>Тема<span class="choice"><select id="theme"><option value="focus">Фокус</option><option value="journal">Журнал</option><option value="cinema">Кинозал</option><option value="terminal">Командная строка</option><option value="studio">Студия настройки</option><option value="catalog">Картотека</option><option value="player">Плеер</option><option value="answer">Быстрый ответ</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label><label>Шрифт<span class="choice"><select aria-label="Шрифт"><option value="Inter">Inter</option><option selected value="Matrix">Matrix Sans Print</option><option value="system-ui">Системный</option><option value="monospace">Моноширинный</option><option value="Arial Narrow">Узкий системный</option><option>Tiny5</option><option>Jura</option><option>Tektur</option><option>Bellota</option><option value="MontserratAlternates">Montserrat Alternates</option><option value="BalsamiqSans">Balsamiq Sans</option></select><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label>
+        <button id="theme" class="icon" type="button"></button><button type="button" class="icon" id="face">Aa</button>
 <button id="fx" type="button" aria-pressed="false" aria-label="Анимации интерфейса">
  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
    <path d="M2 7v6"/><path d="M7 3v14"/><path d="M12 6v8"/><path d="M17 8v4"/>
@@ -76,25 +76,16 @@
         <div class="faq"><nav aria-label="Темы вопросов"></nav><div class="answers"></div></div>
       </section>
       <section id="routes" class="view" hidden aria-labelledby="routes-title">
-  <div class="route-heading"><h1 id="routes-title">Смешанная маршрутизация</h1></div>
-  <nav id="route-examples" aria-label="Примеры маршрутизации"></nav>
-  <figure id="route-figure" aria-labelledby="route-title">
-    <figcaption aria-live="polite" aria-atomic="true">
-      <h2 id="route-title"></h2>
-      <p id="route-lead"></p>
-    </figcaption>
-    <div id="route-map">
-      <svg aria-hidden="true" focusable="false" id="route-lines"></svg>
-      <div id="route-nodes"></div>
-    </div>
-    <div class="map-actions">
-      <details id="route-how">
-        <summary>Как настроить в MCRF</summary>
-        <div class="route-guide"><ol></ol><div class="visual"></div></div>
-      </details>
-      <button id="motion" type="button"></button>
-    </div>
-  </figure>
+  <div class="route-heading"><h1 id="routes-title">Маршрутизация</h1></div>
+  <div id="network">
+    <header><div class="legend"><span>Браузер · VPN</span><span>Почта · напрямую</span></div>
+      <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div></header>
+    <div class="flow-controls"><details id="route-how"><summary>Этапы маршрута</summary><div id="checks"></div></details><button id="restore">Вернуть все этапы</button></div>
+    <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
+    <footer><a id="stepTitle"></a><button id="pauseFlow">Ⅱ Пауза</button></footer>
+    <p id="verdict" aria-live="polite"></p>
+  </div>
+  <p>Нажмите на узел, чтобы узнать его роль. В «Этапах маршрута» можно убрать проверки из примера. На телефоне ничего не изменится.</p>
 </section>
       <section id="about" class="view" hidden>
         <div class="about-lead">
@@ -107,25 +98,22 @@
             </div>
             <h2>Как пользоваться вики</h2>
             <p>Откройте инструкцию и нажмите на нужный шаг. Подсветка покажет, куда нажать в приложении. Можно попробовать настройки прямо в браузере. На телефоне ничего не изменится.</p>
-            <p>Чтобы поделиться инструкцией, ответом или схемой, нажмите «Ссылка». Поиск открывается по клавише <kbd>/</kbd> или сочетанием <kbd>Ctrl K</kbd>.</p>
+            <p>Чтобы поделиться инструкцией или схемой, нажмите «Ссылка». Поиск открывается по клавише <kbd>/</kbd> или сочетанием <kbd>Ctrl K</kbd>.</p>
           </div>
           <figure class="walkthrough">
             <video id="tour" controls playsinline preload="none" aria-label="Обзор вики с указателем мыши" width="1440" height="928">
-              <track kind="captions" src="wiki-tour.ru.vtt" srclang="ru" label="Русский">
+              <track kind="captions" src="wiki-tour.ru.vtt?v=path6" srclang="ru" label="Русский">
             </video>
             <figcaption>
               <button data-time="0"><time datetime="PT0S">00:00</time> Темы</button>
-              <button data-time="6"><time datetime="PT6S">00:06</time> Порядок кнопок</button>
+              <button data-time="6"><time datetime="PT6S">00:06</time> Вид окна</button>
               <button data-time="9"><time datetime="PT9S">00:09</time> Поиск</button>
-              <button data-time="17"><time datetime="PT17S">00:17</time> Схемы</button>
+              <button data-time="17"><time datetime="PT17S">00:17</time> Маршрутизация</button>
             </figcaption>
           </figure>
         </div>
-        <p class="about-note">Android показан на Samsung. В инструкциях для Windows использованы снимки из руководства 1.1.2. В версии 1.2 расположение некоторых кнопок изменилось.</p>
         <div class="links">
           <a href="https://github.com/vnenapravo7-source/mcrf" target="_blank" rel="noopener">Проект на GitHub</a>
-          <a href="https://github.com/vnenapravo7-source/mcrf/releases" target="_blank" rel="noopener">Выпуски</a>
-          <a href="https://github.com/vnenapravo7-source/mcrf-wiki" target="_blank" rel="noopener">Исходники вики</a>
           <a href="https://github.com/vnenapravo7-source/mcrf/issues" target="_blank" rel="noopener">Сообщить об ошибке</a>
         </div>
       </section>
@@ -139,10 +127,10 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=guide4b"></script>
-  <script src="motion.js?v=guide4"></script>
-  <script src="demo.js?v=guide4"></script>
-  <script src="route.js?v=guide4"></script>
-  <script src="wiki.js?v=guide4b"></script>
+  <script src="library.js?v=path6b"></script>
+  <script src="motion.js?v=path6"></script>
+  <script src="demo.js?v=path6"></script>
+  <script src="route.js?v=path6"></script>
+  <script src="wiki.js?v=path6b"></script>
 </body>
 </html>

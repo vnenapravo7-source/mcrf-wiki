@@ -53,29 +53,32 @@ function action(text,fn,cls='',symbol){
 
 
 // User preferences work inside an embedded Google Sites page even if storage is unavailable.
-const theme=$('#theme'),font=$('select[aria-label="Шрифт"]');
-for(const [key,input] of [['theme',theme],['font',font]]){
-  let saved;
-  try {saved=localStorage.getItem('wiki-'+key)}catch{ /* embedded storage */ }
-  if([...input.options].some(o=>o.value===saved))input.value=saved;
-  function apply(value){
-    if(input===theme)document.documentElement.dataset.theme=value;
-    else document.body.style.setProperty('--face',value);
+function cycle(key,id,items){
+  const button=$(id);
+  let i=0;
+  try {i=Math.max(0,items.findIndex(([v])=>v===localStorage.getItem('wiki-'+key)))}catch{}
+  function apply(){
+    const [value,title,path]=items[i];
+    if(path){
+      document.documentElement.dataset.theme=value;
+      button.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+path+'"/></svg>';
+    }else document.body.style.setProperty('--face',value);
+    button.title=title+' → '+items[(i+1)%items.length][1];
+    button.setAttribute('aria-label',(path?'Тема':'Шрифт')+' · '+button.title);
   }
-  apply(input.value);
-  input.onchange=()=>{
-    const choice=input.value;
-    const paint=()=>{
-      if(input.value!==choice)return;
-      uiMotion.change(input,()=>{
-        apply(choice);
-        try{localStorage.setItem('wiki-'+key,choice)}catch{ /* session only */ }
-      });
-    };
-    if(input===font)document.fonts.load('18px "'+choice+'"').then(paint,paint);
-    else paint();
+  apply();
+  button.onclick=()=>{
+    i=(i+1)%items.length;
+    try{localStorage.setItem('wiki-'+key,items[i][0])}catch{}
+    uiMotion.change(button,apply);
   };
 }
+cycle('theme','#theme',[
+ ['focus','Фокус','M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z'],
+ ['answer','Быстрый ответ','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18m3-15v12m3-10v8'],
+ ['catalog','Картотека','M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1']
+]);
+cycle('font','#face',[['Matrix','Matrix Sans Print'],['Bellota','Bellota']]);
 
 const rail=$('#rail'),railLinks=$('.rail-links'),prefs=$('#prefs');
 const compact=matchMedia('(max-width: 960px)');
@@ -144,7 +147,7 @@ const platforms=['Android','Windows'].map((name,i)=>{
   return railGroup('os-'+i,name,i?'desktop':'phone',items);
 });
 railLinks.append(create('div','rail-break'));
-railLinks.append(link('routes','top-link','Схемы маршрутов','route'));
+railLinks.append(link('routes','top-link','Маршрутизация','route'));
 const videos=railGroup('lessons','Видеоуроки','play',films.map(([label,,key])=>['clip-'+key,label]));
 const filmMenu=$('#group-lessons>div');
 const filmOptions=create('div','video-platform');
@@ -250,7 +253,7 @@ Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Во�
   q.guide>=14?'Windows':'Android',q.content.replace(/<[^>]*>/g,' ')
 ].join(' ')));
 films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
-indexEntry('routes','Смешанная маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
+indexEntry('routes','Маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
 for(const {slug,title,description} of routingExamples.index)indexEntry(slug,title,'Схема',description);
 indexEntry('about','О проекте','MCRF','исходники GitHub скачать сообщить об ошибке как пользоваться вики обзор справочника видео горячие клавиши');
 let focused=-1;
@@ -377,13 +380,8 @@ function shareLink(getSlug,label){
 }
 linkDialog.querySelector('button').onclick=()=>linkDialog.close();
 linkDialog.querySelector('input').onclick=e=>e.target.select();
-const routeShare=shareLink(()=>'routes-'+routingExamples.current,'схему');
-$('#routes .route-heading').append(routeShare);
-$('#routes').addEventListener('wiki-route',({detail})=>{
-  if(routeShare.classList.contains('copied'))routeShare.dispatchEvent(new Event('reset-copy'));
-  remember('routes-'+detail);
-  document.title=$('#route-title').textContent+' · MCRF Wiki';
-});
+$('#routes .route-heading').append(shareLink(()=>'routes','схему'));
+;
 function table(container,headers,rows,apk=false){
   const grid=create('table');
   const top=grid.createTHead().insertRow();
@@ -494,7 +492,7 @@ function questionsInGroup(index,expanded){
     const g=guides[q.guide];
     const go=link('topic-'+q.guide,'related',g.label==='Главная'?g.name:g.label,'arrow');
     const links=create('div','answer-links');
-    links.append(go,shareLink(()=>'topic-'+id,'ответ'));
+    links.append(go);
     text.append(links);
     const panel=create('div','visual');
     const example=q.example&&routingExamples.index.find(item=>item.slug==='routes-'+q.example);
@@ -597,9 +595,9 @@ function homeOS(isWin,animate=true){
   preview.setAttribute('aria-label',isWin?'Добавление сервера в Windows':'Подписки в MCRF для Android');
   const shortcuts=$('#shortcuts');
   shortcuts.replaceChildren(...(isWin?[
-    ['route','Схемы маршрутов','routes'],['layers','Пресеты VPN','topic-22'],['help','Частые вопросы','faq-windows']
+    ['route','Маршрутизация','routes'],['layers','Пресеты VPN','topic-22'],['help','Частые вопросы','faq-windows']
   ]:[
-    ['paint','Попробовать темы','topic-9'],['route','Схемы маршрутов','routes'],['help','Частые вопросы','faq-start']
+    ['paint','Попробовать темы','topic-9'],['route','Маршрутизация','routes'],['help','Частые вопросы','faq-start']
   ]).map(([glyph,title,address])=>{
     const a=link(address,'short-link',title,glyph);
     a.append(icon('arrow'));return a;
@@ -663,7 +661,7 @@ function navigate(fragment,fromLink=false){
   if(page.id!=='about')tour.pause();
   else if(!tour.getAttribute('src')){
     tour.poster='guide-preview.png';
-    tour.src='wiki-tour.mp4';
+    tour.src='wiki-tour.mp4?v=path5';
   }
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
@@ -686,7 +684,7 @@ function navigate(fragment,fromLink=false){
     h.focus({preventScroll:true});
     if(page!==chapters)uiMotion.reveal(page,0,0,10);
     if(page===$('#home'))uiMotion.typeTitle(h);
-    if(page===$('#routes'))requestAnimationFrame(uiMotion.trace);
+    if(page===$('#routes'))routingExamples.animate();
   }
 }
 document.addEventListener('click',e=>{
