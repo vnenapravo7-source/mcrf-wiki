@@ -268,7 +268,7 @@ async function check(p, base) {
   assert.equal(await p.evaluate(()=>document.querySelector('#group-os-0>div').scrollTop),0);
   await p.goto(base+'#routes');
   for(const [index,domain,first,second] of [[0,'youtube.com','VPN','Напрямую'],[1,'yandex.ru','Напрямую','VPN'],[2,'web.telegram.org','Напрямую','VPN'],[3,'github.com','Напрямую','VPN']]){
-    await p.locator('#cases button').nth(index).click();
+    await p.selectOption('#cases',String(index));
     await p.selectOption('#priority',{index:0});
     assert.equal(await p.textContent('#caseName'),domain+' → '+first);
     await p.locator('#conditions button').nth(1).click();
@@ -276,19 +276,29 @@ async function check(p, base) {
     assert.equal(await p.locator('#recipe li').count(),3);
   }
   await p.click('#restore');
-  await p.fill('#destination','example.org');
+  assert.equal(await p.locator('#destination option').count(),18);
+  for(const field of ['client','atTime','viaNet'])assert.equal(await p.inputValue('#'+field),'');
+  await p.selectOption('#destination','');
   await p.click('#trace button');
-  assert.equal(await p.textContent('#caseName'),'Chrome · example.org → VPN');
+  assert.equal(await p.textContent('#caseName'),'Весь трафик → VPN');
+  await p.selectOption('#destination','other');
+  await p.fill('#addressInput','demo.example');
+  await p.click('#trace button');
+  assert.equal(await p.textContent('#caseName'),'demo.example → VPN');
+  await p.selectOption('#destination','example.org');
+  await p.click('#trace button');
+  assert.equal(await p.textContent('#caseName'),'example.org → VPN');
   for(let i=0;i<13;i++){
     assert.equal(await p.getAttribute('#journey [aria-pressed=true]','data-stage'),String(i));
     await p.click('#nextHop');
   }
   await p.click('#newRule');
   await p.click('#ruleEditor button:first-of-type');
-  assert.equal(await p.textContent('#caseName'),'Chrome · example.org → Напрямую');
+  assert.equal(await p.textContent('#caseName'),'example.org → Напрямую');
   assert.equal(await p.locator('#journey button:visible').count(),11);
   await p.click('#newRule');
   await p.selectOption('#ruleEditor [name=kind]',{label:'Приложение'});
+  await p.fill('#ruleEditor [name=key]','Chrome');
   await p.selectOption('#ruleEditor [name=target]',{label:'Блок'});
   await p.click('#ruleEditor button:first-of-type');
   assert.match(await p.textContent('#caseName'),/Блок$/);
