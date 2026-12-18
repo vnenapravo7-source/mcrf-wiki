@@ -650,7 +650,7 @@ const related={
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
-    rules:[{name:'youtube.com',target:'VPN'}],installed:false,connected:false,settings:{},events:[],server:null};
+    rules:[{name:'youtube.com',target:'VPN'}],modules:[],connected:false,settings:{},events:[],server:null};
 }
 const trials=[trialState(),trialState()];
 function practice(ui,id,q){
@@ -662,6 +662,7 @@ function practice(ui,id,q){
     'Интерфейс','VPN','Маршруты','Серверы','VK TURN','Zapret и ByeTube','Мастер настройки','Журнал','Пресеты VPN','Обновления','Автодеплой'];
   const start=({36:'Инвайт',65:'WARP',66:'Telegram WS',84:'Помощник',85:'Guard',86:'Импорт',87:'VPN',88:'Маршруты',89:'DNS',90:'Восстановление',91:'Бэкап',92:'БС',93:'Геобазы',94:'Серверы'})[q]||pages[id];
   const servers=()=>state.groups.flatMap(g=>g.servers);
+  const engine=()=>state.server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',WARP:'WireGuard'})[state.server?.protocol]||'Sing-box';
   function event(text){state.events.unshift(text);state.events.splice(30)}
   function option(label,items){
     choice(label,items,state.settings[label]||items[0],value=>{state.settings[label]=value});
@@ -736,10 +737,12 @@ function practice(ui,id,q){
       if(!servers().includes(arg)){jump('Серверы');return}
       const name=field('Название',arg.name);
       note('Протокол · '+arg.protocol);
-      toggle('Отнести к БС',arg,'bs');
+      let module=arg.engine,bs=!!arg.bs;
+      if(['VLESS','Trojan'].includes(arg.protocol))choice('Движок',['Sing-box','Xray','Steer'],module||'Sing-box',v=>module=v);
+      const flags={bs};toggle('Отнести к БС',flags,'bs');
       let policy=arg.policy||'Правила MCRF';
       choice('Источник правил',['Правила MCRF','Правила сервера'],policy,v=>policy=v);
-      button('Сохранить',()=>{arg.name=name.value.trim()||arg.name;arg.policy=policy;event('Изменён '+arg.name);open('Серверы',null,true)},true);
+      button('Сохранить',()=>{arg.name=name.value.trim()||arg.name;arg.policy=policy;arg.bs=flags.bs;arg.engine=module;if(state.server===arg)state.connected=false;event('Изменён '+arg.name);open('Серверы',null,true)},true);
       const group=state.groups.find(g=>g.servers.includes(arg));
       if(group.source==='Сервер')button('Удалить сервер',()=>{
         state.groups=state.groups.filter(g=>g!==group);
@@ -821,6 +824,10 @@ function practice(ui,id,q){
         }
         body.append(row);
       });
+      if(!win)button('Проверить правила на схеме',()=>{
+        routingExamples.preview(state.rules,state.settings);
+        location.hash='routes';
+      });
       if(win){jump('DNS');jump('Пресеты VPN')}
       else button('Полученные правила',()=>open('Полученные правила'),q===88);
     }else if(page==='Полученные правила'){
@@ -851,7 +858,7 @@ function practice(ui,id,q){
       });
       option('Режим',win?['TUN','Прокси']:['VPN','Прокси']);
       button(state.connected?'Отключить':'Подключить',()=>{
-        if(!win&&!state.installed){event('Требуется движок');open('Требуется движок');return}
+        if(!win&&!state.modules.includes(engine())){event('Требуется движок');open('Требуется движок');return}
         state.connected=!state.connected;event((state.connected?'Подключено · ':'Отключено · ')+state.server.name);open('VPN',null,true)
       },true);
       button('Пример таймаута',()=>{state.connected=false;event('Таймаут · '+state.server.name);open('Таймаут')});
@@ -859,12 +866,29 @@ function practice(ui,id,q){
     }else if(page==='Таймаут'){
       note('Сервер не ответил вовремя. Выберите другой сервер и сравните результат.');jump('Серверы');jump('Журнал');
     }else if(page==='Требуется движок'){
-      note('Для этого профиля нужен Sing-box. Установите модуль и повторите подключение.');
+      note('Для этого профиля нужен '+engine()+'. Установите модуль и повторите подключение.');
       button('Обновления и движки',()=>open('Движки'),true);
     }else if(page==='Движки'){
-      note('Sing-box · '+(state.installed?'Установлен':'Не установлен'));
-      if(!state.installed)button('↓ Установить Sing-box',()=>{state.installed=true;open('Движки',null,true)},true);
-      else button('Вернуться к VPN',()=>open('VPN'),true);
+      note('Для выбранного сервера · '+engine());
+      if(state.modules.includes(engine()))button('Вернуться к VPN',()=>open('VPN'),true);
+      for(const module of new Set([engine(),'Sing-box','Xray','Steer','WireGuard','Пакет БС','WDTT','Telegram WS','WarpScout','DNSTT','VayDNS','SlipStream','MasterDnsVPN','SSTP','OpenFlux','TLScore'])){
+        const installed=state.modules.includes(module);
+        button((installed?'✓ ':'↓ ')+module,()=>open('Модуль',module),module===engine());
+      }
+    }else if(page==='Модуль'){
+      const installed=state.modules.includes(arg);
+      note(arg+' · '+(installed?'Установлен':'Не установлен'));
+      if(installed&&state.connected&&engine()===arg){
+        note('Движок занят. Отключите учебное соединение перед удалением.');jump('VPN');
+      }else button(installed?'Удалить':'Установить',()=>{
+        if(installed)state.modules=state.modules.filter(m=>m!==arg);else state.modules.push(arg);
+        event(arg+(installed?' удалён':' установлен'));open('Движки',null,true)
+      },true);
+      if(!installed)button('Ошибка установки',()=>open('Установка не завершена',arg));
+    }else if(page==='Установка не завершена'){
+      note('Откройте настройки Android и проверьте разрешение на установку приложений для MCRF. Для ручной установки выберите модуль и архитектуру устройства.');
+      button('Повторить',()=>open('Модуль',arg,true),true);
+      body.append(link('topic-80','resource','Ручная загрузка','next'));
     }else if(page==='Помощник'){
       button('Guard',()=>open('Guard'));
       const input=field('Что найти?','расписание');
@@ -890,7 +914,7 @@ function practice(ui,id,q){
     }else if(page==='Настройки'){
       const pages=win?['Интерфейс','Мастер настройки','Пресеты VPN','Zapret и ByeTube','Обновления','Журнал','VK TURN','Автодеплой']:['Помощник','Guard','Движки','DNS','Авто','БС','VK TURN','Оформление','Инвайт','WARP','Telegram WS','Автодеплой','Восстановление','Геобазы','Бэкап','Журнал'];
       pages.forEach(jump);
-      button('Сбросить демо',()=>{Object.assign(state,trialState());history.length=0;open(start)});
+      button('Сбросить демо',()=>{for(const k of Object.keys(state))delete state[k];Object.assign(state,trialState());history.length=0;open(start)});
     }else if(page==='Расписание'){
       toggle('Только в выбранной сети');
       option('Сеть',['Дом','Работа','Мобильная сеть']);
@@ -920,8 +944,8 @@ function practice(ui,id,q){
       note('Пример без авторизации. Не вводите личные данные.');
       for(const s of servers())toggle(s.name,s,'turn');
     }else if(page==='Бэкап'){
-      button('Создать',()=>{state.backup=structuredClone(state.settings);note('Настройки сохранены в памяти этой вкладки.')},true);
-      button('Открыть',()=>{if(state.backup)state.settings=structuredClone(state.backup);note(state.backup?'Настройки восстановлены.':'Сначала создайте копию.')});
+      button('Создать',()=>{const {groups,rules,settings,server}=state;state.backup=structuredClone({groups,rules,settings,server});note('Настройки и подключения сохранены в памяти этой вкладки.')},true);
+      button('Открыть',()=>{if(state.backup){Object.assign(state,structuredClone(state.backup));state.connected=false;history.length=0;}note(state.backup?'Настройки восстановлены.':'Сначала создайте копию.')});
     }else if(page==='Геобазы'){
       option('Источник баз GeoIP и GeoSite',['Loyalsoldier','v2fly']);
       for(const name of ['GeoIP','GeoSite'])button('Обновить базу '+name,()=>{event('Демо · '+name);note('Пример обновления '+name+' завершён.')});
@@ -941,7 +965,10 @@ function practice(ui,id,q){
       toggle('YouTube');toggle('Discord');
       button('Проверить',()=>open('Результат'),true);
     }else if(page==='Результат'){
+      const tests=['YouTube','Discord'].filter(k=>state.settings[k]);
       note('Учебный результат. Реальных сетевых проверок нет.');
+      if(!tests.length){note('Выберите сервис для проверки.');jump('Мастер настройки');return}
+      tests.forEach(k=>note(k+' · '+(state.settings['Профиль']||'Zapret')+' · доступен'));
       button('Применить',()=>{state.settings['Мастер']=true;open('VPN')},true);
     }else if(page==='Zapret и ByeTube'){
       option('Профиль',['Zapret','ByeTube']);jump('Мастер настройки');

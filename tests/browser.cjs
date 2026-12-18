@@ -278,14 +278,22 @@ async function check(p, base) {
   await p.click('#restore');
   await p.fill('#destination','example.org');
   await p.click('#trace button');
-  assert.equal(await p.textContent('#caseName'),'example.org → VPN');
+  assert.equal(await p.textContent('#caseName'),'Chrome · example.org → VPN');
   for(let i=0;i<13;i++){
     assert.equal(await p.getAttribute('#journey [aria-pressed=true]','data-stage'),String(i));
     await p.click('#nextHop');
   }
-  await p.selectOption('#priority',{index:1});
-  assert.equal(await p.textContent('#caseName'),'example.org → Напрямую');
+  await p.click('#newRule');
+  await p.click('#ruleEditor button:first-of-type');
+  assert.equal(await p.textContent('#caseName'),'Chrome · example.org → Напрямую');
   assert.equal(await p.locator('#journey button:visible').count(),11);
+  await p.click('#newRule');
+  await p.selectOption('#ruleEditor [name=kind]',{label:'Приложение'});
+  await p.selectOption('#ruleEditor [name=target]',{label:'Блок'});
+  await p.click('#ruleEditor button:first-of-type');
+  assert.match(await p.textContent('#caseName'),/Блок$/);
+  await p.locator('#ruleList button[aria-pressed]').first().click();
+  assert.match(await p.textContent('#caseName'),/Напрямую$/);
   await p.click('#restore');
   for(let i=0;i<25;i++){
     await p.goto(base+'#topic-'+i);
@@ -298,11 +306,16 @@ async function check(p, base) {
       assert.equal(await p.locator('.sim-app').count(),1);
     }
     await p.locator('.sim-nav button').nth(2).click();
-    await p.getByText('＋ Добавить правило',{exact:true}).click();
+    await p.locator('.sim-body').getByText('＋ Добавить правило',{exact:true}).click();
     await p.locator('.sim-body input').fill('github.com');
     await p.locator('.sim-body').getByText('Сохранить',{exact:true}).click();
     await p.locator('.sim-body').getByText('github.com → Напрямую',{exact:true}).click();
     await p.locator('.sim-body').getByText('Удалить',{exact:true}).click();
+    if(i===7){
+      await p.locator('.sim-body').getByText('Проверить правила на схеме').click();
+      await p.waitForSelector('#routes:not([hidden])');
+      assert.match(await p.textContent('#caseName'),/youtube.com/);
+    }
   }
   assert.deepEqual(errors,[]);
 }

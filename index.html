@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=field4">
-  <link rel="stylesheet" href="demo.css?v=field4">
-  <link rel="stylesheet" href="motion.css?v=field4">
+  <link rel="stylesheet" href="wiki.css?v=field6">
+  <link rel="stylesheet" href="demo.css?v=field6">
+  <link rel="stylesheet" href="motion.css?v=field6">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -89,12 +89,25 @@
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
     <form id="trace">
-      <label>Приложение<select id="client"><option>Chrome</option><option>Firefox</option><option>Telegram</option></select></label>
+      <label>Приложение<select id="client"><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
       <label>Домен или IP<input id="destination" value="youtube.com" required pattern="[a-zA-Z0-9.:-]+" title="Введите домен или IP без протокола и пути"></label>
-      <label>Правило MCRF<select id="localExit"><option>VPN</option><option>Напрямую</option><option>Нет правила</option></select></label>
-      <label>Правило подписки<select id="remoteExit"><option>Напрямую</option><option>VPN</option><option>Нет правила</option></select></label>
+      <label>Сеть<select id="viaNet"><option>Wi-Fi</option><option>Мобильная</option></select></label>
+      <label>Время<input id="atTime" type="time" required value="20:00"></label>
       <button>Показать путь</button>
     </form>
+    <div id="labHead"><button id="newRule">＋ Добавить правило</button><label>Остальной трафик <select id="restExit"><option>VPN</option><option>Напрямую</option><option>Блок</option></select></label></div>
+    <form id="ruleEditor" hidden>
+      <strong id="editTitle"></strong>
+      <label>Источник<select name="src"><option>MCRF</option><option>Подписка</option><option>Сервер</option></select></label>
+      <label>Тип<select name="kind"><option>Домен</option><option>Приложение</option><option>IPv4 / CIDR</option></select></label>
+      <label>Значение<input name="key" required></label>
+      <label>Выход<select name="target"><option>VPN</option><option>Напрямую</option><option>Блок</option></select></label>
+      <label>Сеть<select name="net"><option>Любая</option><option>Wi-Fi</option><option>Мобильная</option></select></label>
+      <label>С<input name="from" type="time" required></label><label>До<input name="to" type="time" required></label>
+      <small>Одинаковое время — весь день. Новое правило встанет первым в своей группе. Настройки действуют только в этом демо.</small>
+      <button>Сохранить</button><button type="button" id="dismissRule">Отмена</button>
+    </form>
+    <div id="ruleList"></div>
     <h2 id="caseName"></h2>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
     <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p><button id="nextHop" hidden>Далее →</button></footer>
@@ -120,10 +133,10 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=field4"></script>
-  <script src="motion.js?v=field4"></script>
-  <script src="demo.js?v=field4"></script>
-  <script src="route.js?v=field4"></script>
-  <script src="wiki.js?v=field4"></script>
+  <script src="library.js?v=field6"></script>
+  <script src="motion.js?v=field6"></script>
+  <script src="demo.js?v=field6"></script>
+  <script src="route.js?v=field6"></script>
+  <script src="wiki.js?v=field6"></script>
 </body>
 </html>

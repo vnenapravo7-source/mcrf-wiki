@@ -559,3 +559,15 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 @media(max-width:540px){#trace{gap:7px}#trace :is(input,select){font-size:16px;padding:4px}#network footer{flex-wrap:wrap}}
 
 #caseName{scroll-margin-top:calc(var(--header) + 10px)}
+
+#labHead,#ruleList>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+#labHead{justify-content:space-between;font-size:14px}
+#ruleList button:first-child{text-align:left;flex:1;overflow-wrap:anywhere}
+#ruleList button,#labHead button,#ruleEditor button{font-size:14px;padding:8px 12px;min-height:40px}
+#ruleEditor:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;padding:14px;background:var(--bg);border-radius:16px;margin:12px 0}
+#ruleEditor :is(strong,small){grid-column:1/-1}
+#ruleEditor label{display:grid;gap:6px;font-size:14px;min-width:0}
+#ruleEditor :is(input,select),#restExit{background:var(--surface);color:var(--fg);border:1px solid var(--line);font:inherit;padding:8px;border-radius:10px;min-width:0;max-width:100%}
+#network.denied :is(#caseName,#journey button:last-child){color:#fa918d}
+#network.denied #wires path{stroke:#df716f}
+@media(max-width:600px){#ruleList button:first-child{flex-basis:100%}#ruleList>div{background:var(--bg);padding:6px;border-radius:12px}#trace{grid-template-columns:repeat(2,minmax(0,1fr))}}
