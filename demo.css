@@ -170,3 +170,23 @@ dialog>button{background:var(--bg);flex:none}
 .phone-shot.samsung-full>img{object-fit:cover;object-position:50% 57.14%}
 .phone-shot .alternative{position:absolute;background:transparent;border:0;border-radius:12px;padding:0;min-height:0}
 .phone-shot .alternative:is(:hover,:focus-visible){outline:1px solid var(--alt);background:#8fffee18}
+
+.sim-server{display:grid;grid-template-columns:1fr 46px;gap:4px;padding-inline-start:12px}
+.sim-server button{font-size:14px}
+.sim-app.sim-windows{max-width:640px;border-radius:12px}
+.sim-windows .sim-body{height:clamp(280px,44vh,480px)}
+.sim-windows button{border-radius:6px}
+
+.sim-app .sim-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding-inline:3px}
+.sim-app .sim-nav .sim-active{background:var(--accent);color:var(--bg)}
+.sim-app .sim-nav .glyph{width:18px;height:18px}
+.sim-bar{display:flex;align-items:center;justify-content:space-between}
+.sim-bar button.sim-restart{width:32px;min-height:32px;padding:4px;display:grid;place-items:center}
+.sim-context{font-size:15px;text-align:center;color:var(--alt);margin:0}
+.sim-windows{display:grid;grid-template-columns:104px minmax(0,1fr)}
+.sim-windows .sim-bar{grid-column:1/-1}
+.sim-windows .sim-nav{flex-direction:column;grid-column:1;grid-row:2;align-items:stretch}
+.sim-windows .sim-nav button{flex:0 1 auto;padding-block:12px}
+.sim-windows .sim-body{grid-column:2;grid-row:2}
+@container(max-width:370px){.sim-windows{display:block}.sim-windows .sim-nav{flex-direction:row}}
+@media(max-width:600px){.sim-windows{display:block}.sim-windows .sim-nav{flex-direction:row}}

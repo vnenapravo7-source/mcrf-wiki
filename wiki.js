@@ -15,7 +15,7 @@ const drawings={
   desktop:'M3 4h18v13H3zM12 17v4m-5 0h10',
   route:'M4 18V8a3 3 0 1 1 3 3h10a3 3 0 1 1 3 3V4m-4 4 4-4 3 4M2 16l2 3 3-3',
   help:'M12 21a9 9 0 1 1 0-18 9 9 0 1 1 0 18M9 9a3 3 0 1 1 5 2l-2 2v1M12 17h.1',
-  about:'M12 21a9 9 0 1 1 0-18 9 9 0 1 1 0 18M12 11v5m0-9h.1',
+
   play:'M4 4h16v16H4zM10 8l6 4-6 4z',
   down:'m6 9 6 6 6-6',
   next:'m9 6 6 6-6 6',back:'m15 6-6 6 6 6',
@@ -122,7 +122,12 @@ const films=[
 ];
 function railGroup(name,title,symbol,items){
   const drawer=create('div','drawer'),body=create('div','rail-items'),links=create('div');
-  const control=action(title,()=>expand(!drawer.hasAttribute('data-open')),'top-link',symbol);
+  const control=action(title,()=>{
+    const opening=!drawer.hasAttribute('data-open');
+    expand(opening);
+    railLinks.scrollTop=0;
+    links.scrollTop=0;
+  },'top-link',symbol);
   const marker=icon('down');
   marker.classList.add('carat');
   control.append(marker);
@@ -152,23 +157,19 @@ const platforms=['Android','Windows'].map((name,i)=>{
   });
   return railGroup('os-'+i,name,i?'desktop':'phone',items);
 });
-railLinks.append(create('div','rail-break'),link('routes','top-link','Маршрутизация','route'),link('about','top-link','О проекте','about'));
+railLinks.append(create('div','rail-break'),link('routes','top-link','Маршрутизация','route'));
 function revealSelection(){
   const active=railLinks.querySelector('[aria-current="page"]');
   if(!active?.getClientRects().length||active.closest('[inert]'))return;
-  const r=active.getBoundingClientRect(),box=railLinks.getBoundingClientRect();
-  if(r.top<box.top||r.bottom>box.bottom)railLinks.scrollTop+=r.top-box.top-box.height*.35;
+  const scroll=active.closest('.rail-items>div')||railLinks;
+  const r=active.getBoundingClientRect(),box=scroll.getBoundingClientRect();
+  if(r.top<box.top||r.bottom>box.bottom)scroll.scrollTop+=r.top-box.top-box.height*.35;
 }
-railLinks.addEventListener('transitionend',event=>{
-  if(event.propertyName==='grid-template-rows'&&event.target.closest('.drawer[data-open]'))revealSelection();
-});
+platforms[0](true);
 function selectMenu(slug){
   const a=Array.from(railLinks.querySelectorAll('a')).find(el=>el.hash==='#'+slug);
   if(!a)return;
-  if(a.classList.contains('top-link')){
-    drawers.forEach(close=>close(false));
-    railLinks.scrollTop=0;
-  }
+
   rail.querySelectorAll('[aria-current]').forEach(n=>n.removeAttribute('aria-current'));
   a.setAttribute('aria-current','page');
   if(!compact.matches||document.body.classList.contains('menu-open')){
@@ -255,7 +256,7 @@ Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Во�
 films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
 indexEntry('routes','Маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
 for(const {slug,title,description} of routingExamples.index)indexEntry(slug,title,'Схема',description);
-indexEntry('about','О проекте','MCRF','GitHub сообщить об ошибке преимущества VPN правила подписки Guard');
+
 let focused=-1;
 function hideSearch(){
   results.hidden=true;
@@ -641,10 +642,10 @@ function homeOS(isWin,animate=true){
 for(const [i,b] of Array.from(primary.children).entries())b.onclick=()=>{
   if(desktop===Boolean(i))return;
   remember(i?'home-windows':'home');
-  homeOS(i===1);
+  homeOS(i===1);platforms[i](true);selectMenu(i?'home-windows':'home');railLinks.scrollTop=0;
 };
 const oldPages={book:'topic-0',android:'topic-0',windows:'topic-14',look:'topic-9',film:'clip-look',
-  'topic-62':'about',console:'topic-13',interface:'topic-9',start:'home',traffic:'routes',help:'faq'};
+  about:'home','topic-62':'home',console:'topic-13',interface:'topic-9',start:'home',traffic:'routes',help:'faq'};
 const screens=[...document.querySelectorAll('main>.view')];
 function remember(slug,replace=false){
   if(location.hash==='#'+slug)return;
@@ -662,7 +663,7 @@ function navigate(fragment,fromLink=false){
   const question=questions[id];
   const category=faqTopics.findIndex(([,ids,code])=>question?ids.includes(id):slug==='faq-'+code);
   const page=guides[id]?chapters:category>=0||slug==='faq'?faq:
-    isRoute?$('#routes'):slug==='about'?$('#about'):$('#home');
+    isRoute?$('#routes'):$('#home');
   if(linkDialog.open)linkDialog.close();
   menu(false);preferences(false);
   // Input can receive focus while the last script is loading in the embed.
@@ -689,6 +690,7 @@ function navigate(fragment,fromLink=false){
   }
   const target=question?.guide??id;
   if(page===faq||page.id==='home')platforms[Number(page===faq?target>=14:desktop)](true);
+  if(page.id==='home')railLinks.scrollTop=0;
   let menuKey=page.id;
   if(page===chapters||page===faq){
     menuKey='topic-'+target;

@@ -45,27 +45,50 @@ const routingExamples=(()=>{
   const map=get('journey'),wire=get('wires');
   let paused=false;
   const cases=[
-    ['Рабочая подписка','portal.example','Работа','VPN','Напрямую','В будни с 9 до 18 браузер открывает рабочий портал. В MCRF вы направили портал в VPN, а подписка прислала исключение для того же домена.'],
-    ['Один сервер','video.example','Видео','Напрямую','VPN','Дома по Wi-Fi вы открываете видео. Для домена задан прямой выход, но импортированный профиль отправляет его на сервер.'],
-    ['Приложение','mail.example','Почта','Напрямую','VPN','У почтового клиента есть глобальное исключение MCRF. У сервера есть правило для домена. При активном глобальном исключении приложение обходит правила сайтов.'],
-    ['Нет совпадения','docs.example','Чтение',null,'Напрямую','В локальной группе есть только правило для видео. Домен документации указан в подписке. Остальной трафик в этом примере идёт через VPN.']
+    ['YouTube','youtube.com','После работы','VPN','Напрямую','В Chrome открываете youtube.com. Вечером для него действует ваше правило VPN. Подписка «Дом» отправляет тот же домен напрямую.'],
+    ['Яндекс','yandex.ru','Домашний Wi-Fi','Напрямую','VPN','В Chrome открываете Яндекс. Дома вы хотите идти напрямую. У отдельного сервера «Берлин» есть правило VPN для yandex.ru.'],
+    ['Telegram','web.telegram.org','Приложения','Напрямую','VPN','Открываете Telegram Web в Firefox. Firefox добавлен в «Напрямую», а профиль сервера направляет web.telegram.org через VPN. Сравните с Chrome без исключения.'],
+    ['GitHub','github.com','Разработка',null,'Напрямую','В Chrome открываете GitHub. Локально есть правило только для YouTube. В подписке «Работа» есть исключение для github.com. Остальной трафик идёт через VPN.']
   ];
-  let selected=0;
+  const exercises=[
+    [['20:00','13:00'],'В «Маршрутах» создайте группу «После работы». В расписании задайте будни с 18:00 до 23:00.','В группе нажмите «+» → «Свой список». Укажите youtube.com и выход VPN.','В «Полученных правилах» проверьте, есть ли исключение для youtube.com. Сравните результат при двух приоритетах. Это пример одного домена, для воспроизведения видео используются и другие адреса.','clip-routing-demo','Посмотреть настройку расписания'],
+    [['Wi-Fi «Дом»','Мобильная сеть'],'Создайте группу «Домашний Wi-Fi». В расписании включите «Только в выбранной сети» и укажите имя домашней сети.','Добавьте yandex.ru в «Свой список» и задайте «Напрямую». Вне дома оставьте VPN для остального трафика.','Откройте настройки подключения «Берлин» и проверьте наличие правила сервера. Выберите «Только MCRF», если хотите исключить его из проверки.','topic-7','Создать правило домена'],
+    [['Firefox','Chrome'],'В «Маршрутах» откройте «Приложения» → «Напрямую». Отметьте Firefox.','Не добавляйте Chrome в исключения. Убедитесь, что для web.telegram.org в полученном профиле задан VPN.','Сравните один адрес в обоих браузерах. Исключение охватывает все сайты Firefox. Для одного сайта вместо приложения задайте домен.','topic-51','Разделить приложения'],
+    [['С правилами подписки','Без правил подписки'],'Выберите подписку «Работа». Раскройте «Маршруты» → «Полученные правила» и проверьте её список.','В «Общих настройках правил» проверьте группу подписки. В своей группе оставьте правило для youtube.com и «Остальной трафик» → VPN.','Сравните «Сначала MCRF» и «Только MCRF». В первом случае поиск продолжится в правилах подписки. Во втором сработает выход по умолчанию.','topic-88','Настроить подписку']
+  ];
+  let selected=0,variant=0;
   const priority=get('priority');
+  function exercise(){
+    const [options,...steps]=exercises[selected];
+    const label=steps.pop(),target=steps.pop();
+    get('lessonLink').href='#'+target;get('lessonLink').textContent=label+' ↗';
+    get('recipe').replaceChildren(...steps.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
+    get('conditions').replaceChildren(...options.map((text,i)=>{
+      const b=document.createElement('button');b.textContent=text;
+      b.setAttribute('aria-pressed',i===variant);
+      b.disabled=direct;
+      b.onclick=()=>{variant=i;focus=[2,3,8,9][selected];render();get('conditions').children[i].focus({preventScroll:true})};
+      return b;
+    }));
+  }
   function example(){
     const [,site,group,local,remote,description]=cases[selected];
     const mode=priority.selectedIndex;
-    const rows=[['MCRF',local?site:'video.example',local||'VPN'],[selected===1?'Сервер':'Подписка',site,remote]];
-    if(selected===2)rows[0][1]='Почта · приложение';
+    const rows=[['MCRF',local?site:'youtube.com',local||'VPN'],[[1,2].includes(selected)?'Сервер':'Подписка',site,remote]];
+    if(selected===2)rows[0][1]='Firefox · приложение';
     const order=[[0,1],[1,0],[0],[1]][mode];
-    const bypass=selected===2&&mode!==3&&choices.get(8).checked;
-    const found=direct?null:bypass?0:choices.get(9).checked?order.find(i=>i===1||local&&selected!==2):null;
+    const inactive=variant===1&&((selected===0&&choices.get(2).checked)||(selected===1&&choices.get(3).checked));
+    const bypass=selected===2&&!variant&&mode!==3&&choices.get(8).checked;
+    const noRemote=selected===3&&variant===1;
+    const found=direct?null:bypass?0:choices.get(9).checked?order.find(i=>i===1?!noRemote:local&&!inactive&&selected!==2):null;
     const outcome=direct?'Напрямую':found==null?'VPN':rows[found][2];
     get('caseName').textContent=site+' → '+outcome;
     get('network').classList.toggle('outside',outcome==='Напрямую');
     get('caseDesc').textContent=description;
     get('decision').textContent=direct?'Туннель выключен. Правила VPN не участвуют.':bypass?'Сработало исключение для приложения до проверки домена.':found==null?'Нет активного совпадения. Используется «Остальной трафик» → VPN.':'Сработало правило «'+rows[found][0]+'» для '+site+'. '+(order[0]!==found?'В первом списке совпадения нет.':order.length>1?'Второй список уже не нужен.':'Второй список исключён.');
     priority.disabled=direct;
+    if(!direct&&inactive&&mode!==3)get('decision').textContent=(selected===0?'13:00 вне интервала 18:00–23:00. ':'Телефон вне домашней сети. ')+(found===1?'Срабатывает правило '+(selected===0?'подписки.':'сервера.'):'Остальной трафик идёт через VPN.');
+    if(!direct&&noRemote)get('decision').textContent='Правил подписки нет. Правило YouTube не подходит для GitHub. Срабатывает «Остальной трафик» → VPN.';
     get('deviceSrc').textContent='Группа · '+group;
     get('ruleRows').replaceChildren();
     for(const i of [...order,null]){
@@ -73,6 +96,8 @@ const routingExamples=(()=>{
       row.className='rule-row';
       const [source,condition,target]=i==null?['Остальной трафик','Без совпадений','VPN']:rows[i];
       row.textContent=source+' · '+condition;
+      if(i===1&&noRemote)continue;
+      if(i===0&&inactive){row.classList.add('not-now');row.textContent+=' · неактивно'}
       const b=document.createElement('b');
       const hit=!direct&&(i==null?found==null:i===found);
       b.textContent=(hit?'✓ ':'')+target;
@@ -86,7 +111,7 @@ const routingExamples=(()=>{
   }
   cases.forEach(([label],i)=>{
     const b=document.createElement('button');b.textContent=label;
-    b.onclick=()=>{selected=i;direct=false;focus=9;for(const c of choices.values())c.checked=true;render()};
+    b.onclick=()=>{selected=i;variant=0;direct=false;focus=9;for(const c of choices.values())c.checked=true;render()};
     get('cases').append(b);
   });
   priority.onchange=()=>{example();show(map.dataset.fork==='8'?8:choices.get(9).checked?9:12);draw()};
@@ -98,11 +123,11 @@ const routingExamples=(()=>{
     get('stepTitle').href='#'+target;
     const [site,result]=example();
     const hints=['Запрос к '+site+' выходит из приложения.',direct?'VPN отключён для всего примера.':'Туннель принимает трафик. Исключения могут отправить его напрямую.',
-      'Вторник, 11:00. Интервал 09:00–18:00 подходит.','Проверьте тип сети. Правило «Только Wi-Fi» пропускается в мобильной сети.',
+      selected===0?(variant?'Вторник, 13:00. Вечерняя группа ещё не действует.':'Вторник, 20:00. Вечерняя группа действует до 23:00.'):'Для этого примера нет ограничения по времени.',selected===1?(variant?'Мобильная сеть. Группа «Домашний Wi-Fi» пропущена.':'Имя Wi-Fi совпало с сетью «Дом».'):'Ограничения по типу сети нет.',
       'Проверочный адрес доступен. В примере остаёмся в группе VPN.','Из двух доступных серверов выбран узел с задержкой 38 мс вместо 94 мс.',
       'В цепочке первый узел принимает соединение. При прямом выходе цепочка не нужна.',
       'Anubis может включить VPN при запуске выбранного приложения. Здесь VPN уже работает.',
-      selected===2?'Проверьте исключение для почты в блоке «Приложения».':'Для браузера исключений нет. Дальше проверяем адрес.',
+      selected===2?(variant?'У Chrome нет исключения. Проверяем домен.':'В группе MCRF Firefox добавлен в «Напрямую».'):'Для браузера исключений нет. Дальше проверяем адрес.',
       'Сравните адрес '+site+' с активными списками. Выход — '+result+'.',result==='VPN'?'Сайт видит адрес выходного сервера.':'Соединение обходит сервер выхода.',
       'Подмена не настроена. Приложение получает исходный ответ.',site+' → '+result];
     get('verdict').textContent=hints[i]||detail;
@@ -160,7 +185,7 @@ const routingExamples=(()=>{
   new ResizeObserver(draw).observe(get('network'));
   function animate(){requestAnimationFrame(draw)}
   function render(){
-    map.replaceChildren();
+    map.replaceChildren();exercise();
     get('tunnel').setAttribute('aria-pressed',!direct);get('direct').setAttribute('aria-pressed',direct);
     get('route-how').hidden=direct;
     stages.forEach(([name,detail],i)=>{
@@ -184,7 +209,7 @@ const routingExamples=(()=>{
   };
   get('direct').onclick=()=>{direct=true;focus=-1;render()};
   get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
-  get('restore').onclick=()=>{priority.selectedIndex=0;direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
+  get('restore').onclick=()=>{priority.selectedIndex=0;variant=0;direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
   return {index,animate,open(key){
     focus=aliases[key]??-1;
     if(focus>=0){direct=false;const c=choices.get(focus);if(c)c.checked=true}

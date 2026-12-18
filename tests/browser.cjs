@@ -215,7 +215,9 @@ async function check(p, base) {
   await p.keyboard.press('Escape');
   await p.waitForSelector('#link-dialog',{state:'hidden'});
   await p.goto(base+'#about');
-  assert.equal(await p.locator('#about video,#group-lessons,#shortcuts').count(),0);
+  await p.waitForSelector('#home:not([hidden])');
+  assert.equal(await p.locator('#about,#group-lessons,#shortcuts').count(),0);
+  assert.equal(await p.locator('.rail-footer a').count(),2);
   await p.goto(base+'#home-windows');
   await p.waitForSelector('#home:not([hidden])');
   await p.locator('#preview').scrollIntoViewIfNeeded();
@@ -249,6 +251,47 @@ async function check(p, base) {
   await p.click('.spot');
   await p.click('.alternative[title="Не обновляется подписка"]');
   await p.waitForSelector('#topic-94[open]');
+  await p.setViewportSize({width:1366,height:768});
+  await p.goto(base+'#home');
+  await p.waitForSelector('#group-os-0:not([inert])');
+  await p.evaluate(()=>document.fonts.ready);
+  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,768]]){
+    await p.setViewportSize({width,height});
+    await p.waitForTimeout(380);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight),0,'home overflow '+width);
+  }
+  await p.setViewportSize({width:1366,height:768});
+  const android=p.locator('[aria-controls="group-os-0"]');
+  await p.evaluate(()=>document.querySelector('#group-os-0>div').scrollTop=900);
+  await android.click();await p.waitForTimeout(350);
+  await android.click();await p.waitForTimeout(380);
+  assert.equal(await p.evaluate(()=>document.querySelector('#group-os-0>div').scrollTop),0);
+  await p.goto(base+'#routes');
+  for(const [index,domain,first,second] of [[0,'youtube.com','VPN','Напрямую'],[1,'yandex.ru','Напрямую','VPN'],[2,'web.telegram.org','Напрямую','VPN'],[3,'github.com','Напрямую','VPN']]){
+    await p.locator('#cases button').nth(index).click();
+    await p.selectOption('#priority',{index:0});
+    assert.equal(await p.textContent('#caseName'),domain+' → '+first);
+    await p.locator('#conditions button').nth(1).click();
+    assert.equal(await p.textContent('#caseName'),domain+' → '+second);
+    assert.equal(await p.locator('#recipe li').count(),3);
+  }
+  for(let i=0;i<25;i++){
+    await p.goto(base+'#topic-'+i);
+    await p.click('[data-mode=practice]');
+    await p.waitForSelector('.sim-app .sim-body button,.sim-app .sim-body select');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'practice overflow '+i);
+    for(const btn of await p.locator('.instructions .step').all()){
+      await btn.click();
+      assert.equal(await btn.getAttribute('aria-current'),'step','practice step '+i);
+      assert.equal(await p.locator('.sim-app').count(),1);
+    }
+    await p.locator('.sim-nav button').nth(2).click();
+    await p.getByText('＋ Добавить правило',{exact:true}).click();
+    await p.locator('.sim-body input').fill('github.com');
+    await p.locator('.sim-body').getByText('Сохранить',{exact:true}).click();
+    await p.locator('.sim-body').getByText('github.com → Напрямую',{exact:true}).click();
+    await p.locator('.sim-body').getByText('Удалить',{exact:true}).click();
+  }
   assert.deepEqual(errors,[]);
 }
 
