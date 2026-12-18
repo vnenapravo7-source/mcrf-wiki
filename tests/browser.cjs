@@ -133,17 +133,18 @@ async function check(p, base) {
         actions++;
         await ready();
       }
-      check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img'),'unfinished demonstration');
+      check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img,.sim-app'),'unfinished demonstration');
     }
     const routeTabs=all('#checks input');
     for(const input of routeTabs){
       input.click();check(all('#journey>button').length===12,'disable stage');
       input.click();check(all('#journey>button').length===13,'enable stage');
     }
-    const chapters=all('#group-os-0 a,#group-os-1 a').map(item=>item.hash.slice(1));
-    let notes=0;
+    const chapters=Array.from({length:guides.length},(_,i)=>'topic-'+i);
+    let notes=0;const filmSet=[];
     for(const slug of chapters) {
       await visit(slug);
+      filmSet.push(...all('.resources a[href^="#clip-"]').map(a=>a.hash.slice(1)));
       for(const button of all('.instructions .step')) {
         button.click();
         await ready();
@@ -165,11 +166,11 @@ async function check(p, base) {
       check(all('.answers details[open]').length===1 && $('.answers details[open]').id==='topic-'+id,'wrong FAQ');
       await walk();
     }
-    const films=all('#group-lessons a').map(a=>a.hash.slice(1));
+    const films=filmSet;
     let gifs=0;
     for(const slug of films){
       await visit(slug);
-      check($('.viewer video') && $('#group-lessons [aria-current=page]')?.hash==='#'+slug,'wrong video');
+      check($('.viewer video') && location.hash==='#'+slug,'wrong video');
       const gif=$('.viewer button[data-mode="gif"]:not([hidden])');
       if(gif){gif.click();await ready();gifs++}
     }
@@ -214,25 +215,40 @@ async function check(p, base) {
   await p.keyboard.press('Escape');
   await p.waitForSelector('#link-dialog',{state:'hidden'});
   await p.goto(base+'#about');
-  await p.click('.walkthrough [data-time="9"]');
-  await p.waitForFunction(()=>document.querySelector('#tour').currentTime>=9 && !document.querySelector('#tour').paused);
+  assert.equal(await p.locator('#about video,#group-lessons,#shortcuts').count(),0);
   await p.goto(base+'#home-windows');
   await p.waitForSelector('#home:not([hidden])');
   await p.locator('#preview').scrollIntoViewIfNeeded();
   await p.waitForSelector('#preview[poster="start-windows.webp"]');
-  assert(await p.evaluate(()=>['#tour','#preview'].every(sel=>document.querySelector(sel).paused)));
-  await p.click('#shortcuts [href="#faq-windows"]');
-  await p.waitForSelector('#topic-70 summary');
-  await p.click('#topic-70 summary');
-  await p.waitForSelector('#topic-70 video');
-  await p.click('#topic-70 summary');
-  await p.waitForFunction(()=>location.hash==='#faq-windows');
-  await p.reload();
-  await p.waitForSelector('#topic-70 summary');
-  assert.equal(await p.locator('.answers [open]').count(),0);
-  await p.goto(base+'#home');
-  await p.click('#shortcuts [href="#faq-start"]');
-  await p.waitForSelector('#topic-25 summary');
+  await p.goto(base+'#topic-70');
+  await p.waitForSelector('#topic-70[open] .viewer');
+  await p.goto(base+'#routes');
+  await p.locator('#priority').selectOption({index:1});
+  await p.waitForSelector('#caseName:has-text("Напрямую")');
+  await p.locator('#priority').selectOption({index:2});
+  await p.waitForSelector('#caseName:has-text("VPN")');
+  await p.goto(base+'#topic-86');
+  const sim=p.locator('.sim-app');
+  await sim.getByText('Добавить',{exact:true}).click();
+  assert.match(await sim.locator('.sim-error').innerText(),/формат/);
+  await sim.getByText('Вставить пример',{exact:true}).click();
+  await sim.getByText('Добавить',{exact:true}).click();
+  await sim.getByText('Разрешить отдавать HWID').click();
+  await sim.getByText('Сохранить').click();
+  await sim.getByText('Дом · Подписка').click();
+  assert.equal(await sim.getByText('Разрешить отдавать HWID').getAttribute('aria-pressed'),'true');
+  await sim.getByText('Удалить подписку',{exact:true}).click();
+  await sim.getByText('Удалить',{exact:true}).click();
+  assert.equal(await sim.getByText('Дом · Подписка').count(),0);
+  await p.goto(base+'#topic-80');
+  await p.click('.manual-engine summary');
+  await p.locator('.manual-engine select').first().selectOption('sing-box');
+  await p.locator('.manual-engine select').last().selectOption('arm64-v8a');
+  assert.match(await p.getAttribute('.download-apk','href'),/mcrf-engine-sing-box-arm64-v8a-release.apk$/);
+  await p.goto(base+'#topic-85');
+  await p.click('.spot');
+  await p.click('.alternative[title="Не обновляется подписка"]');
+  await p.waitForSelector('#topic-94[open]');
   assert.deepEqual(errors,[]);
 }
 

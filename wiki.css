@@ -439,3 +439,48 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 #network #route-how[open]{width:100%}
 @media(max-width:550px){#network header{justify-content:center}#network .legend{font-size:14px}#journey button{font-size:13px;border-radius:14px}#network{margin-inline:-6px}.path-tools button{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){#wires .beam{animation:none!important}}
+
+.about-lead,.faq:has(nav[hidden]){display:block;max-width:100%}
+.about-lead p{max-width:70ch}
+.about-lead h2{margin:1.6em 0 .4em;color:var(--accent)}
+.resources{margin:24px 0}
+.resources details{border-top:1px solid var(--line);padding:14px 0}
+.resources summary{cursor:pointer;color:var(--accent)}
+.resource{display:flex;align-items:center;gap:12px;padding:12px 0}
+.resource svg{width:18px;height:18px;flex:none}
+.cases{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.cases button,.case-study select{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 14px;font:inherit}
+.cases button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#journey button{font-size:clamp(12px,1vw,15px);border-radius:15px;overflow-wrap:anywhere;line-height:1.12}
+#journey button svg{width:22px;height:22px}
+#wires.swap .vpn{stroke:var(--alt)}
+#wires.swap .bypass{stroke:var(--accent)}
+.case-study{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,32%);gap:clamp(16px,4vw,70px);margin:26px 0;align-items:start}
+.case-study h2{font-size:clamp(19px,2.2vw,32px);overflow-wrap:anywhere}
+.case-study p{margin:12px 0 20px}
+.case-study select{display:block;margin:10px 0;width:100%}
+#decision{color:var(--alt)}
+.fine,.mock-route small{color:var(--muted);font-size:.84em}
+.mock-route{background:linear-gradient(150deg,var(--surface),var(--bg));border:1px solid var(--line);padding:20px;border-radius:30px;font-size:16px;box-shadow:0 12px 32px #0002}
+.rule-row{border:1px solid var(--line);padding:12px;margin:12px 0;border-radius:15px}
+.rule-row b{display:block;margin-top:6px}
+.winner{border-color:var(--alt);color:var(--alt)}
+@media(max-width:740px){.case-study{grid-template-columns:1fr}}
+
+.manual-engine{margin:18px 0;padding:14px;background:var(--surface);border-radius:var(--radius)}
+.manual-engine summary{color:var(--accent);cursor:pointer}
+.manual-engine select,.sim-app :is(input,select){width:100%;margin:5px 0;padding:10px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px}
+.download-apk:not([hidden]){display:block;color:var(--alt);padding:10px}
+@media(min-width:1200px){
+#routes{display:grid;grid-template-columns:minmax(0,1fr) 278px;column-gap:18px;align-items:start}
+#routes[hidden]{display:none}
+#routes .route-heading,#routes .cases{grid-column:1/-1}
+#routes .case-study{display:contents}
+#network{grid-column:1;grid-row:3}
+#routes .mock-route{grid-column:2;grid-row:3/5;margin-top:18px;position:sticky;top:95px}
+.case-study>div:first-child{grid-column:1;grid-row:4;margin-top:16px}
+}
+
+.real-layout{margin-bottom:14px}
+.real-layout summary{cursor:pointer;color:var(--accent)}
+.real-layout img{display:block;width:100%;border-radius:20px;margin-top:8px}

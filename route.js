@@ -41,27 +41,82 @@ const routingExamples=(()=>{
     'M3 7h18l-4-4M21 17H3l4 4',
     'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M2 12h20M12 2q-9 10 0 20 9-10 0-20'
   ];
-  const labels=['Телефон','Режим работы','Расписание','Сеть','Определение БС','Автовыбор','Сервер входа','Anubis','Приложение','IP / домен','Сервер выхода','Подмена ответа','Трафик'];
+  const labels=['Телефон','Режим работы','Расписание','Сеть','Авто-БС','Автовыбор','Вход','Anubis','Приложение','IP / домен','Выход','Подмена','Трафик'];
   const map=get('journey'),wire=get('wires');
   let paused=false;
+  const cases=[
+    ['Рабочая подписка','portal.example','Работа','VPN','Напрямую','В будни с 9 до 18 браузер открывает рабочий портал. В MCRF вы направили портал в VPN, а подписка прислала исключение для того же домена.'],
+    ['Один сервер','video.example','Видео','Напрямую','VPN','Дома по Wi-Fi вы открываете видео. Для домена задан прямой выход, но импортированный профиль отправляет его на сервер.'],
+    ['Приложение','mail.example','Почта','Напрямую','VPN','У почтового клиента есть глобальное исключение MCRF. У сервера есть правило для домена. При активном глобальном исключении приложение обходит правила сайтов.'],
+    ['Нет совпадения','docs.example','Чтение',null,'Напрямую','В локальной группе есть только правило для видео. Домен документации указан в подписке. Остальной трафик в этом примере идёт через VPN.']
+  ];
+  let selected=0;
+  const priority=get('priority');
+  function example(){
+    const [,site,group,local,remote,description]=cases[selected];
+    const mode=priority.selectedIndex;
+    const rows=[['MCRF',local?site:'video.example',local||'VPN'],[selected===1?'Сервер':'Подписка',site,remote]];
+    if(selected===2)rows[0][1]='Почта · приложение';
+    const order=[[0,1],[1,0],[0],[1]][mode];
+    const bypass=selected===2&&mode!==3&&choices.get(8).checked;
+    const found=direct?null:bypass?0:choices.get(9).checked?order.find(i=>i===1||local&&selected!==2):null;
+    const outcome=direct?'Напрямую':found==null?'VPN':rows[found][2];
+    get('caseName').textContent=site+' → '+outcome;
+    get('caseDesc').textContent=description;
+    get('decision').textContent=direct?'Туннель выключен. Правила VPN не участвуют.':bypass?'Сработало исключение для приложения до проверки домена.':found==null?'Нет активного совпадения. Используется «Остальной трафик» → VPN.':'Сработало правило «'+rows[found][0]+'» для '+site+'. '+(order[0]!==found?'В первом списке совпадения нет.':order.length>1?'Второй список уже не нужен.':'Второй список исключён.');
+    priority.disabled=direct;
+    get('deviceSrc').textContent='Группа · '+group;
+    get('ruleRows').replaceChildren();
+    for(const i of [...order,null]){
+      const row=document.createElement('div');
+      row.className='rule-row';
+      const [source,condition,target]=i==null?['Остальной трафик','Без совпадений','VPN']:rows[i];
+      row.textContent=source+' · '+condition;
+      const b=document.createElement('b');
+      const hit=!direct&&(i==null?found==null:i===found);
+      b.textContent=(hit?'✓ ':'')+target;
+      row.append(b);row.classList.toggle('winner',hit);get('ruleRows').append(row);
+    }
+    const legend=get('network').querySelector('.legend');
+    legend.firstElementChild.textContent=site+' · '+outcome;
+    legend.lastElementChild.textContent=direct?'Все приложения · напрямую':outcome==='VPN'?'Почта · напрямую':'Другой сайт · VPN';
+    wire.classList.toggle('swap',!direct&&outcome==='Напрямую');
+    get('cases').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',i===selected));
+    return [site,outcome];
+  }
+  cases.forEach(([label],i)=>{
+    const b=document.createElement('button');b.textContent=label;
+    b.onclick=()=>{selected=i;direct=false;focus=9;for(const c of choices.values())c.checked=true;render()};
+    get('cases').append(b);
+  });
+  priority.onchange=()=>show(choices.get(9).checked?9:12);
   function show(i){
 
     for(const btn of map.children)btn.setAttribute('aria-pressed',+btn.dataset.stage===i);
     const [name,detail,target]=stages[i];
     get('stepTitle').textContent=name;
     get('stepTitle').href='#'+target;
-    get('verdict').textContent=i===1?(direct?'Запрос идёт через сеть оператора или Wi-Fi, минуя VPN.':'Браузер идёт через туннель. Для почты задано исключение, её трафик идёт напрямую.'):detail;
+    const [site,result]=example();
+    const hints=['Запрос к '+site+' выходит из приложения.',direct?'VPN отключён для всего примера.':'Туннель принимает трафик. Исключения могут отправить его напрямую.',
+      'Вторник, 11:00. Интервал 09:00–18:00 подходит.','Проверьте тип сети. Правило «Только Wi-Fi» пропускается в мобильной сети.',
+      'Проверочный адрес доступен. В примере остаёмся в группе VPN.','Из двух доступных серверов выбран узел с задержкой 38 мс вместо 94 мс.',
+      'В цепочке первый узел принимает соединение. При прямом выходе цепочка не нужна.',
+      'Anubis может включить VPN при запуске выбранного приложения. Здесь VPN уже работает.',
+      selected===2?'Проверьте исключение для почты в блоке «Приложения».':'Для браузера исключений нет. Дальше проверяем адрес.',
+      get('decision').textContent,result==='VPN'?'Сайт видит адрес выходного сервера.':'Соединение обходит сервер выхода.',
+      'Подмена не настроена. Приложение получает исходный ответ.',site+' → '+result];
+    get('verdict').textContent=hints[i]||detail;
   }
   function draw(){
     const width=map.clientWidth;
     if(!width)return;
-    const cols=width>=760?4:width>=525?3:2;
+    const cols=Math.max(2,Math.min(7,Math.floor(width/128)));
     const nodes=[...map.children],margin=cols===2?14:28,space=(width-margin*2)/cols;
-    const w=Math.min(168,space*(cols===2?.86:.77)),h=cols===2?80:83,dy=h+40;
+    const w=Math.min(168,space*(cols===2?.86:.77)),h=74,dy=h+26;
     const pts=nodes.map((node,j)=>{
       const row=Math.floor(j/cols),col=row%2?cols-1-j%cols:j%cols;
       let x=margin+(col+.5)*space,y=16+h/2+row*dy;
-      if(j===nodes.length-1&&!direct&&j%cols===0)x=width*(cols===2?.5:.65);
+      if(j===nodes.length-1&&!direct&&j%cols===0)x=width*.5;
       if(direct&&cols>=3)x=width*(j+0.5)/3;
       Object.assign(node.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
       return {x,y};
@@ -126,7 +181,7 @@ const routingExamples=(()=>{
   };
   get('direct').onclick=()=>{direct=true;focus=-1;render()};
   get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
-  get('restore').onclick=()=>{direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
+  get('restore').onclick=()=>{priority.selectedIndex=0;direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
   return {index,animate,open(key){
     focus=aliases[key]??-1;
     if(focus>=0){direct=false;const c=choices.get(focus);if(c)c.checked=true}

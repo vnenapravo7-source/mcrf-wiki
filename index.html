@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=path8">
-  <link rel="stylesheet" href="demo.css?v=path8">
-  <link rel="stylesheet" href="motion.css?v=path8">
+  <link rel="stylesheet" href="wiki.css?v=atlas3">
+  <link rel="stylesheet" href="demo.css?v=atlas3">
+  <link rel="stylesheet" href="motion.css?v=atlas3">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -68,7 +68,7 @@
           </div>
           <div class="poster"><video aria-label="Подписки в MCRF" muted playsinline id="preview" controls preload="none"></video></div>
         </div>
-        <div id="shortcuts"></div>
+
       </section>
       <section id="reader" class="view" hidden></section>
       <section id="faq" class="view" hidden>
@@ -77,6 +77,7 @@
       </section>
       <section id="routes" class="view" hidden aria-labelledby="routes-title">
   <div class="route-heading"><h1 id="routes-title">Маршрутизация</h1></div>
+  <div class="cases" id="cases"></div>
   <div id="network">
     <header><div class="legend"><span>Браузер · VPN</span><span>Почта · напрямую</span></div>
       <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div></header>
@@ -85,32 +86,29 @@
     <footer><a id="stepTitle"></a><button id="pauseFlow">Ⅱ Пауза</button></footer>
     <p id="verdict" aria-live="polite"></p>
   </div>
-  <p>Нажмите на узел, чтобы узнать его роль. В «Этапах маршрута» можно убрать проверки из примера. На телефоне ничего не изменится.</p>
+  <div class="case-study">
+    <div><h2 id="caseName"></h2><p id="caseDesc"></p>
+      <label for="priority">Какие правила применить</label>
+      <select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select>
+      <p id="decision" aria-live="polite"></p>
+      <a href="#topic-88">Где выбрать правила подписки ↗</a>
+      <p class="fine">Учебный пример для двух списков. Доступные режимы зависят от профиля. Порядок на схеме объясняет выбор, это не трассировка движка.</p>
+    </div>
+    <div class="mock-route"><details class="real-layout"><summary>Экран на Samsung</summary><img src="steps/route-layout.webp" alt="Группа маршрутов, приложения, серверы входа и выхода, полученные правила" loading="lazy"></details><small>Макет Android · Маршруты</small><h3 id="deviceSrc"></h3><div id="ruleRows"></div><a href="#clip-rule">Создать правило ▷</a></div>
+  </div>
 </section>
       <section id="about" class="view" hidden>
         <div class="about-lead">
           <div>
             <h1>О проекте</h1>
-            <p>MCRF объединяет VPN, локальный прокси и маршрутизацию для приложений и сайтов. Для подключения нужен свой сервер, подписка или приглашение.</p>
-            <div class="versions">
-              <a href="#topic-0" data-icon="phone">Android 2.1.1</a>
-              <a href="#topic-14" data-icon="desktop">Windows 1.2</a>
-            </div>
-            <h2>Как пользоваться вики</h2>
-            <p>Откройте инструкцию и нажмите на нужный шаг. Подсветка покажет, куда нажать в приложении. Можно попробовать настройки прямо в браузере. На телефоне ничего не изменится.</p>
-            <p>Чтобы поделиться инструкцией или схемой, нажмите «Ссылка». Поиск открывается по клавише <kbd>/</kbd> или сочетанием <kbd>Ctrl K</kbd>.</p>
+            <p>MCRF позволяет выбирать, какие приложения и сайты пойдут через VPN, какие подключатся напрямую, а какие останутся без доступа к сети.</p>
+            <h2>Одна настройка для разных сетей</h2>
+            <p>Соберите группу правил для работы и задайте расписание. Дома оставьте локальные устройства доступными напрямую. В дороге автовыбор поможет найти доступный сервер.</p>
+            <h2>Подписки и отдельные серверы</h2>
+            <p>Импортируйте ссылку, файл или QR-код. Если в подписке есть правила, выберите их или сохраните свою маршрутизацию. Для разных протоколов можно подключать дополнительные движки.</p>
+            <h2>Проверка настроек в Android</h2>
+            <p>Помощник найдёт нужный раздел по описанию задачи. Guard покажет параметры профиля и маршруты, чтобы вы могли проверить их перед подключением.</p>
           </div>
-          <figure class="walkthrough">
-            <video id="tour" controls playsinline preload="none" aria-label="Обзор вики с указателем мыши" width="1440" height="928">
-              <track kind="captions" src="wiki-tour.ru.vtt?v=path8" srclang="ru" label="Русский">
-            </video>
-            <figcaption>
-              <button data-time="0"><time datetime="PT0S">00:00</time> Темы</button>
-              <button data-time="6"><time datetime="PT6S">00:06</time> Вид окна</button>
-              <button data-time="9"><time datetime="PT9S">00:09</time> Поиск</button>
-              <button data-time="17"><time datetime="PT17S">00:17</time> Маршрутизация</button>
-            </figcaption>
-          </figure>
         </div>
         <div class="links">
           <a href="https://github.com/vnenapravo7-source/mcrf" target="_blank" rel="noopener">Проект на GitHub</a>
@@ -127,10 +125,10 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=path8"></script>
-  <script src="motion.js?v=path8"></script>
-  <script src="demo.js?v=path8"></script>
-  <script src="route.js?v=path8"></script>
-  <script src="wiki.js?v=path8"></script>
+  <script src="library.js?v=atlas3"></script>
+  <script src="motion.js?v=atlas3"></script>
+  <script src="demo.js?v=atlas3"></script>
+  <script src="route.js?v=atlas3"></script>
+  <script src="wiki.js?v=atlas3"></script>
 </body>
 </html>

@@ -149,3 +149,24 @@ dialog>button{background:var(--bg);flex:none}
   .viewer .quiet{font-size:14px;padding-inline:6px}
   .bar-item{font-size:12px}
 }
+
+.viewer .media-tabs{flex-wrap:wrap}
+.sim-app{border:1px solid var(--line);border-radius:29px;padding:14px 10px 10px;background:var(--bg);max-width:380px;width:100%;margin:auto;text-align:left;overflow:hidden;font-size:16px}
+.sim-app small{display:block;color:var(--alt);padding:4px 10px}
+.sim-body{height:clamp(340px,51vh,540px);overflow:auto;padding:6px;scrollbar-width:thin}
+.sim-title,.sim-nav{display:flex;align-items:center;gap:4px}
+.sim-title{font-size:19px;padding:8px 0 16px}
+.sim-app button,.sim-app details{background:var(--surface);width:100%;text-align:left;padding:12px;border-radius:14px;color:var(--fg);margin:3px 0;font:inherit;border:1px solid transparent}
+.sim-app button:hover,.sim-app button.hinted{border-color:var(--alt)}
+.sim-app button[aria-pressed]::after{content:'○';float:right}
+.sim-app button[aria-pressed=true]::after{content:'●';color:var(--alt)}
+.sim-app .sim-title button{width:auto;padding:3px 10px}
+.sim-app .sim-nav{flex-wrap:wrap}
+.sim-app .sim-nav button{flex:1;padding:8px 4px;font-size:12px;text-align:center;width:auto}
+.sim-app label{display:block;padding:6px 0}
+.sim-app p{margin:8px 0;overflow-wrap:anywhere}
+.sim-error{color:var(--accent)}
+
+.phone-shot.samsung-full>img{object-fit:cover;object-position:50% 57.14%}
+.phone-shot .alternative{position:absolute;background:transparent;border:0;border-radius:12px;padding:0;min-height:0}
+.phone-shot .alternative:is(:hover,:focus-visible){outline:1px solid var(--alt);background:#8fffee18}

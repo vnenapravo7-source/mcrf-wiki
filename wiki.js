@@ -141,28 +141,18 @@ function railGroup(name,title,symbol,items){
   drawers.push(expand);expand(false);
   return expand;
 }
-railLinks.append(link('home','top-link','Первый запуск','home'));
 const platforms=['Android','Windows'].map((name,i)=>{
-  const items=guides.flatMap((item,id)=>Number(id>=14)===i?[['topic-'+id,item.label]]:[]);
+  const items=[[i?'home-windows':'home','Первый запуск']];
+  guides.forEach((g,id)=>{
+    if(Number(id>=14)!==i)return;
+    if(id===11)items.push(['topic-36','Приглашения'],['topic-65','WARP'],['topic-66','Telegram WS']);
+    else items.push(['topic-'+id,g.label]);
+    if(id===10)items.push(['topic-91','Бэкап и восстановление']);
+    if(id===13)items.push(['topic-84','Помощник'],['topic-85','Guard']);
+  });
   return railGroup('os-'+i,name,i?'desktop':'phone',items);
 });
-railLinks.append(create('div','rail-break'));
-railLinks.append(link('routes','top-link','Маршрутизация','route'));
-const videos=railGroup('lessons','Видеоуроки','play',films.map(([label,,key])=>['clip-'+key,label]));
-const filmMenu=$('#group-lessons>div');
-const filmOptions=create('div','video-platform');
-filmOptions.setAttribute('role','group');
-filmOptions.setAttribute('aria-label','Платформа видеоуроков');
-const filmLinks=Array.from(filmMenu.children);
-function videoPlatform(windows,animate=false){
-  uiMotion.mark(filmOptions,filmOptions.children[Number(windows)]);
-  filmLinks.forEach((item,i)=>{item.hidden=(films[i][1]>=14)!==windows});
-  if(animate)uiMotion.cascade(filmLinks,24);
-}
-filmOptions.append(action('Android',()=>videoPlatform(false,true)),action('Windows',()=>videoPlatform(true,true)));
-filmMenu.prepend(filmOptions);
-videoPlatform(false);
-railLinks.append(link('faq','top-link','Частые вопросы','help'),link('about','top-link','О проекте','about'));
+railLinks.append(create('div','rail-break'),link('routes','top-link','Маршрутизация','route'),link('about','top-link','О проекте','about'));
 function revealSelection(){
   const active=railLinks.querySelector('[aria-current="page"]');
   if(!active?.getClientRects().length||active.closest('[inert]'))return;
@@ -245,7 +235,9 @@ const keywords={
   'topic-77':'вставить qwdtt ссылку',
   'topic-78':'как добавить сервер',
   'topic-79':'автовыбор сервера',
-  'topic-80':'скачать движок',
+  'topic-80':'скачать движок вручную прямая ссылка apk',
+  'topic-84':'глазик помощник поиск голос ввод частые проблемы',
+  'topic-85':'гард guard проверка бан ip tls маскировка',
   'topic-75':'где логи windows',
   'routes-time':'wifi расписание будни рабочее время',
   'clip-panel':'показать вернуть убрать скрыть закрепить открепить боковая панель',
@@ -263,7 +255,7 @@ Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Во�
 films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
 indexEntry('routes','Маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
 for(const {slug,title,description} of routingExamples.index)indexEntry(slug,title,'Схема',description);
-indexEntry('about','О проекте','MCRF','исходники GitHub скачать сообщить об ошибке как пользоваться вики обзор справочника видео горячие клавиши');
+indexEntry('about','О проекте','MCRF','GitHub сообщить об ошибке преимущества VPN правила подписки Guard');
 let focused=-1;
 function hideSearch(){
   results.hidden=true;
@@ -441,6 +433,32 @@ function notes(container,g,panel){
     }
   }
 }
+function engineDownload(){
+  const form=create('details','manual-engine');
+  form.append(create('summary','','Скачать вручную'));
+  const engines={'sing-box':'Sing-box','xray-primary':'Xray · основной',steer:'Steer',bs:'БС',wdtt:'WDTT',openflux:'OpenFlux',olcrtc:'OLCRTC','wg-awg':'WG / AWG','tls-core':'TLS Core'};
+  const engine=create('select'),abi=create('select'),download=create('a','download-apk');
+  engine.setAttribute('aria-label','Движок');
+  abi.setAttribute('aria-label','Архитектура');
+  engine.add(new Option('Выберите движок',''));
+  for(const [key,label] of Object.entries(engines))engine.add(new Option(label,key));
+  abi.add(new Option('Архитектура устройства',''));
+  for(const value of ['arm64-v8a','armeabi-v7a','x86_64'])abi.add(new Option(value,value));
+  function update(){
+    const limited=['xray-primary','steer'].includes(engine.value);
+    abi.options[2].disabled=limited;
+    if(limited&&abi.selectedIndex===2)abi.selectedIndex=0;
+    download.hidden=!engine.value||!abi.value;
+    download.removeAttribute('href');
+    if(!download.hidden){
+      download.href='https://github.com/vnenapravo7-source/mcrf/releases/download/android-engines-v2.0.0/mcrf-engine-'+engine.value+'-'+abi.value+'-release.apk';
+      download.textContent='↓ Скачать '+engines[engine.value]+' · '+abi.value;
+    }
+  }
+  engine.onchange=abi.onchange=update;update();
+  form.append(create('p','','Сверьте название модуля и архитектуру с установленной версией MCRF. Для основного Xray и Steer доступны только ARM64 и x86_64.'),engine,abi,download);
+  return form;
+}
 function lesson(id,clip){
   const g=guides[id];
   const article=create('article','lesson'+(id>=14?' windows':''));
@@ -466,6 +484,7 @@ function lesson(id,clip){
   };
   panel.tabIndex=-1;
   notes(more,g,panel);
+  if(id===6)more.prepend(engineDownload());
   article.append(heading,steps,panel,more);
   const pager=create('nav','pager');
   pager.setAttribute('aria-label','Соседние инструкции');
@@ -474,7 +493,17 @@ function lesson(id,clip){
     const next=link('topic-'+(id+1),'forward',guides[id+1].label);
     next.append(icon('next'));pager.append(next);
   }
-  chapters.replaceChildren(article,pager);
+  const resources=create('div','resources');
+  for(const [title,entries] of [
+    ['Видео',films.filter(f=>f[1]===id).map(([label,,key])=>['clip-'+key,label])],
+    ['Вопросы по теме',Object.entries(questions).filter(([,q])=>q.guide===id).map(([n,q])=>['topic-'+n,q.name])]
+  ]){
+    if(!entries.length)continue;
+    const block=create('details');block.append(create('summary','',title+' · '+entries.length));
+    for(const [slug,label] of entries)block.append(link(slug,'resource',label,'next'));
+    resources.append(block);
+  }
+  chapters.replaceChildren(article,resources,pager);
   viewer=displayGuide(panel,id,clip,selected);
   if(!document.documentElement.dataset.transition){
     uiMotion.cascade([heading,...steps.children,panel],33);
@@ -490,13 +519,17 @@ function questionsInGroup(index,expanded){
   stopViewer();
   uiMotion.mark(faqNav,faqNav.children[index]);
   answers.replaceChildren();
-  for(const id of faqTopics[index][1]){
+  const single=questions[expanded];
+  faqNav.hidden=!!single;
+  faq.querySelector('h1').textContent=single?(single.guide>=14?'Windows':'Android')+' · '+(({36:'Приглашения',65:'WARP',66:'Telegram WS',84:'Помощник',85:'Guard'})[expanded]||guides[single.guide].label):'Выберите тему';
+  for(const id of single?[expanded]:faqTopics[index][1]){
     const q=questions[id],details=create('details'),summary=create('summary','',q.name);
     details.id='topic-'+id;
     details.setAttribute('name','mcrf-answer');
     const answer=create('div','answer');
     const text=create('div','answer-copy');
     text.innerHTML=q.content;
+    if([80,87].includes(id))text.append(engineDownload());
     const g=guides[q.guide];
     const go=link('topic-'+q.guide,'related',g.label==='Главная'?g.name:g.label,'arrow');
     const links=create('div','answer-links');
@@ -526,6 +559,7 @@ function questionsInGroup(index,expanded){
       }else{
         if(!answers.querySelector('[open]')){
           stopViewer();
+          if(single){navigate('topic-'+single.guide);remember('topic-'+single.guide,true);return}
           remember('faq-'+faqTopics[index][2],true);
           groupHash=location.hash;
           document.title=faqTopics[index][0]+' · Частые вопросы · MCRF Wiki';
@@ -601,16 +635,7 @@ function homeOS(isWin,animate=true){
   dl.replaceChildren('Скачать MCRF для '+(isWin?'Windows':'Android'),icon('arrow'));
   homePoster.classList.toggle('desktop',isWin);
   preview.setAttribute('aria-label',isWin?'Добавление сервера в Windows':'Подписки в MCRF для Android');
-  const shortcuts=$('#shortcuts');
-  shortcuts.replaceChildren(...(isWin?[
-    ['route','Маршрутизация','routes'],['layers','Пресеты VPN','topic-22'],['help','Частые вопросы','faq-windows']
-  ]:[
-    ['paint','Попробовать темы','topic-9'],['route','Маршрутизация','routes'],['help','Частые вопросы','faq-start']
-  ]).map(([glyph,title,address])=>{
-    const a=link(address,'short-link',title,glyph);
-    a.append(icon('arrow'));return a;
-  }));
-  if(animate){uiMotion.cascade(list.children,43);uiMotion.reveal(preview,0,9,0);uiMotion.cascade(shortcuts.children,40)}
+  if(animate){uiMotion.cascade(list.children,43);uiMotion.reveal(preview,0,9,0)}
   syncPreview();
 }
 for(const [i,b] of Array.from(primary.children).entries())b.onclick=()=>{
@@ -621,20 +646,6 @@ for(const [i,b] of Array.from(primary.children).entries())b.onclick=()=>{
 const oldPages={book:'topic-0',android:'topic-0',windows:'topic-14',look:'topic-9',film:'clip-look',
   'topic-62':'about',console:'topic-13',interface:'topic-9',start:'home',traffic:'routes',help:'faq'};
 const screens=[...document.querySelectorAll('main>.view')];
-const tour=$('#tour'),moments=Array.from($('.walkthrough figcaption').children);
-for(const moment of moments){
-  moment.onclick=()=>{
-    tour.currentTime=Number(moment.dataset.time);
-    tour.play().catch(()=>{ /* The player also has native controls. */ });
-  };
-}
-tour.ontimeupdate=()=>{
-  const active=moments.filter(item=>Number(item.dataset.time)<=tour.currentTime).pop();
-  for(const item of moments){
-    if(item===active)item.setAttribute('aria-current','true');
-    else item.removeAttribute('aria-current');
-  }
-};
 function remember(slug,replace=false){
   if(location.hash==='#'+slug)return;
   try {history[replace?'replaceState':'pushState'](null,'','#'+slug)}
@@ -666,23 +677,25 @@ function navigate(fragment,fromLink=false){
   chapters.replaceChildren();
   answers.replaceChildren();
   if(page.id!=='routes')$('#route-how').open=false;
-  if(page.id!=='about')tour.pause();
-  else if(!tour.getAttribute('src')){
-    tour.poster='guide-preview.png';
-    tour.src='wiki-tour.mp4?v=path5';
-  }
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
   const routeTitle=isRoute?routingExamples.open(slug.slice(7)):null;
   if(page.id==='home'&&desktop!==(slug==='home-windows'))homeOS(slug==='home-windows',false);
   if(page===chapters){
-    if(film){videoPlatform(id>=14);videos(true)}
-    else platforms[Number(id>=14)](true);
+    platforms[Number(id>=14)](true);
     lesson(id,key);
   }else if(page===faq){
     questionsInGroup(category>=0?category:activeTopic,id);
   }
-  selectMenu(page===chapters?slug:page.id);
+  const target=question?.guide??id;
+  if(page===faq||page.id==='home')platforms[Number(page===faq?target>=14:desktop)](true);
+  let menuKey=page.id;
+  if(page===chapters||page===faq){
+    menuKey='topic-'+target;
+    if(target===11)menuKey=({warp:'topic-65',tgws:'topic-66'})[key]||(question?slug:'topic-36');
+    if([84,85,91].includes(id))menuKey=slug;
+  }else if(page.id==='home'&&desktop)menuKey='home-windows';
+  selectMenu(menuKey);
   const categoryTitle=category>=0?faqTopics[category][0]+' · Частые вопросы':null;
   document.title=(routeTitle||question?.name||categoryTitle||film?.[0]||guides[id]?.name||page.querySelector('h1')?.textContent||'Справочник')+' · MCRF Wiki';
   syncPreview();
