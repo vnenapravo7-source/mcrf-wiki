@@ -1,6 +1,6 @@
 /* One visual, kept next to its associated instructions. */
 .viewer{
-  --screen-height:clamp(355px,calc(100svh - 365px),640px);
+  --screen-height:clamp(480px,calc(100svh - 205px),1050px);
   --view-wash:color-mix(in srgb,var(--surface) 70%,var(--bg));
   display:grid;gap:12px;min-width:0;padding:16px;
   background:var(--view-wash);border-radius:max(14px,var(--radius));
@@ -113,7 +113,7 @@ dialog>button{background:var(--bg);flex:none}
 .full-media.viewer:has(.appearance-lab){--screen-height:clamp(335px,100dvh - 322px,920px)}
 .route-guide .media-tabs strong{font-size:16px;flex:auto;padding-inline:5px;color:var(--muted);font-weight:400}
 @media(max-height:735px){.lesson .visual{position:static}}
-.full-media.viewer{width:min(540px,calc(100vw - 32px));--screen-height:clamp(360px,100dvh - 248px,920px);flex:none}
+.full-media.viewer{width:min(540px,calc(100vw - 32px));--screen-height:clamp(420px,100dvh - 182px,1150px);flex:none}
 .full-media .phone-shot,.full-media .appearance-lab .phone-shot{border-radius:29px}
 .full-media .phone-shot{width:calc(var(--screen-height) * .4369)}
 .full-media .appearance-lab .phone-shot{width:calc((var(--screen-height) - 48px) * .4369)}
@@ -132,7 +132,7 @@ dialog>button{background:var(--bg);flex:none}
   .viewer .choice .glyph{right:7px}
 }
 @media(max-width:760px){
-  .viewer{--screen-height:clamp(298px,45svh,430px);gap:9px;padding:12px}
+  .viewer{--screen-height:clamp(470px,76svh,780px);gap:9px;padding:12px}
   .lesson .visual{scroll-margin:10px}
   .study-screen,.film-box,.lab-body,.appearance-lab{gap:9px}
   .viewer .phone-shot{min-width:min(100%,163px)}
