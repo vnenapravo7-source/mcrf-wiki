@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=field3">
-  <link rel="stylesheet" href="demo.css?v=field3">
-  <link rel="stylesheet" href="motion.css?v=field3">
+  <link rel="stylesheet" href="wiki.css?v=field4">
+  <link rel="stylesheet" href="demo.css?v=field4">
+  <link rel="stylesheet" href="motion.css?v=field4">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -88,9 +88,16 @@
       <label class="policy">Правила<select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select></label>
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
+    <form id="trace">
+      <label>Приложение<select id="client"><option>Chrome</option><option>Firefox</option><option>Telegram</option></select></label>
+      <label>Домен или IP<input id="destination" value="youtube.com" required pattern="[a-zA-Z0-9.:-]+" title="Введите домен или IP без протокола и пути"></label>
+      <label>Правило MCRF<select id="localExit"><option>VPN</option><option>Напрямую</option><option>Нет правила</option></select></label>
+      <label>Правило подписки<select id="remoteExit"><option>Напрямую</option><option>VPN</option><option>Нет правила</option></select></label>
+      <button>Показать путь</button>
+    </form>
     <h2 id="caseName"></h2>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
-    <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p></footer>
+    <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p><button id="nextHop" hidden>Далее →</button></footer>
     <div class="flow-controls"><details id="route-how"><summary>Этапы маршрута</summary><div id="checks"></div></details><button id="restore">Сбросить</button></div>
   </div>
   <div class="case-study">
@@ -113,10 +120,10 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=field3"></script>
-  <script src="motion.js?v=field3"></script>
-  <script src="demo.js?v=field3"></script>
-  <script src="route.js?v=field3"></script>
-  <script src="wiki.js?v=field3"></script>
+  <script src="library.js?v=field4"></script>
+  <script src="motion.js?v=field4"></script>
+  <script src="demo.js?v=field4"></script>
+  <script src="route.js?v=field4"></script>
+  <script src="wiki.js?v=field4"></script>
 </body>
 </html>

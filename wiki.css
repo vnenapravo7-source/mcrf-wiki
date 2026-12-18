@@ -549,3 +549,13 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 .drawer[data-open] .rail-items{min-height:0}
 .drawer[data-open] .rail-items>div{overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .rail-links>.top-link,.rail-links>.rail-break,.drawer>.top-link{flex:none}
+
+#trace{display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr auto;align-items:end;gap:12px;margin:18px 0}
+#trace label{display:grid;gap:5px;color:var(--muted);font-size:14px;min-width:0}
+#trace :is(input,select,button),#nextHop{min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;padding:9px;height:44px}
+#trace button,#nextHop{background:var(--accent);color:var(--bg);font-size:14px;cursor:pointer;height:auto;min-height:44px}
+#nextHop{width:auto;flex:none}
+@media(max-width:1200px){#trace{grid-template-columns:1fr 1fr}#trace button{grid-column:1/-1}}
+@media(max-width:540px){#trace{gap:7px}#trace :is(input,select){font-size:16px;padding:4px}#network footer{flex-wrap:wrap}}
+
+#caseName{scroll-margin-top:calc(var(--header) + 10px)}

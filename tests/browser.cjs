@@ -275,6 +275,18 @@ async function check(p, base) {
     assert.equal(await p.textContent('#caseName'),domain+' → '+second);
     assert.equal(await p.locator('#recipe li').count(),3);
   }
+  await p.click('#restore');
+  await p.fill('#destination','example.org');
+  await p.click('#trace button');
+  assert.equal(await p.textContent('#caseName'),'example.org → VPN');
+  for(let i=0;i<13;i++){
+    assert.equal(await p.getAttribute('#journey [aria-pressed=true]','data-stage'),String(i));
+    await p.click('#nextHop');
+  }
+  await p.selectOption('#priority',{index:1});
+  assert.equal(await p.textContent('#caseName'),'example.org → Напрямую');
+  assert.equal(await p.locator('#journey button:visible').count(),11);
+  await p.click('#restore');
   for(let i=0;i<25;i++){
     await p.goto(base+'#topic-'+i);
     await p.click('[data-mode=practice]');
