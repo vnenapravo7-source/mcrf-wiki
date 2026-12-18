@@ -62,6 +62,7 @@ const routingExamples=(()=>{
     const found=direct?null:bypass?0:choices.get(9).checked?order.find(i=>i===1||local&&selected!==2):null;
     const outcome=direct?'Напрямую':found==null?'VPN':rows[found][2];
     get('caseName').textContent=site+' → '+outcome;
+    get('network').classList.toggle('outside',outcome==='Напрямую');
     get('caseDesc').textContent=description;
     get('decision').textContent=direct?'Туннель выключен. Правила VPN не участвуют.':bypass?'Сработало исключение для приложения до проверки домена.':found==null?'Нет активного совпадения. Используется «Остальной трафик» → VPN.':'Сработало правило «'+rows[found][0]+'» для '+site+'. '+(order[0]!==found?'В первом списке совпадения нет.':order.length>1?'Второй список уже не нужен.':'Второй список исключён.');
     priority.disabled=direct;
@@ -77,10 +78,9 @@ const routingExamples=(()=>{
       b.textContent=(hit?'✓ ':'')+target;
       row.append(b);row.classList.toggle('winner',hit);get('ruleRows').append(row);
     }
-    const legend=get('network').querySelector('.legend');
-    legend.firstElementChild.textContent=site+' · '+outcome;
-    legend.lastElementChild.textContent=direct?'Все приложения · напрямую':outcome==='VPN'?'Почта · напрямую':'Другой сайт · VPN';
-    wire.classList.toggle('swap',!direct&&outcome==='Напрямую');
+    map.classList.toggle('outside',outcome==='Напрямую');
+    wire.classList.toggle('outside',outcome==='Напрямую');
+    map.dataset.fork=bypass?'8':'9';
     get('cases').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',i===selected));
     return [site,outcome];
   }
@@ -89,12 +89,12 @@ const routingExamples=(()=>{
     b.onclick=()=>{selected=i;direct=false;focus=9;for(const c of choices.values())c.checked=true;render()};
     get('cases').append(b);
   });
-  priority.onchange=()=>show(choices.get(9).checked?9:12);
+  priority.onchange=()=>{example();show(map.dataset.fork==='8'?8:choices.get(9).checked?9:12);draw()};
   function show(i){
 
     for(const btn of map.children)btn.setAttribute('aria-pressed',+btn.dataset.stage===i);
     const [name,detail,target]=stages[i];
-    get('stepTitle').textContent=name;
+    get('stepTitle').textContent=name+' ↗';
     get('stepTitle').href='#'+target;
     const [site,result]=example();
     const hints=['Запрос к '+site+' выходит из приложения.',direct?'VPN отключён для всего примера.':'Туннель принимает трафик. Исключения могут отправить его напрямую.',
@@ -103,26 +103,35 @@ const routingExamples=(()=>{
       'В цепочке первый узел принимает соединение. При прямом выходе цепочка не нужна.',
       'Anubis может включить VPN при запуске выбранного приложения. Здесь VPN уже работает.',
       selected===2?'Проверьте исключение для почты в блоке «Приложения».':'Для браузера исключений нет. Дальше проверяем адрес.',
-      get('decision').textContent,result==='VPN'?'Сайт видит адрес выходного сервера.':'Соединение обходит сервер выхода.',
+      'Сравните адрес '+site+' с активными списками. Выход — '+result+'.',result==='VPN'?'Сайт видит адрес выходного сервера.':'Соединение обходит сервер выхода.',
       'Подмена не настроена. Приложение получает исходный ответ.',site+' → '+result];
     get('verdict').textContent=hints[i]||detail;
   }
   function draw(){
     const width=map.clientWidth;
     if(!width)return;
-    const cols=Math.max(2,Math.min(7,Math.floor(width/128)));
-    const nodes=[...map.children],margin=cols===2?14:28,space=(width-margin*2)/cols;
-    const w=Math.min(168,space*(cols===2?.86:.77)),h=74,dy=h+26;
-    const pts=nodes.map((node,j)=>{
+    const nodes=[...map.children];
+    const fork=nodes.findIndex(node=>node.dataset.stage===map.dataset.fork);
+    const branch=map.classList.contains('outside')&&fork>0&&fork<nodes.length-2;
+    const visible=nodes.filter((node,j)=>{
+      node.hidden=branch&&j>fork&&j<nodes.length-1;
+      return !node.hidden;
+    });
+    const cols=width>=745?visible.length:Math.min(visible.length,Math.max(3,Math.floor(width/65)));
+    const tracks=Math.ceil(visible.length/cols);
+    const space=width/cols,scale=Math.min(48,space*.64);
+    const pitch=width<745?118:146;
+    const height=tracks*pitch+8;
+    const pts=visible.map((node,j)=>{
       const row=Math.floor(j/cols),col=row%2?cols-1-j%cols:j%cols;
-      let x=margin+(col+.5)*space,y=16+h/2+row*dy;
-      if(j===nodes.length-1&&!direct&&j%cols===0)x=width*.5;
-      if(direct&&cols>=3)x=width*(j+0.5)/3;
-      Object.assign(node.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
+      const x=(col+.5)*space,y=4+pitch*(row+.5);
+      node.classList.toggle('above',col%2===0);
+      node.dataset.edge=col===0?'start':col===cols-1?'end':'';
+      node.style.setProperty('--caption',Math.min(126,space*1.86)+'px');
+
+      Object.assign(node.style,{width:scale+'px',height:scale+'px',left:x+'px',top:y+'px'});
       return {x,y};
     });
-    const last=pts.at(-1),mode=pts[1];
-    const height=last.y+h/2+(direct?22:47);
     map.style.height=height+'px';
     wire.setAttribute('viewBox','0 0 '+width+' '+height);
     wire.replaceChildren();
@@ -139,26 +148,19 @@ const routingExamples=(()=>{
     }
     let d='M'+pts[0].x+' '+pts[0].y;
     for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i],mid=(a.y+b.y)/2;
-      if(a.y===b.y)d+=' L'+b.x+' '+b.y;
+      const a=pts[i-1],b=pts[i];
+      if(a.y===b.y)d+=' H'+b.x;
       else{
-        const bend=a.x<width/2?-space*.5:space*.5;
-        d+=' C'+(a.x+bend)+' '+mid+' '+(b.x+bend)+' '+mid+' '+b.x+' '+b.y;
+        const bend=a.x<width/2?-space*.48:space*.48;
+        d+=' C'+(a.x+bend)+' '+(a.y+24)+' '+(b.x+bend)+' '+(b.y-24)+' '+b.x+' '+b.y;
       }
     }
-    line(d,direct?'bypass':'vpn');
-    if(!direct){
-      const y=mode.y+dy/2,edge=11,end=height-18;
-      line('M'+mode.x+' '+mode.y+' Q'+mode.x+' '+y+' '+(mode.x-50)+' '+y+' H46 Q'+edge+' '+y+' '+edge+' '+(y+36)+' V'+(end-32)+' Q'+edge+' '+end+' 48 '+end+' H'+(last.x-48)+' Q'+last.x+' '+end+' '+last.x+' '+last.y,'bypass');
-    }
+    line(d,map.classList.contains('outside')?'bypass':'vpn');
   }
   new ResizeObserver(draw).observe(get('network'));
   function animate(){requestAnimationFrame(draw)}
   function render(){
     map.replaceChildren();
-    const legend=document.querySelector('#network .legend');
-    legend.firstElementChild.hidden=direct;
-    legend.lastElementChild.textContent=direct?'Все приложения · напрямую':'Почта · напрямую';
     get('tunnel').setAttribute('aria-pressed',!direct);get('direct').setAttribute('aria-pressed',direct);
     get('route-how').hidden=direct;
     stages.forEach(([name,detail],i)=>{
@@ -169,7 +171,8 @@ const routingExamples=(()=>{
       btn.onclick=()=>show(i);
       map.append(btn);
     });
-    show(focus>=0?focus:1);draw();
+    example();draw();
+    show(focus>=0&&map.querySelector('[data-stage="'+focus+'"]:not([hidden])')?focus:direct?1:map.dataset.fork==='8'?8:choices.get(9).checked?9:12);
   }
   function motion(){
     get('pauseFlow').hidden=!uiMotion.enabled();

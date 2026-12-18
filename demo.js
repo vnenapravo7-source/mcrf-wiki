@@ -300,6 +300,7 @@ function insertScreen(box,scene,onTarget,desktop){
     screen.append(imageSource(src+'.webp',scene.label+' в MCRF для Android'),
       marker(scene.label,scene.x,scene.y,scene.w,scene.h,onTarget));
     if(['eye','assistant','guard-report','web-hint','lock-hint','backup-screen'].includes(scene.file))screen.classList.add('samsung-full');
+    // Reuse measured hit areas from the same screenshot, leaving the active lesson on top.
     const areas={
       assistant:[[145,'Guard',85],[288,'VPN не подключается',63],[348,'Не открываются сайты',89],[408,'Нужен движок',87],[467,'Не обновляется подписка',94],[527,'Блокировка экрана',90]]
     };
@@ -307,6 +308,17 @@ function insertScreen(box,scene,onTarget,desktop){
       if(Math.abs(y-scene.y)<20)continue;
       const button=marker(title,135,y,221,51,()=>{location.hash='topic-'+id},'alternative');
       button.classList.remove('spot');screen.append(button);
+    }
+    if(!areas[scene.file]){
+      const taken=[scene];
+      for(const [id,steps] of Object.entries(faqScenes)){
+        if(!questions[id])continue;
+        for(const ref of steps){
+          if(ref.file!==scene.file||ref.label===scene.label||taken.some(t=>Math.abs(t.x-ref.x)<(t.w+ref.w)/2&&Math.abs(t.y-ref.y)<(t.h+ref.h)/2))continue;
+          const target=marker(ref.label,ref.x,ref.y,ref.w,ref.h,()=>{location.hash='topic-'+id},'alternative');
+          target.classList.remove('spot');screen.append(target);taken.push(ref);
+        }
+      }
     }
     box.append(screen);
   }else{

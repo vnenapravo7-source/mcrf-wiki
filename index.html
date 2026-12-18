@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=atlas3">
-  <link rel="stylesheet" href="demo.css?v=atlas3">
-  <link rel="stylesheet" href="motion.css?v=atlas3">
+  <link rel="stylesheet" href="wiki.css?v=line2">
+  <link rel="stylesheet" href="demo.css?v=line2">
+  <link rel="stylesheet" href="motion.css?v=line2">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -79,23 +79,25 @@
   <div class="route-heading"><h1 id="routes-title">Маршрутизация</h1></div>
   <div class="cases" id="cases"></div>
   <div id="network">
-    <header><div class="legend"><span>Браузер · VPN</span><span>Почта · напрямую</span></div>
-      <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div></header>
-    <div class="flow-controls"><details id="route-how"><summary>Этапы маршрута</summary><div id="checks"></div></details><button id="restore">Вернуть все этапы</button></div>
+    <header>
+      <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div>
+      <label class="policy">Правила<select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select></label>
+      <button id="pauseFlow">Ⅱ Пауза</button>
+    </header>
+    <h2 id="caseName"></h2>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
-    <footer><a id="stepTitle"></a><button id="pauseFlow">Ⅱ Пауза</button></footer>
-    <p id="verdict" aria-live="polite"></p>
+    <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p></footer>
+    <div class="flow-controls"><details id="route-how"><summary>Этапы маршрута</summary><div id="checks"></div></details><button id="restore">Сбросить</button></div>
   </div>
   <div class="case-study">
-    <div><h2 id="caseName"></h2><p id="caseDesc"></p>
-      <label for="priority">Какие правила применить</label>
-      <select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select>
+    <div class="explanation"><h3>Условия</h3><p id="caseDesc"></p>
       <p id="decision" aria-live="polite"></p>
       <a href="#topic-88">Где выбрать правила подписки ↗</a>
-      <p class="fine">Учебный пример для двух списков. Доступные режимы зависят от профиля. Порядок на схеме объясняет выбор, это не трассировка движка.</p>
     </div>
-    <div class="mock-route"><details class="real-layout"><summary>Экран на Samsung</summary><img src="steps/route-layout.webp" alt="Группа маршрутов, приложения, серверы входа и выхода, полученные правила" loading="lazy"></details><small>Макет Android · Маршруты</small><h3 id="deviceSrc"></h3><div id="ruleRows"></div><a href="#clip-rule">Создать правило ▷</a></div>
+    <div class="mock-route"><h3 id="deviceSrc"></h3><div id="ruleRows"></div><a href="#clip-rule">Как добавить правило ▷</a></div>
+    <a class="phone-proof" href="#topic-7"><img src="steps/route-layout.webp" alt="Раздел маршрутов на Samsung. Открыть инструкцию"></a>
   </div>
+  <p class="fine">Пример для двух списков. Доступные режимы зависят от профиля. Схема объясняет выбор маршрута и не меняет настройки телефона.</p>
 </section>
       <section id="about" class="view" hidden>
         <div class="about-lead">
@@ -125,10 +127,10 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=atlas3"></script>
-  <script src="motion.js?v=atlas3"></script>
-  <script src="demo.js?v=atlas3"></script>
-  <script src="route.js?v=atlas3"></script>
-  <script src="wiki.js?v=atlas3"></script>
+  <script src="library.js?v=line2"></script>
+  <script src="motion.js?v=line2"></script>
+  <script src="demo.js?v=line2"></script>
+  <script src="route.js?v=line2"></script>
+  <script src="wiki.js?v=line2"></script>
 </body>
 </html>

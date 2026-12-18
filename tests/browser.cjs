@@ -59,7 +59,7 @@ async function check(p, base) {
   await p.goto(base+'#routes-office');
   await p.waitForSelector('#journey button[aria-pressed=true]');
   assert.match(await p.title(), /Маршрутизация/);
-  assert.deepEqual(media, []);
+  assert.deepEqual(media.map(url=>new URL(url).pathname), ['/steps/route-layout.webp']);
   await p.click('#routes .share-link');
   assert.equal(await p.evaluate(()=>window.copied),base+'#routes');
   await p.click('#direct');
