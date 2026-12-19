@@ -18,14 +18,9 @@ const routingExamples=(()=>{
   const aliases={apps:8,office:3,lists:9,time:2,bs:4,proxy:1};
   const index=Object.entries(aliases).map(([key,i])=>({slug:'routes-'+key,title:stages[i][0],description:stages[i][1]}));
   const get=id=>document.getElementById(id);
-  const choices=new Map();
   let direct=false,focus=-1;
-  stages.slice(2,-1).forEach(([name],j)=>{
-    const label=document.createElement('label'),input=document.createElement('input');
-    input.type='checkbox';input.checked=true;
-    input.onchange=()=>{focus=-1;render()};
-    label.append(input,name);get('checks').append(label);choices.set(j+2,input);
-  });
+  const extra={4:'bs',5:'autoNode',6:'entry',7:'anubis',10:'exitNode',11:'rewrite'};
+  const used=new Set();
   const paths=[
     'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2 M10 18h4',
     'M12 2l9 4v5q0 7-9 11Q3 18 3 11V6Z M8 12l3 3 5-6',
@@ -90,14 +85,21 @@ const routingExamples=(()=>{
     focus=-1;render();
   }
   function edit(r){
-    editing=r;lab.hidden=false;
+    editing=r;lab.reset();lab.hidden=false;
     const init=r||{src:'MCRF',key:address(),kind:ip(address())?'IPv4 / CIDR':'Домен',target:'Напрямую',net:'Любая',from:'',to:''};
     for(const k of Object.keys(init))if(lab.elements.namedItem(k))lab.elements.namedItem(k).value=init[k];
     get('editTitle').textContent=r?'Изменить правило':'Новое правило';
     lab.elements.key.setCustomValidity('');
     lab.elements.key.setAttribute('list',init.kind==='Приложение'?'apps':'addresses');
-    lab.elements.key.focus();
+    updateFields();lab.elements.key.focus();
   }
+  function updateFields(){
+    lab.elements.onlyApp.disabled=lab.elements.kind.value==='Приложение';
+    lab.elements.onlyApp.parentElement.hidden=lab.elements.onlyApp.disabled;
+    for(const k of Object.values(extra))lab.elements[k].disabled=lab.elements.target.value!=='VPN';
+  }
+  lab.elements.target.onchange=updateFields;
+  lab.elements.kind.addEventListener('change',updateFields);
   get('newRule').onclick=()=>edit(null);
   get('dismissRule').onclick=()=>lab.hidden=true;
   lab.elements.kind.onchange=()=>lab.elements.key.value=lab.elements.kind.value==='Приложение'?get('client').value:lab.elements.kind.value==='Домен'?address():'192.0.2.0/24';
@@ -112,7 +114,7 @@ const routingExamples=(()=>{
   };
   lab.onsubmit=e=>{
     e.preventDefault();
-    const r=Object.fromEntries(new FormData(lab));r.key=r.key.trim();
+    const r={onlyApp:'',...Object.fromEntries(Object.values(extra).map(k=>[k,''])),...Object.fromEntries(new FormData(lab))};r.key=r.key.trim();
     const [addr,bits='32']=r.key.split('/');
     if(r.key&&(r.kind==='IPv4 / CIDR'?(!ip(addr)||!/^[0-9]{1,2}$/.test(bits)||+bits>32||r.key.split('/').length>2):r.kind==='Домен'&&(!/^[a-zа-яё0-9.-]+$/i.test(r.key)||ip(r.key)))){
       lab.elements.key.setCustomValidity('Проверьте значение. Примеры — youtube.com, Firefox или 192.0.2.0/24.');lab.reportValidity();return
@@ -124,6 +126,9 @@ const routingExamples=(()=>{
         get('client').value=r.key;
       }else setAddress(r.key.split('/')[0]);
     }
+    if(r.onlyApp)get('client').value=r.onlyApp;
+    if(r.net!=='Любая'&&!get('viaNet').value)get('viaNet').value=r.net;
+    if((r.from||r.to)&&!get('atTime').value)get('atTime').value=r.from||'00:00';
     lab.hidden=true;testRoute();
   };
   function evaluate(){
@@ -136,23 +141,30 @@ const routingExamples=(()=>{
       if(direct)return 'Туннель выключен';
       if(!r.enabled)return 'Отключено';
       if(rank(r)<0)return 'Источник исключён';
+      if(r.from!==r.to)used.add(2);
       const begin=r.from||'00:00',end=r.to||'24:00';
-      if(time&&choices.get(2).checked&&begin!==end&&!(begin<end?time>=begin&&time<end:time>=begin||time<end))return 'Вне расписания';
-      if(net&&choices.get(3).checked&&r.net!=='Любая'&&net!==r.net)return 'Другая сеть';
+      if(time&&begin!==end&&!(begin<end?time>=begin&&time<end:time>=begin||time<end))return 'Вне расписания';
+      if(r.net!=='Любая')used.add(3);
+      if(net&&r.net!=='Любая'&&net!==r.net)return 'Другая сеть';
+      if(r.onlyApp){
+        used.add(8);
+        if(app!==r.onlyApp)return 'Приложение не совпало';
+      }
       if(!r.key)return '';
+      if(r.kind==='Приложение')used.add(8);
       const key=r.key.toLowerCase();
-      if(r.kind==='Приложение')return choices.get(8).checked&&app.toLowerCase()===key?'':'Приложение не совпало';
-      if(!choices.get(9).checked)return 'Проверка пропущена';
-      if(r.kind==='Домен')return site===key||site.endsWith('.'+key)?'':'Другой домен';
+      if(r.kind==='Приложение')return app.toLowerCase()===key?'':'Приложение не совпало';
+      used.add(9);
+      if(r.kind==='Домен')return site&&((site===key||site.endsWith('.'+key))!==!!r.reverse)?'':'Другой домен';
       const [address,bits=32]=key.split('/'),size=2**(32-bits);
-      return ip(site)&&Math.floor(number(site)/size)===Math.floor(number(address)/size)?'':'Адрес вне диапазона';
+      return ip(site)&&((Math.floor(number(site)/size)===Math.floor(number(address)/size))!==!!r.reverse)?'':'Адрес вне диапазона';
     }
     const rows=get('ruleRows');rows.replaceChildren();
     for(const r of list){
-      const why=reason(r)|| (hit?'Уже выбрано правило':'');
+      const why=hit?'Уже выбрано правило':reason(r);
       if(!why)hit=r;
       const row=document.createElement('div');row.className='rule-row'+(!why?' winner':'');
-      row.textContent=r.src+' · '+(r.key||'Весь трафик')+' → '+r.target+' · '+(why||'Совпало');
+      row.textContent=r.src+' · '+((r.reverse?'Кроме ':'')+(r.key||'Весь трафик'))+' → '+r.target+' · '+(why||'Совпало');
       rows.append(row);
     }
     const outcome=direct?'Напрямую':hit?.target||get('restExit').value;
@@ -171,7 +183,7 @@ const routingExamples=(()=>{
     for(const r of rules){
       const row=document.createElement('div');
       function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;row.append(b);return b}
-      btn(r.src+' · '+(r.key||'Весь трафик')+' → '+r.target+(r.net==='Любая'?'':' · '+r.net)+(r.from===r.to?'':' · '+(r.from||'00:00')+'–'+(r.to||'24:00')),()=>edit(r));
+      btn(r.src+' · '+(r.onlyApp?r.onlyApp+' · ':'')+((r.reverse?'Кроме ':'')+(r.key||'Весь трафик'))+' → '+r.target+(r.target==='VPN'?Object.entries(extra).filter(([,k])=>r[k]).map(([i,k])=>' · '+labels[i]+' — '+r[k]).join(''):'')+(r.net==='Любая'?'':' · '+r.net)+(r.from===r.to?'':' · '+(r.from||'00:00')+'–'+(r.to||'24:00')),()=>edit(r));
       btn(r.enabled?'Вкл':'Выкл',()=>{r.enabled=!r.enabled;testRoute()}).setAttribute('aria-pressed',r.enabled);
       const i=rules.indexOf(r);
       const before=rules.slice(0,i).findLastIndex(a=> (a.src==='MCRF')===(r.src==='MCRF')&&(a.kind==='Приложение')===(r.kind==='Приложение'));
@@ -230,10 +242,10 @@ const routingExamples=(()=>{
     const rows=[['MCRF',local?site:'youtube.com',local||'VPN'],[!custom&&[1,2].includes(selected)?'Сервер':'Подписка',site,remote]];
     if(!custom&&selected===2)rows[0][1]='Firefox · приложение';
     const order=[[0,1],[1,0],[0],[1]][mode];
-    const inactive=!custom&&variant===1&&((selected===0&&choices.get(2).checked)||(selected===1&&choices.get(3).checked));
-    const bypass=!custom&&selected===2&&!variant&&mode!==3&&choices.get(8).checked;
+    const inactive=!custom&&variant===1&&((selected===0)||(selected===1));
+    const bypass=!custom&&selected===2&&!variant&&mode!==3;
     const noRemote=selected===3&&variant===1;
-    const found=direct?null:bypass?0:choices.get(9).checked?order.find(i=>i===1?!noRemote:local&&!inactive&&selected!==2):null;
+    const found=direct?null:bypass?0:order.find(i=>i===1?!noRemote:local&&!inactive&&selected!==2);
     const outcome=direct?'Напрямую':found==null?'VPN':rows[found][2];
     get('caseName').textContent=site+' → '+outcome;
     get('network').classList.toggle('outside',outcome==='Напрямую');
@@ -268,9 +280,9 @@ const routingExamples=(()=>{
     const i=+get('cases').value;
     custom=null;selected=i;get('restExit').selectedIndex=0;
     get('client').value=i===2?'Firefox':'Chrome';setAddress(cases[i][1]);
-    seed();variant=0;direct=false;focus=9;for(const c of choices.values())c.checked=true;render()
+    seed();variant=0;direct=false;focus=9;render()
   };
-  get('restExit').onchange=testRoute;priority.onchange=()=>{if(custom){testRoute();return}example();show(map.dataset.fork==='8'?8:choices.get(9).checked?9:12);draw()};
+  get('restExit').onchange=testRoute;priority.onchange=()=>{if(custom){testRoute();return}render()};
   function show(i){
 
     for(const btn of map.children)btn.setAttribute('aria-pressed',+btn.dataset.stage===i);
@@ -293,6 +305,16 @@ const routingExamples=(()=>{
       hints[8]=custom.hit?.kind==='Приложение'?get('decision').textContent:!custom.app?'Приложение не выбрано. Проверяем общие правила.':'Для '+custom.app+' нет активного исключения.';
       hints[12]=(site||'Трафик')+' → '+result;
       if(result==='Блок')hints[12]='Запрос остановлен. Данные не отправляются.';
+      const r=custom.hit;
+      if(r?.onlyApp)hints[8]='Запрос от '+r.onlyApp+' соответствует условию правила.';
+      if(r){
+        hints[4]=r.bs==='БС обнаружены'?'Проверка сети выбрала группу БС.':'Проверка сети оставила обычную группу VPN.';
+        hints[5]='В выбранной группе сравниваем два узла. Выбран узел с задержкой 38 мс вместо 94 мс.';
+        hints[6]='Первый сервер цепочки — '+r.entry+'.';
+        hints[7]='Anubis настроен на запуск VPN для '+r.anubis+'. '+(custom.app===r.anubis?'Приложение совпало.':'В этом запросе автозапуск не срабатывает.');
+        hints[10]='Трафик покидает туннель через сервер «'+r.exitNode+'».';
+        hints[11]='Подмена включена для группы RU-app. Для остальных приложений ответ остаётся исходным.';
+      }
       hints[9]=get('decision').textContent;
       const active=[...map.children].filter(b=>!b.hidden);
       const n=active.findIndex(b=>+b.dataset.stage===i)+1;
@@ -355,18 +377,29 @@ const routingExamples=(()=>{
   function render(){
     map.replaceChildren();exercise();drawRules();
     get('tunnel').setAttribute('aria-pressed',!direct);get('direct').setAttribute('aria-pressed',direct);
-    get('route-how').hidden=direct;
+    used.clear();
+    const [,result]=example();
+    if(!direct&&!custom){
+      if(priority.selectedIndex!==3&&!(priority.selectedIndex===1&&selected!==2)){
+        if(selected===0)used.add(2);
+        if(selected===1)used.add(3);
+        if(selected===2)used.add(8);
+      }
+      if(map.dataset.fork!=='8'&&!(priority.selectedIndex===2&&(selected===2||variant===1&&selected<2)))used.add(9);
+    }
+    if(!direct&&result==='VPN'&&custom?.hit)
+      for(const [id,key] of Object.entries(extra))if(custom.hit[key])used.add(+id);
     stages.forEach(([name,detail],i)=>{
-      if(choices.has(i)&&(direct||!choices.get(i).checked))return;
+      if(i>1&&i<12&&(direct||!used.has(i)))return;
       const btn=document.createElement('button');
       btn.dataset.stage=i;btn.title=name+' · '+detail;
       btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg><span>'+labels[i]+'</span>';
       btn.onclick=()=>show(i);
       map.append(btn);
     });
-    example();get('network').classList.toggle('denied',!!custom&&get('caseName').textContent.endsWith('→ Блок'));draw();
+    get('network').classList.toggle('denied',!!custom&&get('caseName').textContent.endsWith('→ Блок'));draw();
     if(custom&&get('network').classList.contains('denied'))map.lastElementChild.querySelector('span').textContent='Блок';
-    show(focus>=0&&map.querySelector('[data-stage="'+focus+'"]:not([hidden])')?focus:direct?1:map.dataset.fork==='8'?8:choices.get(9).checked?9:12);
+    show(focus>=0&&map.querySelector('[data-stage="'+focus+'"]:not([hidden])')?focus:direct?1:used.has(9)?9:used.has(8)?8:12);
   }
   function motion(){
     get('pauseFlow').hidden=!uiMotion.enabled();
@@ -378,10 +411,10 @@ const routingExamples=(()=>{
   };
   get('direct').onclick=()=>{direct=true;focus=-1;render()};
   get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
-  get('restore').onclick=()=>{custom=null;get('trace').reset();selected=0;resetExample();get('restExit').selectedIndex=0;priority.selectedIndex=0;variant=0;direct=false;focus=-1;for(const c of choices.values())c.checked=true;render()};
+  get('restore').onclick=()=>{custom=null;get('trace').reset();selected=0;resetExample();get('restExit').selectedIndex=0;priority.selectedIndex=0;variant=0;direct=false;focus=-1;render()};
   return {index,animate,preview(items,settings){
     get('restore').click();
-    rules=items.map(r=>({src:'MCRF',kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
+    rules=items.map(r=>({src:'MCRF',kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
     for(const app of ['Firefox','Chrome','Telegram','Почта']){
       if(['VPN','Напрямую','Блок'].includes(settings[app]))rules.unshift({src:'MCRF',kind:'Приложение',key:app,target:settings[app],enabled:true,net:'Любая',from:'',to:''});
     }
@@ -392,7 +425,7 @@ const routingExamples=(()=>{
     testRoute();
   },open(key){
     focus=aliases[key]??-1;
-    if(focus>=0){direct=false;const c=choices.get(focus);if(c)c.checked=true}
+    if(focus>=0){direct=false;}
     motion();render();
     return 'Маршрутизация';
   }};

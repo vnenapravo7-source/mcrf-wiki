@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=field7">
-  <link rel="stylesheet" href="demo.css?v=field7">
-  <link rel="stylesheet" href="motion.css?v=field7">
+  <link rel="stylesheet" href="wiki.css?v=field8">
+  <link rel="stylesheet" href="demo.css?v=field8">
+  <link rel="stylesheet" href="motion.css?v=field8">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -56,6 +56,11 @@
       </div>
     </header>
     <main id="content" tabindex="-1">
+      <section id="downloads" class="view" hidden><h1>Скачать MCRF</h1>
+        <p>На большинстве современных телефонов Android выбирайте ARM64. Для 32-битных ARM нужен ARMv7, для устройств и эмуляторов x86_64 — x86_64. Выбирайте одну архитектуру для приложения и движков.</p>
+        <div id="files"></div>
+      </section>
+      <section id="app" class="view" hidden><h1>Демо приложения</h1><div id="playground"></div></section>
       <section id="home" class="view">
         <div class="lead">
           <div class="welcome">
@@ -105,6 +110,15 @@
       <label>Выход<select name="target"><option>VPN</option><option>Напрямую</option><option>Блок</option></select></label>
       <label>Сеть<select name="net"><option>Любая</option><option>Wi-Fi</option><option>Мобильная</option></select></label>
       <label>С<input name="from" type="time"></label><label>До<input name="to" type="time"></label>
+      <label>Приложение<select name="onlyApp"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
+      <strong>Дополнительно для VPN</strong>
+      <label>Авто-БС<select name="bs"><option value="">Не проверять</option><option>БС обнаружены</option><option>Обычная сеть</option></select></label>
+      <label>Автовыбор<select name="autoNode"><option value="">Вручную</option><option>По задержке</option></select></label>
+      <label>Сервер входа<select name="entry"><option value="">Без входа</option><option>Рига</option><option>Варшава</option></select></label>
+      <label>Anubis<select name="anubis"><option value="">Выкл</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
+      <label>Сервер выхода<select name="exitNode"><option value="">Не задан</option><option>Берлин</option><option>Стокгольм</option></select></label>
+      <label>Подмена ответа<select name="rewrite"><option value="">Выкл</option><option>Для RU-app</option></select></label>
+      <small>В демо параметры подключения собраны здесь. Для прямого выхода и блокировки настройки VPN пропускаются.</small>
       <small>Пустые поля не ограничивают правило. Без условий оно действует на весь трафик.</small>
       <button>Сохранить</button><button type="button" id="dismissRule">Отмена</button>
     </form>
@@ -112,7 +126,7 @@
     <h2 id="caseName"></h2>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
     <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p><button id="nextHop" hidden>Далее →</button></footer>
-    <div class="flow-controls"><select id="cases" aria-label="Готовые примеры"><option value="">Готовые примеры</option></select><details id="route-how"><summary>Этапы маршрута</summary><div id="checks"></div></details><button id="restore">Сбросить</button></div>
+    <div class="flow-controls"><select id="cases" aria-label="Готовые примеры"><option value="">Готовые примеры</option></select><button id="restore">Сбросить</button></div>
   </div>
   <div class="case-study">
     <div class="explanation"><h3>Условия</h3><p id="caseDesc"></p><div id="conditions"></div>
@@ -134,10 +148,11 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="library.js?v=field7"></script>
-  <script src="motion.js?v=field7"></script>
-  <script src="demo.js?v=field7"></script>
-  <script src="route.js?v=field7"></script>
-  <script src="wiki.js?v=field7"></script>
+  <script src="downloads.js?v=field8"></script>
+  <script src="library.js?v=field8"></script>
+  <script src="motion.js?v=field8"></script>
+  <script src="demo.js?v=field8"></script>
+  <script src="route.js?v=field8"></script>
+  <script src="wiki.js?v=field8"></script>
 </body>
 </html>

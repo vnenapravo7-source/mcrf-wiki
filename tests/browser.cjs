@@ -65,9 +65,29 @@ async function check(p, base) {
   await p.click('#direct');
   assert.equal(await p.locator('#journey>button').count(),3);
   await p.click('#restore');
-  assert.equal(await p.locator('#journey>button').count(),13);
+  assert.equal(await p.locator('#journey>button').count(),4);
 
 
+  const stages=()=>p.locator('#journey button:visible').evaluateAll(bs=>bs.map(b=>+b.dataset.stage));
+  await p.click('#newRule');
+  await p.selectOption('#ruleEditor [name=target]','VPN');
+  for(const name of ['bs','autoNode','entry','anubis','exitNode','rewrite'])await p.selectOption('#ruleEditor [name='+name+']',{index:1});
+  await p.click('#ruleEditor button:first-of-type');
+  assert.deepEqual(await stages(),[0,1,4,5,6,7,9,10,11,12]);
+  await p.click('#journey [data-stage="7"]');
+  assert.match(await p.textContent('#verdict'),/Chrome/);
+  await p.click('#ruleList div:first-child button:first-child');
+  await p.selectOption('[name=onlyApp]','Chrome');
+  await p.selectOption('[name=net]','Wi-Fi');
+  await p.fill('[name=from]','22:00');
+  await p.fill('[name=to]','05:00');
+  await p.click('#ruleEditor button:first-of-type');
+  assert.deepEqual(await stages(),Array.from({length:13},(_,i)=>i));
+  await p.fill('#atTime','12:00');
+  await p.locator('#atTime').dispatchEvent('change');
+  assert.deepEqual(await stages(),[0,1,2,9,12]);
+  await p.click('#ruleList div:first-child button:last-child');
+  assert.deepEqual(await stages(),[0,1,9,12]);
   // Queue a disclosure event in the same turn as a new deep link.
   await p.goto(base+'#faq');
   await p.waitForSelector('.answers summary');
@@ -135,11 +155,7 @@ async function check(p, base) {
       }
       check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img,.sim-app'),'unfinished demonstration');
     }
-    const routeTabs=all('#checks input');
-    for(const input of routeTabs){
-      input.click();check(all('#journey>button').length===12,'disable stage');
-      input.click();check(all('#journey>button').length===13,'enable stage');
-    }
+    const routeTabs=all('#ruleEditor select');
     const chapters=Array.from({length:guides.length},(_,i)=>'topic-'+i);
     let notes=0;const filmSet=[];
     for(const slug of chapters) {
@@ -288,14 +304,14 @@ async function check(p, base) {
   await p.selectOption('#destination','example.org');
   await p.click('#trace button');
   assert.equal(await p.textContent('#caseName'),'example.org → VPN');
-  for(let i=0;i<13;i++){
+  for(const i of [0,1,9,12]){
     assert.equal(await p.getAttribute('#journey [aria-pressed=true]','data-stage'),String(i));
     await p.click('#nextHop');
   }
   await p.click('#newRule');
   await p.click('#ruleEditor button:first-of-type');
   assert.equal(await p.textContent('#caseName'),'example.org → Напрямую');
-  assert.equal(await p.locator('#journey button:visible').count(),11);
+  assert.equal(await p.locator('#journey button:visible').count(),4);
   await p.click('#newRule');
   await p.selectOption('#ruleEditor [name=kind]',{label:'Приложение'});
   await p.fill('#ruleEditor [name=key]','Chrome');
@@ -327,6 +343,50 @@ async function check(p, base) {
       assert.match(await p.textContent('#caseName'),/youtube.com/);
     }
   }
+  await p.goto(base+'#downloads');
+  await p.waitForSelector('#files a');
+  assert.equal(await p.locator('#files a').count(),30);
+  for(const width of [320,390,1366]){
+    await p.setViewportSize({width,height:844});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'files overflow');
+  }
+  await p.goto(base+'#app');
+  await p.waitForSelector('.play-pages button');
+  const androidScreens=await p.locator('.play-pages button').count();
+  assert(androidScreens>=60);
+  await p.evaluate(async()=>{
+    for(const b of document.querySelectorAll('.play-pages button')){
+      b.click();
+      const img=document.querySelector('.play-frame img');
+      if(!img)throw Error('Missing screen '+b.textContent);
+      await img.decode();
+      if(!img.naturalWidth)throw Error('Invalid image '+b.textContent);
+    }
+  });
+  await p.click('[data-file="sub-1"]');
+  await p.locator('.play-frame button[aria-label*="Подписк"]').first().click();
+  assert.equal(await p.textContent('.play-live'),'Подписки');
+  await p.click('[data-file="auto"]');
+  const sw=p.locator('.real-toggle').first();
+  const prior=await sw.getAttribute('aria-pressed');
+  await sw.click();
+  assert.notEqual(await sw.getAttribute('aria-pressed'),prior);
+  await p.click('[data-file="settings"]');
+  await p.click('[data-file="auto"]');
+  assert.notEqual(await sw.getAttribute('aria-pressed'),prior);
+  await p.locator('#playground').getByText('Windows',{exact:true}).click();
+  await p.waitForSelector('.desktop-frame video');
+  for(const b of await p.locator('.play-pages button').all()){
+    await b.click();
+    await p.waitForFunction(()=>document.querySelector('.desktop-frame video').readyState>=2);
+  }
+  await p.locator('#playground').getByText('Видео',{exact:true}).click();
+  await p.waitForFunction(()=>document.querySelector('.play-video video').readyState>=1);
+  for(const width of [320,390,1366]){
+    await p.setViewportSize({width,height:844});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'demo overflow');
+  }
+  console.log({androidScreens,windowsScreens:await p.locator('.play-pages button').count()});
   assert.deepEqual(errors,[]);
 }
 

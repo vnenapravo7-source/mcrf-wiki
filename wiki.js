@@ -157,7 +157,7 @@ const platforms=['Android','Windows'].map((name,i)=>{
   });
   return railGroup('os-'+i,name,i?'desktop':'phone',items);
 });
-railLinks.append(create('div','rail-break'),link('routes','top-link','Маршрутизация','route'));
+railLinks.append(create('div','rail-break'),link('app','top-link','Демо приложения','phone'),link('routes','top-link','Маршрутизация','route'),link('downloads','top-link','Скачать','arrow'));
 function revealSelection(){
   const active=railLinks.querySelector('[aria-current="page"]');
   if(!active?.getClientRects().length||active.closest('[inert]'))return;
@@ -254,6 +254,16 @@ Object.entries(questions).forEach(([id,q])=>indexEntry('topic-'+id,q.name,'Во�
   q.guide>=14?'Windows':'Android',q.content.replace(/<[^>]*>/g,' ')
 ].join(' ')));
 films.forEach(([name,id,clip])=>indexEntry('clip-'+clip,name,id>=14?'Видео · Windows':'Видео · Android',clips[clip]?.help||guides[id].name));
+indexEntry('app','Демо приложения','MCRF','Android Windows интерактивный интерфейс');
+indexEntry('downloads','Скачать MCRF и движки','Файлы','скачать apk загрузка прямая ссылка ARM64 ARMv7 x86_64 '+Object.keys(downloads).join(' '));
+for(const [title,files] of Object.entries(downloads)){
+  const row=create('div','file-row');row.append(create('strong','',title));
+  for(const [arch,url] of Object.entries(files)){
+    const a=create('a','',arch+' ↓');a.href=url;a.setAttribute('aria-label','Скачать '+title+' '+arch);
+    row.append(a);
+  }
+  $('#files').append(row);
+}
 indexEntry('routes','Маршрутизация','Схемы','геоданные split сплит туннелирование приложения маршруты DNS расписание БС трафик блокировка');
 for(const {slug,title,description} of routingExamples.index)indexEntry(slug,title,'Схема',description);
 
@@ -535,6 +545,7 @@ function questionsInGroup(index,expanded){
     const go=link('topic-'+q.guide,'related',g.label==='Главная'?g.name:g.label,'arrow');
     const links=create('div','answer-links');
     links.append(go);
+    if([0,6,14].includes(q.guide)||[80,87,106].includes(id))links.append(link('downloads','related','Скачать файлы','arrow'));
     text.append(links);
     const panel=create('div','visual');
     const example=q.example&&routingExamples.index.find(item=>item.slug==='routes-'+q.example);
@@ -657,13 +668,13 @@ function navigate(fragment,fromLink=false){
   const slug=Object.hasOwn(oldPages,fragment)?oldPages[fragment]:fragment;
   const isRoute=slug==='routes'||routingExamples.index.some(item=>item.slug===slug);
   const film=films.find(([, ,key])=>'clip-'+key===slug);
-  const number=slug.match(/^topic-(\d{1,2})$/);
+  const number=slug.match(/^topic-(\d{1,3})$/);
   let id=film?.[1]??(number?Number(number[1]):-1);
   let key=film?.[2];
   const question=questions[id];
   const category=faqTopics.findIndex(([,ids,code])=>question?ids.includes(id):slug==='faq-'+code);
   const page=guides[id]?chapters:category>=0||slug==='faq'?faq:
-    isRoute?$('#routes'):$('#home');
+    isRoute?$('#routes'):['app','downloads'].includes(slug)?$('#'+slug):$('#home');
   if(linkDialog.open)linkDialog.close();
   menu(false);preferences(false);
   // Input can receive focus while the last script is loading in the embed.
@@ -677,9 +688,11 @@ function navigate(fragment,fromLink=false){
   stopViewer();
   chapters.replaceChildren();
   answers.replaceChildren();
-  if(page.id!=='routes')$('#route-how').open=false;
+
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
+  if(page.id==='app')openPlayground($('#playground'));
+  else $('#playground').replaceChildren();
   const routeTitle=isRoute?routingExamples.open(slug.slice(7)):null;
   if(page.id==='home'&&desktop!==(slug==='home-windows'))homeOS(slug==='home-windows',false);
   if(page===chapters){
