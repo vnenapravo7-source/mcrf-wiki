@@ -194,7 +194,7 @@ function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
   const fonts=['Моноширинный','Узкий системный','Tiny5','Jura','Textur','Bellota','Montserrat Alternates','Matrix Sans Print'];
   if(file==='font-display'||file==='font-chooser'){
     if(file==='font-display'&&!settings['Шрифт интерфейса'])jump('font-chooser','Шрифт интерфейса',135,380,206,35);
-    else fonts.slice(0,7).forEach((name,i)=>menu(name,129,99+i*40,185,37,()=>{
+    if(file==='font-chooser')fonts.slice(0,7).forEach((name,i)=>menu(name,129,99+i*40,185,37,()=>{
       settings['Шрифт интерфейса']=name;go('font-display');
     }));
     if(file==='font-display'&&settings['Шрифт интерфейса'])select('Шрифт интерфейса',32,362,202,fonts,'Jura',undefined,36);
@@ -344,10 +344,132 @@ function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
       caption.textContent='Демо · копия сохранена в этой вкладке';
     });
     menu('Открыть резервную копию',118,y,48,33,()=>showSettings('Бэкап'));
-    jump('settings','К настройкам',43,29,60);
+    if(file!=='settings')jump('settings','К настройкам',43,29,60);
   }
-  if(file==='sub-1'){
-    page('VPN',135,88,209,92);
-    page('Серверы',130,267,189,102);
+}
+
+// Bind live data to the same viewport as the captured Android screen.
+function phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,names,variants}){
+  const cfg=state.settings;
+  const jump=(id,x,y,w,h,title=names[id])=>menu(title,x,y,w,h,()=>go(id));
+  const open=(name,x,y,w,h,arg)=>menu(name,x,y,w,h,()=>showSettings(name,arg));
+  const mount=(name,cls)=>{
+    const box=document.createElement('section');
+    box.className='device-list '+cls;box.setAttribute('aria-label',name);
+    phone.append(box);return box;
+  };
+  function row(parent,text,fn,cls=''){
+    const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;
+    parent.append(b);return b;
+  }
+  if(['settings','sub-1','panelmenu','eye'].includes(file)){
+    jump('sub-1',35,601,58,32,'Главная');
+    jump('routes',100,601,59,32);
+    open('Журнал',164,601,57,32);
+    jump('settings',233,601,64,32);
+  }
+  if(file==='settings'){
+    const theme=variants[cfg.skin||0][0];
+    const skin='../themes/'+theme;
+    jump(skin,133,141,230,51,'Оформление');
+    for(const [key,y] of [['deploy',205],['behavior',268],['vpn-start',331],['updates',395],['expert-top',458]])jump(key,131,y,226,52);
+    jump('search',133,78,228,38,'Поиск по настройкам');
+    jump('panelmenu',260,285,18,40);
+    jump('recover',198,28,32,33);jump('invite',234,28,32,33);
+  }
+  if(file==='settings'||file==='backup-screen'){
+    const y=file==='settings'?552:465;
+    menu('Share',165,y,42,30,()=>{caption.textContent=state.backup?'Копия доступна в демо. Файл не передаётся.':'Сначала создайте резервную копию'});
+    open('Сброс настроек',215,y,45,30);
+  }
+  if(file==='sub-1'||file==='sub-2'){
+    const home=file==='sub-1';
+    const list=mount(home?'Мои подключения':'Управление подписками',home?'network-list':'manage-list');
+    const groups=state.groups.filter(g=>!g.hidden),subs=groups.filter(g=>g.source==='Подписка');
+    if(home){
+      const status=mount('Соединение','device-status');
+      row(status,(state.connected?'Подключено':'Отключено')+(state.server?' · '+state.server.name:''),()=>showSettings('VPN'));
+      jump('panelmenu',259,287,20,45);
+    }
+    const header=document.createElement('header');
+    header.textContent=home?'Подключения · '+groups.reduce((n,g)=>n+g.servers.length,0):'Подписки · '+subs.length;
+    row(header,'＋',()=>go('add-link')).setAttribute('aria-label','Добавить подключение');
+    row(header,'⋮',()=>showSettings('Серверы')).setAttribute('aria-label','Все серверы');
+    list.append(header);
+    if(!groups.length)row(list,'Добавить подключения',()=>showSettings('Импорт'));
+    for(const group of [...subs,...groups.filter(g=>!subs.includes(g))]){
+      const head=document.createElement('div');list.append(head);
+      if(subs.includes(group)){
+        row(head,(home?(group.collapsed?'›  ':'⌄  '):'')+group.name+' · '+group.servers.length,()=>{
+          if(home){group.collapsed=!group.collapsed;go(file,false)}else showSettings('Подписка',group);
+        });
+        row(head,'⋮',()=>showSettings('Подписка',group)).setAttribute('aria-label','Настройки подписки '+group.name);
+        if(!home||group.collapsed)continue;
+      }
+      for(const server of group.servers){
+        const line=document.createElement('div');list.append(line);
+        row(line,server.name+' · '+server.protocol,()=>{
+          if(state.server!==server)state.connected=false;
+          state.server=server;go('sub-1',false);
+        }).setAttribute('aria-pressed',String(state.server===server));
+        row(line,'✎',()=>showSettings('Редактор',server)).setAttribute('aria-label','Изменить '+server.name);
+      }
+    }
+    if(state.groups.some(g=>g.hidden))row(list,'Скрытые подключения',()=>showSettings('Скрытые подключения'));
+    const bar=document.createElement('footer');list.append(bar);
+    if(home)row(bar,'Подписки · '+subs.length,()=>go('sub-2')).setAttribute('aria-label','Подписки');
+    else{
+      row(bar,'Закрыть',()=>go('sub-1'));row(bar,'Добавить',()=>go('add-link'));
+    }
+  }
+  if(file==='eye'||file==='panelmenu'){
+    const y=file==='eye'?188:186;
+    open('VPN',251,y,30,37);
+    jump('add-link',251,y+31,31,24);
+    open('Проверка',251,y+57,31,25,state.groups[0]);
+    menu('Обновить подписки',251,y+83,31,24,()=>{
+      const subs=state.groups.filter(g=>g.source==='Подписка');
+      for(const g of subs)if(!g.servers.some(s=>s.name==='Лондон'))g.servers.push({name:'Лондон',protocol:'VLESS'});
+      caption.textContent='Демо · обновлено подписок — '+subs.length;state.events.unshift(caption.textContent);
+    });
+    jump('vk',251,y+110,31,26);jump('warp',251,y+137,31,25);
+    jump('assistant',251,y+162,31,24,'Помощник');
+    jump('auto',251,y+193,31,29);jump('groups',251,y+222,31,26);
+    jump('settings',120,25,196,26);
+    if(file==='panelmenu'){
+      for(const [i,key] of ['../themes/classic','deploy','behavior','vpn-start','updates','expert-top'].entries())jump(key,115,141+i*63,188,47);
+    }else{
+      jump('panel',109,317,197,38);
+      for(const [i,name] of ['VPN','Прокси','WARP','VK TURN','Движки','БС','Telegram WS'].entries())open(name,76+i%2*87,123+Math.floor(i/2)*42,83,32);
+    }
+  }
+  if(file==='assistant'){
+    jump('eye',235,70,30,32,'Закрыть');
+    jump('guard-report',136,122,216,47);
+    jump('web-hint',136,322,211,47);
+    jump('lock-hint',136,502,211,46);
+    open('Помощник',136,171,211,36);
+    open('VPN',136,264,210,47);
+    open('Движки',136,383,210,45);
+    open('Серверы',136,442,210,45);
+    for(const [i,page] of ['VPN','Журнал','Движки','Маршруты','DNS'].entries())open(page,54+40*i,549,33,30);
+  }
+  if(file==='rule'||file==='domain'){
+    const active=file==='domain';
+    menu('Домены',62,active?218:262,64,41,()=>go('domain'));
+  }
+  if(file==='reorder'){
+    jump('classic-pattern',26,22,32,32,'Закрыть');
+    const bar=mount('Порядок разделов','order-tabs');
+    const names=cfg.order??=['VPN','Логи','Маршруты','Настройки'];
+    let source=-1;
+    names.forEach((name,i)=>{
+      const set=()=>{
+        if(source<0){source=i;bar.children[i].setAttribute('aria-pressed',true);caption.textContent='Выберите новое место для «'+name+'»';return}
+        names.splice(i,0,...names.splice(source,1));go(file,false);
+      };
+      const b=row(bar,name,set);b.draggable=true;
+      b.ondragstart=()=>source=i;b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();set()};
+    });
   }
 }

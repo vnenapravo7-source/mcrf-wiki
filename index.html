@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=fields10">
-  <link rel="stylesheet" href="demo.css?v=fields10">
-  <link rel="stylesheet" href="motion.css?v=fields10">
+  <link rel="stylesheet" href="wiki.css?v=workspace11">
+  <link rel="stylesheet" href="demo.css?v=workspace11">
+  <link rel="stylesheet" href="motion.css?v=workspace11">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -97,6 +97,7 @@
       <label>Домен или IP<select id="destination"><option value="">Любой адрес</option><option selected>youtube.com</option><option>yandex.ru</option><option>web.telegram.org</option><option>github.com</option><option>google.com</option><option>vk.com</option><option>discord.com</option><option>wikipedia.org</option><option>twitch.tv</option><option>netflix.com</option><option>mail.ru</option><option>rutube.ru</option><option>example.org</option><option>192.0.2.10</option><option>198.51.100.25</option><option>203.0.113.8</option><option value="other">Свой адрес…</option></select></label>
       <label>Приложение<select id="client"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
       <label>Сеть<select id="viaNet"><option value="">Любая</option><option>Wi-Fi</option><option>Мобильная</option></select></label>
+      <label>День<select id="atDay"><option value="">Любой</option><option>Пн</option><option>Вт</option><option>Ср</option><option>Чт</option><option>Пт</option><option>Сб</option><option>Вс</option></select></label>
       <label>Время<input id="atTime" type="time"></label>
       <label id="ownAddress" hidden>Свой адрес<input id="addressInput" placeholder="example.org" maxlength="253"></label>
       <button>Показать путь</button>
@@ -110,6 +111,7 @@
       <label id="customKey" hidden>Своё значение<input name="key" maxlength="253" autocomplete="off"></label>
       <label>Выход<select name="target"><option>VPN</option><option>Напрямую</option><option>Блок</option></select></label>
       <label>Сеть<select name="net"><option>Любая</option><option>Wi-Fi</option><option>Мобильная</option></select></label>
+      <label>Дни<select name="days"><option value="">Каждый день</option><option>Будни</option><option>Выходные</option><option>Пн</option><option>Вт</option><option>Ср</option><option>Чт</option><option>Пт</option><option>Сб</option><option>Вс</option></select></label>
       <label>С<input name="from" type="time"></label><label>До<input name="to" type="time"></label>
       <label>Приложение<select name="onlyApp"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
       <strong id="vpnHeading">Дополнительно для VPN</strong>
@@ -125,6 +127,7 @@
     </form>
     <div id="ruleList"></div>
     <h2 id="caseName"></h2>
+    <div id="routeReason" aria-live="polite"></div>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div>
       <div id="fallbackLane" aria-live="polite">
         <span>Остальной трафик<small id="restReason"></small></span>
@@ -154,12 +157,12 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=fields10"></script>
-  <script src="library.js?v=fields10"></script>
-  <script src="motion.js?v=fields10"></script>
-  <script src="phone-controls.js?v=fields10"></script>
-  <script src="demo.js?v=fields10"></script>
-  <script src="route.js?v=fields10"></script>
-  <script src="wiki.js?v=fields10"></script>
+  <script src="downloads.js?v=workspace11"></script>
+  <script src="library.js?v=workspace11"></script>
+  <script src="motion.js?v=workspace11"></script>
+  <script src="phone-controls.js?v=workspace11"></script>
+  <script src="demo.js?v=workspace11"></script>
+  <script src="route.js?v=workspace11"></script>
+  <script src="wiki.js?v=workspace11"></script>
 </body>
 </html>

@@ -257,3 +257,56 @@ dialog>button{background:var(--bg);flex:none}
 .route-group-dialog :is(input,button){border:1px solid #62596e;color:#f8f2ff;background:#2c293a;font:400 4.1cqw system-ui;padding:4cqw 2cqw;min-height:0;border-radius:4cqw}
 .route-group-dialog button:last-child{background:#ccb7ef;color:#21182e}
 .phone-shot .live-value{overflow:hidden;text-overflow:ellipsis}
+
+.play-frame .device-list,.play-frame .sheet-inside{position:absolute;font:400 4cqw/1.35 system-ui,sans-serif;letter-spacing:normal;color:#ede9f7;text-align:left;background:#22212d;z-index:4;box-sizing:border-box;scrollbar-width:thin}
+.play-frame .device-list{inset:23% 4.5% 39%;overflow:auto;border-radius:4cqw;padding:4cqw;background:#2c263b}
+.play-frame .device-list :is(div,header,footer){display:flex;align-items:center;gap:2cqw}
+.play-frame .device-list header{font-size:4.55cqw;position:sticky;top:-4cqw;padding-block:2cqw;background:inherit}
+.play-frame .device-list header button:first-child{margin-left:auto}
+.play-frame .device-list button{font:inherit;text-align:left;overflow-wrap:anywhere;letter-spacing:normal;min-height:12cqw;min-width:0;padding:2cqw 3cqw;border:none;background:transparent;color:inherit;border-radius:3cqw;justify-content:start}
+.play-frame .device-list div button:first-child{flex:1}
+.play-frame .device-list div button[aria-pressed]{padding-left:7cqw;color:#cfc9e3}
+.play-frame .device-list button:is(:hover,[aria-pressed=true]),.play-frame .device-list footer button{background:#49405d;color:#fff}
+.play-frame .device-list footer{position:sticky;bottom:-4cqw;background:inherit;justify-content:end;padding:2cqw 0}
+.play-frame .network-list footer button{width:100%;justify-content:center}
+.play-frame .manage-list{inset:19.5% 4% 18.5%;display:flex;flex-direction:column;background:#23222d}
+.play-frame .manage-list footer{margin-top:auto}
+.play-frame .device-status{inset:6.5% 8% 79% 28%;padding:0;display:grid;place-items:center;background:#201b2b}
+.play-frame .order-tabs{inset:auto 0 0;display:flex;padding:1cqw}
+.play-frame .order-tabs button{font-size:3.4cqw;padding:1.75cqw;flex:1}
+.play-frame .sheet-inside{inset:0;display:grid;align-content:stretch;grid-template-rows:1fr;padding:6cqw 3cqw 3cqw;background:#161321dd}
+.play-frame .sheet-inside .sim-app{width:100%;max-width:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;font:inherit;letter-spacing:normal;--bg:#211d2b;--fg:#ede8f8;--accent:#c6a9ec;--alt:#cbb6e6;--surface:#322b40;--muted:#c9c4d6;--line:#494157;color:var(--fg);padding:2cqw;border:0;border-radius:6cqw}
+.play-frame .sheet-inside .sim-body{height:auto;min-height:0;overscroll-behavior:contain}
+.play-frame .sheet-inside :is(button,input,select,summary,small,label,p,strong){font-family:inherit;font-size:inherit;letter-spacing:normal;min-height:0}
+.play-frame .sheet-inside .sim-title{position:sticky;top:-6px;background:var(--bg);z-index:1;padding-block:2cqw;font-size:5cqw}
+.play-frame .sheet-inside .sim-nav button{font-size:3.15cqw;flex-basis:20%;min-width:0}
+.play-frame .sheet-inside .sim-body button{padding:3cqw;border-radius:3.6cqw}
+.play-frame .sheet-inside .sim-body :is(select,input){padding:3cqw;color-scheme:dark;max-width:100%}
+.play-frame .sheet-inside .sim-bar button{width:auto}
+
+.play-frame .device-list header{padding:1cqw 0;height:auto;border-bottom:1px solid #ffffff17}
+.play-frame .device-status{inset:5% 7% 79%;background:#272136}
+.play-frame .device-status button{display:flex;align-items:center;gap:3cqw;font-size:4.6cqw}
+.play-frame .device-status button:before{content:'';width:5cqw;height:5cqw;transform:rotate(45deg);border:2px solid #bba1dd;border-radius:1cqw}
+.play-frame .phone-shot .sheet-inside .sim-app[data-skin="Classic 2.0"]{--bg:#09150e;--surface:#193523;--accent:#80ee9b;--alt:#80ee9b;border-radius:1cqw}
+.play-frame .phone-shot .sheet-inside .sim-app[data-skin="Material 3 Expressive"]{--bg:#21191a;--surface:#44302d;--accent:#ffb8a4;--alt:#ffb8a4}
+.play-frame .phone-shot .sheet-inside .sim-app[data-skin="AMOLED Орбита"]{--bg:#000;--surface:#19172c;--accent:#cbbcfe;--alt:#cbbcfe}
+
+.share-map{margin-top:12px;display:grid;gap:18px}
+.share-map div{position:relative;text-align:center;padding:9px 5px;background:var(--surface);border-radius:var(--soft);border:1px solid var(--line)}
+.share-map div+div:before{content:'↓';position:absolute;bottom:100%;left:50%;line-height:19px;color:var(--accent)}
+.share-map div:nth-child(2){border-color:var(--accent)}
+.share-map p{font-size:.92em;color:var(--muted)}
+
+.play-frame .sheet-inside{grid-template-rows:minmax(0,1fr)}
+.play-frame .sheet-inside .sim-app{margin:0;height:100%}
+.play-frame .sheet-inside .sim-body{overflow-y:auto;scrollbar-width:thin}
+.play-frame .sheet-inside .sim-body button{white-space:normal;overflow-wrap:anywhere}
+
+.play-frame .device-list,.play-frame .sheet-inside{font-size:clamp(12px,4.35cqw,17px)}
+.play-frame .device-list header{font-size:4.7cqw}
+.play-frame .device-list header button{padding-inline:1.75cqw}
+.play-frame .sheet-inside .sim-app .sim-body :is(input,select){min-height:36px}
+.play-device .desktop-frame .real-point{border-color:transparent;background:transparent}
+.play-device .desktop-frame .real-point:is(:hover,:focus-visible){background:#b4a1ed22;border-color:#c0acff77}
+@media(max-width:850px){.play-frame{--screen-height:clamp(525px,78svh,840px)}}

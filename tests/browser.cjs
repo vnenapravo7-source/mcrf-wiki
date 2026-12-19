@@ -286,10 +286,10 @@ async function check(p, base) {
   await sim.getByText('Удалить',{exact:true}).click();
   assert.equal(await sim.getByText('Дом · Подписка').count(),0);
   await p.goto(base+'#topic-80');
-  await p.click('.manual-engine summary');
-  await p.locator('.manual-engine select').first().selectOption('sing-box');
-  await p.locator('.manual-engine select').last().selectOption('arm64-v8a');
-  assert.match(await p.getAttribute('.download-apk','href'),/mcrf-engine-sing-box-arm64-v8a-release.apk$/);
+  await p.click('.manual-engine:not(.engine-fit) summary');
+  await p.locator('.manual-engine:not(.engine-fit) select').first().selectOption('sing-box');
+  await p.locator('.manual-engine:not(.engine-fit) select').last().selectOption('arm64-v8a');
+  assert.match(await p.getAttribute('.manual-engine:not(.engine-fit) .download-apk','href'),/mcrf-engine-sing-box-arm64-v8a-release.apk$/);
   await p.goto(base+'#topic-85');
   await p.click('.spot');
   await p.click('.alternative[title="Не обновляется подписка"]');
@@ -382,6 +382,33 @@ async function check(p, base) {
   assert.equal(await p.textContent('#restEnd span'),'Напрямую');
   await p.selectOption('#client','Firefox');
   assert.match(await p.textContent('#caseName'),/Firefox.*Напрямую$/);
+  for(const [key,expected] of [['browser','VPN'],['evening','VPN'],['range','Напрямую'],['deny','Напрямую'],['night','VPN']]){
+    await p.goto(base+'#routes-'+key);
+    await p.waitForFunction(k=>document.querySelector('#cases').value===k,key);
+    assert((await p.textContent('#caseName')).endsWith('→ '+expected),key);
+    assert.match(await p.textContent('#routeReason'),/Сработало правило/);
+  }
+  await p.selectOption('#atTimeChoices','01:00');
+  for(const [day,result] of [['Пн','VPN'],['Сб','Напрямую'],['Вс','VPN']]){
+    await p.selectOption('#atDay',day);
+    assert((await p.textContent('#caseName')).endsWith('→ '+result),'overnight '+day);
+  }
+  await p.goto(base+'#topic-121');
+  await p.waitForSelector('.answers .engine-fit');
+  await p.selectOption('.answers .engine-fit select:last-of-type','ARMv7');
+  assert.equal(await p.locator('.answers .engine-fit a').count(),0);
+  await p.selectOption('.answers .engine-fit select:first-of-type','VLESS / REALITY');
+  assert.equal(await p.locator('.answers .engine-fit a').count(),1);
+  await p.selectOption('.answers .engine-fit select:last-of-type','ARM64');
+  assert.equal(await p.locator('.answers .engine-fit a').count(),3);
+  assert(await p.evaluate(()=>[...document.querySelectorAll('.answers .engine-fit a')].every(a=>Object.values(downloads).some(files=>files.ARM64===a.href))));
+  await p.goto(base+'#topic-122');
+  await p.waitForSelector('.share-map');
+  assert.match(await p.textContent('.share-map'),/127[.]0[.]0[.]1/);
+  await p.locator('.answers .sim-body').getByText('Разрешить подключения других устройств').click();
+  assert.match(await p.textContent('.share-map'),/192[.]0[.]2[.]1/);
+  await p.locator('.answers .sim-body').getByText('Обновить адрес').click();
+  assert.match(await p.textContent('.share-map'),/192[.]0[.]2[.]2/);
   await p.goto(base+'#downloads');
   await p.waitForSelector('#files a');
   assert.equal(await p.locator('#files a').count(),30);
@@ -489,6 +516,29 @@ async function check(p, base) {
   await p.click('#ruleList div:first-child button:first-child');
   assert.equal(await p.inputValue('#ruleEditor [name=exitNode]'),'Стокгольм');
   await p.goto(base+'#app');
+  await p.click('[data-file="sub-1"]');
+  await p.click('.network-list [aria-label="Настройки подписки demo"]');
+  await p.locator('.sheet-inside').getByLabel('Название',{exact:true}).fill('Филиал');
+  await p.locator('.sheet-inside').getByText('Сохранить',{exact:true}).click();
+  await p.click('[data-file="settings"]');
+  await phoneClick('Создать резервную копию');
+  await phoneClick('Сброс настроек');
+  await p.locator('.sheet-inside').getByText('Сбросить демо').click();
+  await phoneClick('Открыть резервную копию');
+  await p.locator('.sheet-inside').getByText('Открыть',{exact:true}).click();
+  await p.click('[data-file="sub-1"]');
+  await p.waitForSelector('[aria-label="Настройки подписки Филиал"]');
+  await p.click('[data-file="assistant"]');
+  await phoneClick('Помощник');
+  await p.locator('.sheet-inside input').fill('подсети');
+  await p.waitForSelector('.sheet-inside [href="#topic-131"]');
+  await p.click('[data-file="routes"]');
+  await phoneClick('Временные правила');
+  await p.locator('.sheet-inside').getByText('Добавить временное правило').click();
+  await p.locator('.sheet-inside').getByText('Проверить на схеме').click();
+  await p.waitForSelector('#ruleRows .winner');
+  assert.match(await p.textContent('#ruleRows .winner'),/Временное.*youtube.com.*Напрямую/);
+  await p.goto(base+'#app');
   await p.click('[data-file="extra-modules"]');
   await phoneClick('WDTT');
   await p.locator('.play-frame .sim-body').getByText('Установить',{exact:true}).click();
@@ -499,6 +549,12 @@ async function check(p, base) {
     await b.click();
     await p.waitForFunction(()=>document.querySelector('.desktop-frame video').readyState>=2);
   }
+  await p.click('.desktop-frame [aria-label="Главная"]');
+  await p.click('.desktop-frame [aria-label="Мастер настройки"]');
+  assert.equal(await p.textContent('.play-live'),'Мастер настройки');
+  await p.locator('#playground').getByText('К экрану Windows',{exact:true}).click();
+  await p.click('.desktop-frame [aria-label="Zapret и ByeTube"]');
+  assert.equal(await p.textContent('.play-live'),'Zapret и ByeTube');
   await p.selectOption('[aria-label="Разделы Windows"]','21');
   assert.equal(await p.textContent('.play-live'),'Журнал');
   await p.selectOption('[aria-label="Разделы Windows"]','');

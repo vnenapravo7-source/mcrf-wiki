@@ -444,6 +444,35 @@ function notes(container,g,panel){
     }
   }
 }
+function compatibility(inline=false){
+  const form=create(inline?'section':'details','manual-engine engine-fit');
+  form.append(create(inline?'strong':'summary','','Подобрать APK по протоколу'));
+  const kind=create('select'),cpu=create('select'),result=create('div');
+  kind.setAttribute('aria-label','Протокол профиля');cpu.setAttribute('aria-label','Архитектура для подбора');
+  const protocols={
+    'XHTTP / полный профиль Xray':['Xray'],
+    'VLESS / REALITY':['Sing-box','Xray','Steer'],
+    'VMess / Trojan / Shadowsocks':['Sing-box','Xray','Steer'],
+    'Hysteria 2':['Sing-box','Steer'],'TUIC / AnyTLS / SSH':['Sing-box'],
+    'HTTP / SOCKS':['Xray','Steer'],'WireGuard / AmneziaWG':['WireGuard / AWG','Sing-box'],
+    'CSQTT / QWDTT':['БС'],WDTT:['WDTT'],OpenFlux:['OpenFlux'],OLCRTC:['OLCRTC']
+  };
+  Object.keys(protocols).forEach(name=>kind.add(new Option(name,name)));
+  for(const name of ['ARM64','ARMv7','x86_64'])cpu.add(new Option(name,name));
+  result.setAttribute('aria-live','polite');
+  function filter(){
+    result.replaceChildren();
+    for(const name of protocols[kind.value]){
+      const url=downloads[name]?.[cpu.value];if(!url)continue;
+      const a=create('a','download-apk','↓ '+name+' · '+cpu.value);
+      a.href=url;result.append(a);
+    }
+    if(!result.children.length)result.append(create('p','','Для этого сочетания в каталоге нет APK. Проверьте архитектуру или запросите другой профиль.'));
+  }
+  kind.onchange=cpu.onchange=filter;filter();
+  form.append(create('p','','Список учитывает базовый протокол. Если профиль требует конкретный модуль, выберите именно его.'),kind,cpu,result);
+  return form;
+}
 function engineDownload(){
   const form=create('details','manual-engine');
   form.append(create('summary','','Скачать вручную'));
@@ -495,7 +524,7 @@ function lesson(id,clip){
   };
   panel.tabIndex=-1;
   notes(more,g,panel);
-  if(id===6)more.prepend(engineDownload());
+  if(id===6)more.prepend(compatibility(),engineDownload());
   article.append(heading,steps,panel,more);
   const pager=create('nav','pager');
   pager.setAttribute('aria-label','Соседние инструкции');
@@ -540,7 +569,14 @@ function questionsInGroup(index,expanded){
     const answer=create('div','answer');
     const text=create('div','answer-copy');
     text.innerHTML=q.content;
-    if([80,87].includes(id))text.append(engineDownload());
+    if([80,87,126].includes(id))text.append(engineDownload());
+    if(id===121)text.append(compatibility(true));
+    const recipe=({120:'browser',124:'deny',99:'night',131:'range'})[id];
+    if(recipe){
+      const entry=routingExamples.index.find(item=>item.slug==='routes-'+recipe);
+      text.append(link(entry.slug,'example-link','На схеме · '+entry.title,'route'));
+    }
+    if(id===132)for(const [slug,label] of [['topic-3','Автовыбор и БС'],['topic-8','Настройки DNS'],['topic-0','Выбор APK']])text.append(link(slug,'related',label,'arrow'));
     const g=guides[q.guide];
     const go=link('topic-'+q.guide,'related',g.label==='Главная'?g.name:g.label,'arrow');
     const links=create('div','answer-links');
