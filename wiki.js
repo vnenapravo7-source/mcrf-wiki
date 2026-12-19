@@ -725,6 +725,7 @@ function navigate(fragment,fromLink=false){
   chapters.replaceChildren();
   answers.replaceChildren();
 
+  if(page.id!=='app'&&!$('#app').hidden)$('#playground').syncPhoneMix?.();
   for(const view of screens)view.hidden=view!==page;
   window.scrollTo({top:0,behavior:'instant'});
   if(page.id==='app')openPlayground($('#playground'));

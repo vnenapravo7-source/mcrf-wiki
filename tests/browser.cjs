@@ -424,10 +424,15 @@ async function check(p, base) {
     for(const b of document.querySelectorAll('.play-pages button')){
       b.click();
       const img=document.querySelector('.play-frame img');
-      if(!img)throw Error('Missing screen '+b.textContent);
-      await img.decode();
-      if(!img.naturalWidth)throw Error('Invalid image '+b.textContent);
-      const phone=img.closest('.phone-shot');
+      const live=document.querySelector('.play-frame .handset');
+      if(live){
+        if(!live.querySelector('.native-nav button')||!live.clientHeight)throw Error('Missing controls '+b.textContent);
+      }else{
+        if(!img)throw Error('Missing screen '+b.textContent);
+        await img.decode();
+        if(!img.naturalWidth)throw Error('Invalid image '+b.textContent);
+      }
+      const phone=(live||img).closest('.phone-shot');
       if(!phone)continue;
       phone.scrollIntoView({block:'center',behavior:'instant'});
       for(const field of phone.querySelectorAll('select.screen-field,input.screen-field,.live-area,.real-toggle,.live-input:not([hidden])')){
@@ -543,6 +548,56 @@ async function check(p, base) {
   await phoneClick('WDTT');
   await p.locator('.play-frame .sim-body').getByText('Установить',{exact:true}).click();
   assert.match(await p.textContent('.play-frame .sim-body'),/✓ WDTT/);
+  await p.goto(base+'#routes-mix');
+  await p.waitForSelector('#mixTabs button');
+  const samples=p.locator('#mixTabs button');
+  assert.equal(await samples.count(),8);
+  const paths=['VPN','Напрямую','VPN','Напрямую','VPN','VPN','VPN','Напрямую'];
+  for(const [i,target] of paths.entries()){
+    await samples.nth(i).click();
+    assert.equal((await p.textContent('#caseName')).split(' → ').at(-1),target);
+    assert.match(await p.textContent('#routeReason'),/Сработало правило/);
+    const ids=await stages();
+    assert.equal(ids.includes(7),i===0);
+    assert.equal(ids.includes(2),[5,6].includes(i));
+    assert.equal(ids.includes(3),i===5);
+    assert.equal(ids.includes(5),target==='VPN');
+  }
+  await samples.nth(6).click();
+  await p.selectOption('#atDay','Сб');
+  assert.match(await p.textContent('#routeReason'),/день начала/);
+  await samples.nth(5).click();
+  await p.selectOption('#atTimeChoices','12:00');
+  assert.match(await p.textContent('#routeReason'),/Вне расписания.*Напрямую/);
+  await p.selectOption('#restExit','VPN');
+  assert.match(await p.textContent('#routeReason'),/Вне расписания.*VPN/);
+  await p.selectOption('#restExit','Напрямую');
+  await samples.nth(5).click();
+  await p.selectOption('#viaNet','Мобильная');
+  assert.match(await p.textContent('#routeReason'),/Другая сеть/);
+  await samples.nth(0).click();
+  await p.selectOption('#mixBS','БС обнаружены');
+  assert.match(await p.textContent('#mixInfo'),/→ БС 2/);
+  await p.selectOption('#mixAuto','По порядку');
+  assert.match(await p.textContent('#mixInfo'),/→ БС 1/);
+  const prevSize=p.viewportSize();
+  for(const width of [320,390]){
+    await p.setViewportSize({width,height:840});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await p.click('#mixPhone');
+  await p.waitForSelector('.native-rules');
+  assert.equal(await p.locator('.native-rules select').count(),8);
+  await p.selectOption('.native-rules [aria-label="Выход · Chrome"]','Напрямую');
+  await p.click('.handset [aria-label="Проверить правила на схеме"]');
+  await p.waitForSelector('#mixPhone:visible');
+  assert.match(await p.textContent('#caseName'),/^Chrome .*Напрямую$/);
+  await samples.nth(0).click();
+  assert.match(await p.textContent('#mixInfo'),/→ БС 1/);
+  await p.click('#mixPhone');
+  await p.waitForSelector('.native-rules');
+  assert.equal(await p.inputValue('.native-rules [aria-label="Выход · Chrome"]'),'Напрямую');
+  await p.setViewportSize(prevSize);
   await p.locator('#playground').getByText('Windows',{exact:true}).click();
   await p.waitForSelector('.desktop-frame video');
   for(const b of await p.locator('.play-pages button').all()){

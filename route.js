@@ -58,7 +58,8 @@ const routingExamples=(()=>{
   const ip=s=>/^\d{1,3}(\.\d{1,3}){3}$/.test(s)&&s.split('.').every(n=>+n<256);
   const number=s=>s.split('.').reduce((n,x)=>n*256+Number(x),0);
   const lab=get('ruleEditor');
-  let rules=[],editing=null;
+  let rules=[],editing=null,mixed=false,started=false,selectedSample=0,expanded=false;
+  let workingSet=null;
   const destination=get('destination'),own=get('addressInput');
   const address=()=>destination.value==='other'?own.value.trim():destination.value;
   function setAddress(value){
@@ -118,6 +119,7 @@ const routingExamples=(()=>{
   });
   timeFields[0]();
   function seed(){
+    mixed=false;
     const [,site,,local,remote]=cases[selected];
     const make=(src,key,target)=>({src,key,target,kind:'Домен',net:'Любая',from:'',to:'',enabled:true});
     const a=make('MCRF',local?site:'youtube.com',local||'VPN');
@@ -169,7 +171,7 @@ const routingExamples=(()=>{
     if((valueMenu.value==='*'&&!r.key)||r.key&&(r.kind==='IPv4 / CIDR'?(!ip(addr)||!/^[0-9]{1,2}$/.test(bits)||+bits>32||r.key.split('/').length>2):r.kind==='Домен'&&(!/^[a-zа-яё0-9.-]+$/i.test(r.key)||ip(r.key)))){
       lab.elements.key.setCustomValidity('Проверьте значение. Примеры — youtube.com, Firefox или 192.0.2.0/24.');lab.reportValidity();return
     }
-    if(editing)Object.assign(editing,r);else rules.unshift({...r,enabled:true});
+    if(editing)Object.assign(editing,r);else {rules.unshift({...r,enabled:true});expanded=true}
     if(r.key){
       if(r.kind==='Приложение'){
         addApp(r.key);
@@ -230,6 +232,18 @@ const routingExamples=(()=>{
       rows.append(row);
     }
     const outcome=direct?'Напрямую':hit?.target||get('restExit').value;
+    if(mixed){
+      // In the combined view, the diagram follows this request. Keep unrelated
+      // rule checks in the trace below, out of the selected path.
+      used.clear();
+      const relevant=hit||rules.find(r=>r.sample===selectedSample&&r.enabled&&rank(r)>=0);
+      if(!direct&&relevant){
+        if(relevant.days||relevant.from||relevant.to)used.add(2);
+        if(relevant.net!=='Любая')used.add(3);
+        if(relevant.onlyApp||relevant.kind==='Приложение')used.add(8);
+        if(relevant.key&&relevant.kind!=='Приложение')used.add(9);
+      }
+    }
     map.dataset.matched=String(!!hit);custom.hit=hit;map.dataset.fork=hit?.kind==='Приложение'?'8':'9';
     for(const el of [get('network'),map,wire])el.classList.toggle('outside',outcome!=='VPN');
     get('network').classList.toggle('denied',outcome==='Блок');
@@ -241,6 +255,11 @@ const routingExamples=(()=>{
       ['Сработало правило «'+(hit.key||'Весь трафик')+'»',hit.src,hit.days,hit.from||hit.to?(hit.from||'00:00')+'–'+(hit.to||'24:00'):'',hit.net!=='Любая'?hit.net:'',hit.onlyApp].filter(Boolean).join(' · '):
       'Используется «Остальной трафик». '+(firstMiss?'Первое несовпадение — '+firstMiss+'.':'Правил нет.');
     get('routeReason').textContent=cause;
+    if(mixed&&!hit&&!direct){
+      const chosen=rules.find(r=>r.sample===selectedSample);
+      const why=chosen?reason(chosen):'Правило удалено';
+      get('routeReason').textContent=why+'. Подходящих правил нет. Остальной трафик → '+outcome+'.';
+    }
     priority.disabled=direct;
     return [site,outcome];
   }
@@ -353,7 +372,98 @@ const routingExamples=(()=>{
     get('cases').add(new Option(title,key));
     index.push({slug:'routes-'+key,title,description:'Пример маршрутизации · '+title});
   }
+  // Eight requests share the same editable rules and the same server pool.
+  // Switching requests changes only the test input, never a user's rule.
+  const samples=[
+    ['Telegram','Anubis','Telegram','web.telegram.org','VPN',{kind:'Приложение',key:'Telegram',anubis:'Telegram'},'Мобильная','Вт','09:00'],
+    ['Банк','Напрямую','Банк','example.org','Напрямую',{kind:'Приложение',key:'Банк'},'Мобильная','Вт','09:15'],
+    ['Chrome','VPN','Chrome','example.org','VPN',{kind:'Приложение',key:'Chrome'},'Wi-Fi','Вт','09:30'],
+    ['Подсеть','192.0.2.0/24','Firefox','192.0.2.10','Напрямую',{kind:'IPv4 / CIDR',key:'192.0.2.0/24'},'Wi-Fi','Ср','13:00'],
+    ['GitHub','Домен','Firefox','github.com','VPN',{key:'github.com',exitNode:'Берлин'},'Wi-Fi','Ср','15:00'],
+    ['YouTube','18:00–23:00','Firefox','youtube.com','VPN',{key:'youtube.com',from:'18:00',to:'23:00',days:'Будни',net:'Wi-Fi'},'Wi-Fi','Пт','20:00'],
+    ['Discord','22:00–07:00','Discord','discord.com','VPN',{key:'discord.com',onlyApp:'Discord',from:'22:00',to:'07:00',days:'Выходные',entry:'Рига',exitNode:'Стокгольм'},'Мобильная','Вс','01:00'],
+    ['Яндекс','Подписка','Firefox','yandex.ru','Напрямую',{key:'yandex.ru',src:'Подписка'},'Мобильная','Чт','12:00']
+  ];
+  const bsChoice=get('mixBS'),pickChoice=get('mixAuto');
+  index.push({slug:'routes-mix',title:'Восемь правил в одной группе',description:'Telegram и Anubis, банк напрямую, Chrome через VPN, IP, домены, расписание, подписка, автоопределение БС и автовыбор.'});
+  function beginMix(){
+    if(!workingSet)workingSet={rules:samples.map(([, , , ,target,detail],sample)=>({
+      src:'MCRF',kind:'Домен',net:'Любая',from:'',to:'',enabled:true,sample,target,...detail
+    })),rest:'Напрямую',priority:0};
+    return workingSet;
+  }
+  function chooseSample(i){
+    if(!mixed){
+      beginMix();
+      rules=workingSet.rules;
+      get('restExit').value=workingSet.rest;priority.selectedIndex=workingSet.priority;
+      direct=false;mixed=true;expanded=false;
+    }
+    started=true;selectedSample=i;
+    const [,,app,site,,,net,day,time]=samples[i];
+    lab.hidden=true;editing=null;focus=-1;get('cases').value='';
+    setAddress(site);get('client').value=app;get('viaNet').value=net;get('atDay').value=day;get('atTime').value=time;
+    custom={app,site};render();
+  }
+  function updateMix(result){
+    get('network').classList.toggle('combined',mixed);
+    get('mixStart').hidden=mixed;
+    get('mixOptions').hidden=get('mixTabs').hidden=get('mixRules').hidden=!mixed;
+    get('ruleList').hidden=mixed&&!expanded;
+    const info=get('mixInfo');info.hidden=!mixed;
+    if(!mixed)return;
+    workingSet.rest=get('restExit').value;workingSet.priority=priority.selectedIndex;
+    const hit=custom.hit;
+    const chosen=rules.find(r=>r.sample===selectedSample);
+    const txt=get('mixEdit');
+    txt.textContent=chosen?'Изменить правило':'Вернуть правило';
+    get('mixRules').textContent=(expanded?'Скрыть правила':'Все правила')+' · '+rules.length;
+    get('mixRules').setAttribute('aria-expanded',expanded);
+    for(const [i,b] of [...get('mixTabs').children].entries()){
+      const r=rules.find(rule=>rule.sample===i);
+      b.setAttribute('aria-pressed',String(i===selectedSample));
+      b.lastChild.textContent=!r?'Удалено':!r.enabled?'Выкл':r.anubis?'Anubis → '+r.target:r.from||r.to?(r.from||'00:00')+'–'+(r.to||'24:00'):r.kind==='IPv4 / CIDR'?r.key:r.src!=='MCRF'?r.src+' · '+r.target:r.target;
+    }
+    info.replaceChildren();
+    const say=text=>{const el=document.createElement('span');el.textContent=text;info.append(el)};
+    if(direct){say('Туннель выключен для всех запросов.');return}
+    if(hit?.anubis&&custom.app===hit.anubis)say('Anubis запускает VPN при открытии '+custom.app+'. Маршрут задаёт правило приложения.');
+    if(result!=='VPN'){
+      say(result==='Блок'?'Запрос остановлен до выхода в сеть.':'Для этого запроса сервер не используется.');
+      return;
+    }
+    const bs=hit?.bs||bsChoice.value,auto=hit?.autoNode||pickChoice.value;
+    if(bs)used.add(4);
+    if(auto)used.add(5);
+    const limited=bs==='БС обнаружены';
+    const pool=limited?[['БС 1',83],['БС 2',52]]:[['Вена',64],['Осло',38]];
+    const selected=pool[auto==='По задержке'?1:0];
+    const group=limited?'БС':'VPN';
+    const dest=auto?selected[0]:'Текущий сервер';
+    const explanation=(bs?'Авто-БС → '+group:'Группа VPN')+' · '+(auto?pool.map(([name,ms])=>name+' '+ms+' мс').join(' / ')+' → '+dest:dest);
+    say('Пример · '+explanation+(hit?.exitNode?' · Выход → '+hit.exitNode:''));
+    custom.pool=explanation;
+  }
+  for(const [i,[title]] of samples.entries()){
+    const b=document.createElement('button'),label=document.createElement('strong');
+    label.textContent=title;
+    b.append(label,document.createElement('small'));b.onclick=()=>chooseSample(i);
+    get('mixTabs').append(b);
+  }
+  get('mixEdit').onclick=()=>{
+    let rule=rules.find(r=>r.sample===selectedSample);
+    if(!rule){
+      const [,,,,target,detail]=samples[selectedSample];
+      rule={src:'MCRF',kind:'Домен',net:'Любая',from:'',to:'',enabled:true,sample:selectedSample,target,...detail};
+      rules.push(rule);render();
+    }
+    edit(rule);lab.scrollIntoView({block:'nearest'});
+  };
+  get('mixStart').onclick=()=>chooseSample(selectedSample);
+  get('mixRules').onclick=()=>{expanded=!expanded;render()};
+  bsChoice.onchange=pickChoice.onchange=()=>render();
   function loadRecipe(key){
+    mixed=false;
     const [,app,site,rest,rows]=recipes[key];
     lab.hidden=true;editing=null;direct=false;focus=-1;priority.selectedIndex=0;
     rules=rows.map(([kind,key,target,props])=>({src:'MCRF',kind,key,target,enabled:true,net:'Любая',from:'',to:'',...props}));
@@ -409,6 +519,9 @@ const routingExamples=(()=>{
       const active=[...map.children].filter(b=>!b.hidden);
       const n=active.findIndex(b=>+b.dataset.stage===i)+1;
       next.textContent=n===active.length?'Сначала ↺':n+' / '+active.length+' →';
+    }
+    if(mixed&&result==='VPN'){
+      hints[4]=custom.pool;hints[5]=custom.pool+' · Задержки заданы для примера.';
     }
     if(result==='Блок')hints[12]='Запрос остановлен. Данные не отправляются.';
     get('verdict').textContent=hints[i]||detail;
@@ -489,6 +602,7 @@ const routingExamples=(()=>{
     used.clear();
     get('routeReason').hidden=!custom;
     const [,result]=example();
+    updateMix(result);
     if(!direct&&!custom){
       if(priority.selectedIndex!==3&&!(priority.selectedIndex===1&&selected!==2)){
         if(selected===0)used.add(2);
@@ -498,7 +612,7 @@ const routingExamples=(()=>{
       if(map.dataset.fork!=='8'&&!(priority.selectedIndex===2&&(selected===2||variant===1&&selected<2)))used.add(9);
     }
     if(!direct&&result==='VPN'&&custom?.hit)
-      for(const [id,key] of Object.entries(extra))if(custom.hit[key])used.add(+id);
+      for(const [id,key] of Object.entries(extra))if(custom.hit[key]&&(!mixed||key!=='anubis'||custom.app===custom.hit.anubis))used.add(+id);
     stages.forEach(([name,detail],i)=>{
       if(i>1&&i<12&&(direct||!used.has(i)))return;
       const btn=document.createElement('button');
@@ -521,13 +635,37 @@ const routingExamples=(()=>{
   };
   get('direct').onclick=()=>{direct=true;focus=-1;render()};
   get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
-  get('restore').onclick=()=>{custom=null;get('trace').reset();selected=0;resetExample();get('restExit').selectedIndex=0;priority.selectedIndex=0;variant=0;direct=false;focus=-1;render()};
-  return {index,animate,setFallback(exit){
+  get('restore').onclick=()=>{if(mixed){workingSet=null;bsChoice.selectedIndex=pickChoice.selectedIndex=0;mixed=false;chooseSample(0);return}custom=null;get('trace').reset();selected=0;resetExample();get('restExit').selectedIndex=0;priority.selectedIndex=0;variant=0;direct=false;focus=-1;render()};
+  return {index,animate,mixForPhone(){
+    const snapshot=beginMix();
+    return {rules:snapshot.rules.map(r=>({...r,name:r.key,kind:r.kind==='IPv4 / CIDR'?'IP / CIDR':r.kind})),
+      settings:{previewSample:selectedSample,mixGroup:true,...Object.fromEntries(snapshot.rules.filter(r=>r.anubis).map(r=>['Anubis '+r.anubis,true])),'Остальной трафик':snapshot.rest,'Автовыбор':!!pickChoice.value,'Тип выбора':pickChoice.value==='По порядку'?'Последовательно выбранные':'Самый быстрый',
+        'Автоопределение БС':!!bsChoice.value,'Результат проверки БС':bsChoice.value,'Anubis Telegram':!!snapshot.rules.find(r=>r.anubis==='Telegram'),
+        'Приоритет источников':snapshot.priority}};
+  },setFallback(exit){
     get('restExit').value=exit;render();
   },preview(items,settings){
-    get('restore').click();
-    rules=items.map(r=>({src:'MCRF',expires:r.expires,exitNode:r.exitNode,kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
-    for(const app of ['Firefox','Chrome','Telegram','Почта']){
+    if(settings.mixGroup){
+      const imported=items.map(r=>({...r,key:r.name,kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind,src:r.src||'MCRF',net:r.net||'Любая',from:r.from||'',to:r.to||'',enabled:r.enabled!==false}));
+      for(const r of imported){
+        if(r.kind==='Приложение')r.anubis=settings['Anubis '+r.key]?r.key:'';
+        if(r.target!=='VPN')continue;
+        for(const [key,field] of [['entry','Сервер входа'],['exitNode','Сервер выхода']]){
+          const v=settings[field];
+          if(!v||v==='Не выбран'||r[key])continue;
+          const select=lab.elements[key];
+          if(![...select.options].some(o=>o.value===v))select.add(new Option(v,v));
+          r[key]=v;
+        }
+      }
+      workingSet={rules:imported,rest:settings['Остальной трафик']||'Напрямую',priority:settings['Приоритет источников']||0};
+      pickChoice.value=settings['Автовыбор']?(settings['Тип выбора']==='Последовательно выбранные'?'По порядку':'По задержке'):'';
+      bsChoice.value=settings['Автоопределение БС']?(settings['Результат проверки БС']||'Обычная сеть'):'';
+      mixed=false;chooseSample(settings.previewSample??0);return;
+    }
+    started=true;mixed=false;get('restore').click();
+    rules=items.map(r=>({src:r.src||'MCRF',expires:r.expires,exitNode:r.exitNode,kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
+    for(const app of routeValues('Приложение')){
       if(['VPN','Напрямую','Блок'].includes(settings[app]))rules.unshift({src:'MCRF',kind:'Приложение',key:app,target:settings[app],enabled:true,net:'Любая',from:'',to:''});
     }
     const [from,to]=(settings['Время']||'').split('–');
@@ -536,7 +674,7 @@ const routingExamples=(()=>{
       if(settings['Дни']&&settings['Дни']!=='Каждый день'){r.days=settings['Дни'];get('atDay').value=daysOf(r.days)[0]}
       if(to){r.from=from;r.to=to;get('atTime').value=from}
       r.net=net;if(net!=='Любая')get('viaNet').value=net;
-      r.anubis=['Chrome','Firefox','Telegram','Почта'].find(a=>settings['Anubis '+a]&&(r.kind!=='Приложение'||r.key===a))||'';
+      r.anubis=routeValues('Приложение').find(a=>settings['Anubis '+a]&&(r.kind!=='Приложение'||r.key===a))||'';
       if(settings['Подмена ответов для ru-app'])r.rewrite='Для RU-app';
       if(settings['Автоопределение БС'])r.bs='Обычная сеть';
       if(settings['Автовыбор'])r.autoNode=settings['Тип выбора']==='Последовательно выбранные'?'Последовательно выбранные':'По задержке';
@@ -556,6 +694,8 @@ const routingExamples=(()=>{
     get('restExit').value=settings['Остальной трафик']||'VPN';
     testRoute();
   },open(key){
+    if(key==='mix'||!started&&!key){chooseSample(0);motion();return 'Маршрутизация'}
+    started=true;
     if(Object.hasOwn(recipes,key)){get('cases').value=key;loadRecipe(key);motion();return recipes[key][0]}
     focus=aliases[key]??-1;
     if(focus>=0){direct=false;}

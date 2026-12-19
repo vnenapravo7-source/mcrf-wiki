@@ -633,6 +633,9 @@ const related={
 };
 
 // The practice state lives only in this page. Never fetch user-entered addresses.
+function demoEngine(server){
+  return server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',AmneziaWG:'WireGuard',WARP:'WireGuard'})[server?.protocol]||'Sing-box';
+}
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
@@ -642,9 +645,16 @@ const trials=[trialState(),trialState()];
 function activeTimers(state){
   return state.rules.filter(r=>r.expires>Date.now());
 }
-function showRoutePreview(state){
+function syncPhoneMix(){
+  const state=trials[0];
+  if(state.settings.mixGroup)previewGroup(state);
+}
+function previewGroup(state){
   const active=activeTimers(state);
   routingExamples.preview([...active,...state.rules.filter(r=>!r.expires)],state.settings);
+}
+function showRoutePreview(state){
+  previewGroup(state);
   location.hash='routes';
 }
 function practice(ui,id,q){
@@ -656,7 +666,7 @@ function practice(ui,id,q){
     'Интерфейс','VPN','Маршруты','Серверы','VK TURN','Zapret и ByeTube','Мастер настройки','Журнал','Пресеты VPN','Обновления','Автодеплой'];
   const start=ui.initial||({121:'Движки',122:'Прокси',123:'Бэкап',124:'Маршруты',125:'Временные правила',126:'Движки',127:'DNS',128:'Серверы',129:'Авто',130:'Прокси',131:'Маршруты',132:'Настройки',111:'Anubis',112:'Расписание',113:'Расписание',114:'Расписание',115:'Маршруты',116:'Правило',117:'WARP',118:'Уведомления',119:'Уведомления',120:'Приложения',95:'Импорт',96:'Серверы',97:'Правило',98:'Правило',99:'Расписание',100:'Расписание',101:'Маршруты',102:'Прокси',103:'Прокси',104:'Авто',105:'Серверы',106:'Android TV',107:'Приложения',108:'WARP',109:'Оформление',110:'Журнал',36:'Инвайт',65:'WARP',66:'Telegram WS',84:'Помощник',85:'Guard',86:'Импорт',87:'VPN',88:'Маршруты',89:'DNS',90:'Восстановление',91:'Бэкап',92:'БС',93:'Геобазы',94:'Серверы'})[q]||pages[id];
   const servers=()=>state.groups.flatMap(g=>g.servers);
-  const engine=()=>state.server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',WARP:'WireGuard'})[state.server?.protocol]||'Sing-box';
+  const engine=()=>demoEngine(state.server);
   function event(text){state.events.unshift(text);state.events.splice(30)}
   function option(label,items){
     choice(label,items,state.settings[label]||items[0],value=>{state.settings[label]=value});
@@ -848,7 +858,7 @@ function practice(ui,id,q){
     }else if(page==='Проверка'){
       if(!arg?.servers?.length){note('Нет серверов для проверки');jump('Серверы');return}
       note('Пример задержки без обращения к сети.');
-      arg.servers.forEach((s,i)=>button(s.name+' · '+[38,94,71][i]+' мс',()=>{state.server=s;open('VPN')}));
+      arg.servers.forEach((s,i)=>button(s.name+' · '+[38,94,71][i%3]+' мс',()=>{state.server=s;open('VPN')}));
     }else if(page==='App not supported'){
       note('В этом примере провайдер не принимает текущий User-Agent. Уточните у своего провайдера список поддерживаемых клиентов.');
       button('Изменить User-Agent',()=>open('Подписка',arg,true),true);
@@ -864,10 +874,16 @@ function practice(ui,id,q){
       jump('Цепочка');jump('Подмена ответов');
       }
       button('＋ Добавить правило',()=>open('Правило'),true);
+      if(!win&&state.settings['Группа маршрутов']==='Примеры'){
+        button('Проверить на схеме',()=>showRoutePreview(state),true);
+        option('Результат проверки БС',['Обычная сеть','БС обнаружены']);
+        jump('Авто');
+      }
       state.rules.forEach((r,index)=>{
         if(r.expires)return;
         const row=create('div','sim-server');
-        row.append(action((r.title?r.title+' · ':'')+r.name+' → '+r.target,()=>open('Правило',r)));
+        const context=[r.anubis?'Anubis':'',r.days,r.net==='Любая'?'':r.net,r.from?r.from+'–'+r.to:'',r.src==='Подписка'?r.src:''].filter(Boolean).join(' · ');
+        row.append(action((r.title?r.title+' · ':'')+r.name+' → '+r.target+(context?' · '+context:''),()=>open('Правило',r)));
         const before=state.rules.slice(0,index).findLastIndex(rule=>!rule.expires);
         if(before>=0){
           const up=action('↑',()=>{state.rules.splice(index,1);state.rules.splice(before,0,r);open('Маршруты',null,true)});
@@ -939,14 +955,32 @@ function practice(ui,id,q){
       listValues(arg?.name||'yandex.ru');
       let target=arg?.target||'Напрямую';
       choice('Выход',win?['VPN','Напрямую','Блок','Telegram WS','WARP','Zapret','ByeTube']:['VPN','Напрямую','Блок'],target,v=>target=v);
+      const advanced=state.settings.mixGroup?{enabled:true,...arg}:null;
+      if(advanced){
+        toggle('Правило включено',advanced,'enabled');
+        for(const [key,name,values] of [['onlyApp','Ограничить приложением',routeValues('Приложение')],['entry','Сервер входа',['Рига','Вена','Осло']],['exitNode','Сервер выхода',['Берлин','Стокгольм','Вена','Осло']]]){
+          const none='Не выбран';
+          choice(name,[none,...new Set([...values,advanced[key]].filter(Boolean))],advanced[key]||none,v=>advanced[key]=v===none?'':v);
+        }
+        for(const [key,name,values] of [['src','Источник',['MCRF','Подписка','Сервер']],['net','Сеть',['Любая','Wi-Fi','Мобильная']],['days','Дни',['Каждый день','Будни','Выходные','Пн','Вт','Ср','Чт','Пт','Сб','Вс']]]){
+          choice(name,values,advanced[key]||values[0],value=>advanced[key]=value==='Каждый день'?'':value);
+        }
+        for(const [key,name] of [['from','С'],['to','До']]){
+          const time=field(name,advanced[key]||'');time.type='time';time.oninput=()=>advanced[key]=time.value;
+        }
+      }
       const flags={reverse:!!arg?.reverse,separate:!!arg?.separate};if(!win)toggle('Инверсия адресов',flags,'reverse');
       let dns=arg?.dns||'По умолчанию';
       if(!win)toggle('Отдельный DNS маршрута',flags,'separate');
       choice('DNS',['По умолчанию','Cloudflare','Google'],dns,v=>dns=v);
       button('Сохранить',()=>{
         if(!input.value.trim()){input.focus();return}
-        const r=arg||{};r.name=input.value.trim();r.kind=kind;r.target=target;r.dns=win||flags.separate?dns:"По умолчанию";r.separate=flags.separate;r.reverse=flags.reverse;
-        if(!arg)state.rules.push(r);open('Маршруты',null,true);
+        const r=arg||{};if(advanced)Object.assign(r,advanced);r.name=input.value.trim();r.kind=kind;r.target=target;r.dns=win||flags.separate?dns:"По умолчанию";r.separate=flags.separate;r.reverse=flags.reverse;
+        if(kind==='Приложение')r.onlyApp='';
+        if(target!=='VPN')for(const key of ['entry','exitNode','autoNode','bs','rewrite'])delete r[key];
+        if(!arg)state.rules.push(r);
+        if(ui.close&&state.settings.mixGroup){ui.close();return}
+        open('Маршруты',null,true);
       },true);
       if(arg)button('Удалить',()=>{state.rules=state.rules.filter(r=>r!==arg);open('Маршруты',null,true)});
     }else if(page==='VPN'){
@@ -1052,7 +1086,7 @@ function practice(ui,id,q){
     }else if(page==='Anubis'){
       toggle('Оставлять VPN после выхода из приложения');
       note('Выберите приложения для автоматического включения VPN в примере.');
-      for(const app of ['Firefox','Chrome','Telegram','Почта'])toggle(app,state.settings,'Anubis '+app);
+      for(const app of routeValues('Приложение'))toggle(app,state.settings,'Anubis '+app);
       button('Проверить на схеме',()=>showRoutePreview(state));
     }else if(page==='Инвайт'){
       const input=field('Код приглашения','DEMO');
@@ -1184,9 +1218,11 @@ function practice(ui,id,q){
   ui.openPage=name=>{history.length=0;open(name)};
   return selectStep;
 }
+let openMixInPhone=false;
+document.getElementById('mixPhone').onclick=()=>{openMixInPhone=true;location.hash='app'};
 function realScreens(host,buttons,caption){
   const names={
-    'sub-1':'Серверы','sub-2':'Подписки','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
+    'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
     eye:'Глазик',assistant:'Помощник','guard-report':'Guard','web-hint':'Сайты и DNS','lock-hint':'Блокировка экрана',
     'vpn-start':'Соединение','vpn-controls':'Настройки VPN','vpn-tun':'Режим VPN',auto:'Авто',bs:'Белые списки',
     pattern:'Название сервера',patterns:'Шаблоны','classic-pattern':'Шаблоны Classic',vk:'VK TURN','vk-calls':'Звонки VK','vk-streams':'Потоки VK','turn-speed':'Потоки TURN','turn-more':'Параметры TURN',
@@ -1251,8 +1287,8 @@ function realScreens(host,buttons,caption){
   function showSettings(page,arg){
     const from=current;back.disabled=false;
     const sheet=create('div','phone-shot sheet-phone');
-    const inside=create('div','sheet-inside');
-    sheet.append(imageSource('steps/'+(from.startsWith('../')?'settings':from)+'.webp',''),inside);
+    const inside=create('div','sheet-inside');handsetStyle(inside,settings);
+    sheet.append(imageSource('steps/'+(from.startsWith('../')||from==='logs'?'settings':from)+'.webp',''),inside);
     frame.replaceChildren(sheet);
     practice({stage:inside,initial:page,arg,selected(){},screen:name=>caption.textContent=name,close:()=>go(from,false)},7,true);
   }
@@ -1272,21 +1308,6 @@ function realScreens(host,buttons,caption){
       menu(title,x,y,w,h,fn);
       if(value){const b=phone.lastChild;b.classList.add('live-value');b.textContent=value}
     };
-    if(file==='routes'){
-      for(const key of ['day','from','to','scheduleName'])delete draft[key];
-      label('Правила',71,492,100,34,'Правила · '+state.rules.filter(r=>!r.expires).length,()=>showSettings('Маршруты'));
-      menu('Расписание',119,28,92,32,visit('schedule'));
-      label('Группа маршрутов',95,101,94,31,settings['Группа маршрутов'],visit('groups'));
-      label('Привязать к подключению',42,144,16,16,settings.bound?'✓':'',()=>{settings.bound=!settings.bound;go(file,false)});
-      for(const [i,name] of ['Напрямую','VPN','RU-app'].entries())menu(name,63+i*72,261,64,34,()=>showSettings('Приложения'));
-      menu('Anubis',190,302,100,40,()=>showSettings('Anubis'));
-      menu('Подмена ответов для ru-app',81,302,101,40,()=>showSettings('Подмена ответов'));
-      label(rest,195,379,94,32,settings[rest]&&settings[rest]!=='VPN'?settings[rest]+' ▾':'',visit('fallback'));
-
-      menu('Временные правила',231,494,32,36,()=>showSettings('Временные правила'));
-      menu('Новое правило',192,494,32,38,()=>{Object.assign(draft,{name:'Новый маршрут',target:'VPN',list:'',server:''});go('rule')});
-      menu('Полученные правила',131,540,218,32,()=>showSettings('Полученные правила'));
-    }
     if(file==='fallback')exits.forEach((v,i)=>menu(v,188,423+i*36,137,34,()=>{
       settings[rest]=v;routingExamples.setFallback(v);go('routes',false);
     }));
@@ -1344,22 +1365,10 @@ function realScreens(host,buttons,caption){
       });
     }
 
-    if(file==='add-link'){
-      menu('Отмена',80,384,95,34,()=>go('sub-2'));
-      draft.url??='https://example.invalid/demo';
-      caption.textContent='Демо · используйте только адрес примера';
-      const url=field('Адрес примера','url',28,260,214,65,true);
-      menu('Добавить',192,384,100,36,()=>{
-        const match=/^https:\/\/example\.invalid\/([a-z0-9-]+)$/i.exec(url.value.trim());
-        if(!match){caption.textContent='Используйте https://example.invalid/demo. Не вводите личные данные.';return}
-        const g={name:match[1],source:'Подписка',agent:'MCRF',interval:'Вручную',url:url.value.trim(),servers:[{name:'Вена',protocol:'VLESS'},{name:'Осло',protocol:'Trojan'}]};
-        state.groups.unshift(g);showSettings('Подписка',g);
-      });
-    }
     phoneControls({phone,file,state,draft,go,showSettings,caption,menu});
     phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,names,variants});
-    if(['routes','route-layout','schedule','warp'].includes(file))
-      menu('Журнал',182,604,39,28,()=>showSettings('Журнал'));
+    if(['route-layout','schedule','warp'].includes(file))
+      menu('Журнал',182,604,39,28,()=>go('logs'));
   }
   const bsSwitch=[[218,115,'Автоопределение БС',false]];
   const switches={
@@ -1385,14 +1394,35 @@ function realScreens(host,buttons,caption){
   let current;
   const frame=create('div','play-frame'),back=action('Назад',()=>{
     const inner=frame.querySelector('.sheet-inside .sim-title button');
-    if(inner)inner.click();else go(history.pop(),false);
+    if(inner)inner.click();else if(!frame.querySelector('.phone-shot')?.closeOverlay?.())go(history.pop(),false);
   }),links=create('div','play-platform');
   links.append(back,action('Серверы',()=>go('sub-1')),action('Настройки',()=>go('settings')));
   const more=create('div','play-platform');
   more.append(action('Мои подключения',()=>showSettings('Серверы')),action('Проверить на схеме',()=>{
     showRoutePreview(state);
   }));
-  host.replaceChildren(frame,links,more);
+  function loadMix(){
+    let group=state.groupNames.find(g=>g===settings['Группа маршрутов']?settings.mixGroup:state.groupData.get(g)?.values.mixGroup);
+    const fresh=!group;
+    if(fresh){
+      group='Примеры';
+      for(let n=2;state.groupNames.includes(group);n++)group='Примеры '+n;
+      state.groupNames.push(group);
+    }
+    switchRouteGroup(state,group);
+    if(fresh||openMixInPhone){
+      const mix=routingExamples.mixForPhone();
+      for(const field of groupFields)delete settings[field];
+      for(const app of routeValues('Приложение')){delete settings[app];delete settings['Anubis '+app]}
+      state.rules=mix.rules;Object.assign(settings,mix.settings);
+    }
+    go('routes');
+    const chosen=state.rules.find(r=>r.sample===settings.previewSample);
+    const row=[...frame.querySelectorAll('.native-rules .route-row')][state.rules.indexOf(chosen)];
+    const body=frame.querySelector('.handset-routes');
+    if(row&&body)body.scrollTop=row.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight*.42;
+  }
+  more.append(action('8 примеров маршрутов',loadMix));host.replaceChildren(frame,links,more);
   function go(file,push=true){
     if(!names[file])return;
     caption.textContent=names[file];
@@ -1403,6 +1433,11 @@ function realScreens(host,buttons,caption){
     current=file;back.disabled=!history.length;
     const phone=create('div','phone-shot');
     if(['eye','assistant','guard-report','web-hint','lock-hint','backup-screen'].includes(file))phone.classList.add('samsung-full');
+    if(file==='routes')for(const key of ['day','from','to','scheduleName'])delete draft[key];
+    if(handset({phone,file,state,draft,go,showSettings,caption,variants,loadMix,showRoutePreview})){
+      phone.classList.add('interactive-phone');
+      frame.replaceChildren(phone);back.disabled=false;return;
+    }
     phone.append(imageSource((file.startsWith('../')?file.slice(3):'steps/'+file)+'.webp',names[file]));
     if(file.startsWith('../themes/')||file==='../classic2'){
       const temp=create('div');
@@ -1423,7 +1458,7 @@ function realScreens(host,buttons,caption){
     }
 
     for(const [a,to] of graph.get(file)||[]){
-      if(['settings','sub-1','sub-2','panelmenu','eye','add-link'].includes(file))continue;
+      if(file==='eye')continue;
       if(file==='assistant')continue;
       if(file==='vpn-start'&&to==='vpn-controls')continue;
       if(['domain','rule','rule-exits','groups','fallback','warp-list','times','schedule','routes'].includes(file)&&a.y<605)continue;
@@ -1450,9 +1485,14 @@ function realScreens(host,buttons,caption){
     const b=action(title,()=>{go(file);if(innerWidth<780)host.scrollIntoView({block:'center'})});
     b.dataset.file=file;buttons.append(b);
   }
+  frame.onkeydown=e=>{
+    if(e.key==='Escape'&&!back.disabled){e.preventDefault();back.click()}
+  };
   go('sub-1');
+  if(openMixInPhone){loadMix();openMixInPhone=false}
 }
 openPlayground=panel=>{
+  panel.syncPhoneMix=syncPhoneMix;
   let win=false,showFilm=false;
   const tabs=create('div','play-platform'),layout=create('div','play-layout'),controls=create('div','play-controls'),screen=create('div','play-device');
   const pages=create('div','play-pages'),filter=create('input'),video=create('video'),recordings=create('select'),caption=create('p','play-live');

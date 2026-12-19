@@ -1,14 +1,15 @@
 // The selected group's rules stay editable through both the image and the text editor.
 const baseRouteGroups=['VPN','БС','Авто VPN + БС'];
-const groupFields=['Остальной трафик','Сервер входа','Сервер выхода','Подмена ответов для ru-app','bound',
-  'Firefox','Chrome','Telegram','Почта','Время','Дни','Сеть','Только в выбранной сети','Название профиля'];
+const groupFields=['previewSample','mixGroup','Остальной трафик','Сервер входа','Сервер выхода','Подмена ответов для ru-app','bound',
+  'Время','Дни','Сеть','Только в выбранной сети','Название профиля','Приоритет источников','Результат проверки БС','Автовыбор','Тип выбора','Автоопределение БС'];
 function switchRouteGroup(state,next){
   const key='Группа маршрутов',current=state.settings[key]||'VPN';
   if(current===next)return;
-  state.groupData.set(current,{rules:state.rules,values:Object.fromEntries(groupFields.map(k=>[k,state.settings[k]]))});
+  const names=[...new Set([...groupFields,...routeValues('Приложение').flatMap(app=>[app,'Anubis '+app])])];
+  state.groupData.set(current,{rules:state.rules,values:Object.fromEntries(names.map(k=>[k,state.settings[k]]))});
   const group=state.groupData.get(next);
   state.rules=group?.rules||[];
-  for(const name of groupFields){
+  for(const name of names){
     if(group?.values[name]===undefined)delete state.settings[name];
     else state.settings[name]=group.values[name];
   }
@@ -362,68 +363,18 @@ function phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,nam
     const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;
     parent.append(b);return b;
   }
-  if(['settings','sub-1','panelmenu','eye'].includes(file)){
+  if(file==='eye'){
     jump('sub-1',35,601,58,32,'Главная');
     jump('routes',100,601,59,32);
-    open('Журнал',164,601,57,32);
+    jump('logs',164,601,57,32);
     jump('settings',233,601,64,32);
   }
-  if(file==='settings'){
-    const theme=variants[cfg.skin||0][0];
-    const skin='../themes/'+theme;
-    jump(skin,133,141,230,51,'Оформление');
-    for(const [key,y] of [['deploy',205],['behavior',268],['vpn-start',331],['updates',395],['expert-top',458]])jump(key,131,y,226,52);
-    jump('search',133,78,228,38,'Поиск по настройкам');
-    jump('panelmenu',260,285,18,40);
-    jump('recover',198,28,32,33);jump('invite',234,28,32,33);
+  if(file==='backup-screen'){
+    menu('Share',165,465,42,30,()=>{caption.textContent=state.backup?'Копия доступна в демо. Файл не передаётся.':'Сначала создайте резервную копию'});
+    open('Сброс настроек',215,465,45,30);
   }
-  if(file==='settings'||file==='backup-screen'){
-    const y=file==='settings'?552:465;
-    menu('Share',165,y,42,30,()=>{caption.textContent=state.backup?'Копия доступна в демо. Файл не передаётся.':'Сначала создайте резервную копию'});
-    open('Сброс настроек',215,y,45,30);
-  }
-  if(file==='sub-1'||file==='sub-2'){
-    const home=file==='sub-1';
-    const list=mount(home?'Мои подключения':'Управление подписками',home?'network-list':'manage-list');
-    const groups=state.groups.filter(g=>!g.hidden),subs=groups.filter(g=>g.source==='Подписка');
-    if(home){
-      const status=mount('Соединение','device-status');
-      row(status,(state.connected?'Подключено':'Отключено')+(state.server?' · '+state.server.name:''),()=>showSettings('VPN'));
-      jump('panelmenu',259,287,20,45);
-    }
-    const header=document.createElement('header');
-    header.textContent=home?'Подключения · '+groups.reduce((n,g)=>n+g.servers.length,0):'Подписки · '+subs.length;
-    row(header,'＋',()=>go('add-link')).setAttribute('aria-label','Добавить подключение');
-    row(header,'⋮',()=>showSettings('Серверы')).setAttribute('aria-label','Все серверы');
-    list.append(header);
-    if(!groups.length)row(list,'Добавить подключения',()=>showSettings('Импорт'));
-    for(const group of [...subs,...groups.filter(g=>!subs.includes(g))]){
-      const head=document.createElement('div');list.append(head);
-      if(subs.includes(group)){
-        row(head,(home?(group.collapsed?'›  ':'⌄  '):'')+group.name+' · '+group.servers.length,()=>{
-          if(home){group.collapsed=!group.collapsed;go(file,false)}else showSettings('Подписка',group);
-        });
-        row(head,'⋮',()=>showSettings('Подписка',group)).setAttribute('aria-label','Настройки подписки '+group.name);
-        if(!home||group.collapsed)continue;
-      }
-      for(const server of group.servers){
-        const line=document.createElement('div');list.append(line);
-        row(line,server.name+' · '+server.protocol,()=>{
-          if(state.server!==server)state.connected=false;
-          state.server=server;go('sub-1',false);
-        }).setAttribute('aria-pressed',String(state.server===server));
-        row(line,'✎',()=>showSettings('Редактор',server)).setAttribute('aria-label','Изменить '+server.name);
-      }
-    }
-    if(state.groups.some(g=>g.hidden))row(list,'Скрытые подключения',()=>showSettings('Скрытые подключения'));
-    const bar=document.createElement('footer');list.append(bar);
-    if(home)row(bar,'Подписки · '+subs.length,()=>go('sub-2')).setAttribute('aria-label','Подписки');
-    else{
-      row(bar,'Закрыть',()=>go('sub-1'));row(bar,'Добавить',()=>go('add-link'));
-    }
-  }
-  if(file==='eye'||file==='panelmenu'){
-    const y=file==='eye'?188:186;
+  if(file==='eye'){
+    const y=188;
     open('VPN',251,y,30,37);
     jump('add-link',251,y+31,31,24);
     open('Проверка',251,y+57,31,25,state.groups[0]);
@@ -436,12 +387,8 @@ function phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,nam
     jump('assistant',251,y+162,31,24,'Помощник');
     jump('auto',251,y+193,31,29);jump('groups',251,y+222,31,26);
     jump('settings',120,25,196,26);
-    if(file==='panelmenu'){
-      for(const [i,key] of ['../themes/classic','deploy','behavior','vpn-start','updates','expert-top'].entries())jump(key,115,141+i*63,188,47);
-    }else{
       jump('panel',109,317,197,38);
       for(const [i,name] of ['VPN','Прокси','WARP','VK TURN','Движки','БС','Telegram WS'].entries())open(name,76+i%2*87,123+Math.floor(i/2)*42,83,32);
-    }
   }
   if(file==='assistant'){
     jump('eye',235,70,30,32,'Закрыть');

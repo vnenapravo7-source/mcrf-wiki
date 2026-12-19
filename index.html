@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=workspace11">
-  <link rel="stylesheet" href="demo.css?v=workspace11">
-  <link rel="stylesheet" href="motion.css?v=workspace11">
+  <link rel="stylesheet" href="wiki.css?v=mix13">
+  <link rel="stylesheet" href="demo.css?v=mix13">
+  <link rel="stylesheet" href="motion.css?v=mix13">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -93,6 +93,16 @@
       <label class="policy">Правила<select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select></label>
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
+    <section id="mix" aria-label="Примеры в одной группе">
+      <div id="mixTabs"></div>
+      <button id="mixStart" hidden>Открыть 8 примеров вместе</button>
+      <div id="mixOptions" hidden>
+        <label>Автоопределение БС<select id="mixBS"><option>Обычная сеть</option><option>БС обнаружены</option><option value="">Выкл</option></select></label>
+        <label>Автовыбор<select id="mixAuto"><option>По задержке</option><option>По порядку</option><option value="">Вручную</option></select></label>
+        <button id="mixEdit">Изменить правило</button>
+        <button id="mixPhone">В демо телефона</button>
+      </div>
+    </section>
     <form id="trace">
       <label>Домен или IP<select id="destination"><option value="">Любой адрес</option><option selected>youtube.com</option><option>yandex.ru</option><option>web.telegram.org</option><option>github.com</option><option>google.com</option><option>vk.com</option><option>discord.com</option><option>wikipedia.org</option><option>twitch.tv</option><option>netflix.com</option><option>mail.ru</option><option>rutube.ru</option><option>example.org</option><option>192.0.2.10</option><option>198.51.100.25</option><option>203.0.113.8</option><option value="other">Свой адрес…</option></select></label>
       <label>Приложение<select id="client"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
@@ -125,9 +135,11 @@
       <small>Пустые поля не ограничивают правило. Без условий оно действует на весь трафик.</small>
       <button>Сохранить</button><button type="button" id="dismissRule">Отмена</button>
     </form>
+    <button id="mixRules" type="button" aria-controls="ruleList" hidden></button>
     <div id="ruleList"></div>
     <h2 id="caseName"></h2>
     <div id="routeReason" aria-live="polite"></div>
+    <div id="mixInfo" hidden></div>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div>
       <div id="fallbackLane" aria-live="polite">
         <span>Остальной трафик<small id="restReason"></small></span>
@@ -157,12 +169,13 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=workspace11"></script>
-  <script src="library.js?v=workspace11"></script>
-  <script src="motion.js?v=workspace11"></script>
-  <script src="phone-controls.js?v=workspace11"></script>
-  <script src="demo.js?v=workspace11"></script>
-  <script src="route.js?v=workspace11"></script>
-  <script src="wiki.js?v=workspace11"></script>
+  <script src="downloads.js?v=mix13"></script>
+  <script src="library.js?v=mix13"></script>
+  <script src="motion.js?v=mix13"></script>
+  <script src="phone-controls.js?v=mix13"></script>
+  <script src="handset.js?v=mix13"></script>
+  <script src="demo.js?v=mix13"></script>
+  <script src="route.js?v=mix13"></script>
+  <script src="wiki.js?v=mix13"></script>
 </body>
 </html>
