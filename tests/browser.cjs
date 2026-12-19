@@ -89,15 +89,30 @@ async function check(p, base) {
   await p.click('#ruleList div:first-child button:first-child');
   await p.selectOption('[name=onlyApp]','Chrome');
   await p.selectOption('[name=net]','Wi-Fi');
-  await p.fill('[name=from]','22:00');
-  await p.fill('[name=to]','05:00');
+  await p.selectOption('#fromChoices','22:00');
+  await p.selectOption('#toChoices','05:00');
   await p.click('#ruleEditor button:first-of-type');
   assert.deepEqual(await stages(),Array.from({length:13},(_,i)=>i));
-  await p.fill('#atTime','12:00');
+  await p.selectOption('#atTimeChoices','12:00');
   await p.locator('#atTime').dispatchEvent('change');
   assert.deepEqual(await stages(),[0,1,2,9,12]);
   await p.click('#ruleList div:first-child button:last-child');
   assert.deepEqual(await stages(),[0,1,9,12]);
+  await p.click('#newRule');
+  assert.equal(await p.inputValue('[name=target]'),'VPN');
+  assert((await p.locator('#ruleValue option').count())>=12);
+  await p.selectOption('[name=kind]','IPv4 / CIDR');
+  await p.selectOption('#ruleValue','192.0.2.0/24');
+  await p.selectOption('[name=kind]','Домен');
+  await p.selectOption('#ruleValue','*');
+  await p.fill('[name=key]','test.example.org');
+  await p.selectOption('[name=target]','Напрямую');
+  assert(await p.locator('[name=entry]').isHidden());
+  await p.click('#ruleEditor button:first-of-type');
+  assert.equal(await p.textContent('#caseName'),'Chrome · test.example.org → Напрямую');
+  await p.click('#ruleList div:first-child button:first-child');
+  assert.equal(await p.inputValue('[name=key]'),'test.example.org');
+  await p.click('#restore');
   // Queue a disclosure event in the same turn as a new deep link.
   await p.goto(base+'#faq');
   await p.waitForSelector('.answers summary');
@@ -325,12 +340,13 @@ async function check(p, base) {
     await p.click('#nextHop');
   }
   await p.click('#newRule');
+  await p.selectOption('#ruleEditor [name=target]','Напрямую');
   await p.click('#ruleEditor button:first-of-type');
   assert.equal(await p.textContent('#caseName'),'example.org → Напрямую');
   assert.equal(await p.locator('#journey button:visible').count(),4);
   await p.click('#newRule');
   await p.selectOption('#ruleEditor [name=kind]',{label:'Приложение'});
-  await p.fill('#ruleEditor [name=key]','Chrome');
+  await p.selectOption('#ruleValue','Chrome');
   await p.selectOption('#ruleEditor [name=target]',{label:'Блок'});
   await p.click('#ruleEditor button:first-of-type');
   assert.match(await p.textContent('#caseName'),/Блок$/);
@@ -349,7 +365,7 @@ async function check(p, base) {
     }
     await p.locator('.sim-nav button').nth(2).click();
     await p.locator('.sim-body').getByText('＋ Добавить правило',{exact:true}).click();
-    await p.locator('.sim-body input').fill('github.com');
+    await p.selectOption('.sim-body .sim-condition','github.com');
     await p.locator('.sim-body').getByText('Сохранить',{exact:true}).click();
     await p.locator('.sim-body').getByText('github.com → Напрямую',{exact:true}).click();
     await p.locator('.sim-body').getByText('Удалить',{exact:true}).click();
@@ -384,6 +400,14 @@ async function check(p, base) {
       if(!img)throw Error('Missing screen '+b.textContent);
       await img.decode();
       if(!img.naturalWidth)throw Error('Invalid image '+b.textContent);
+      const phone=img.closest('.phone-shot');
+      if(!phone)continue;
+      phone.scrollIntoView({block:'center',behavior:'instant'});
+      for(const field of phone.querySelectorAll('select.screen-field,input.screen-field,.live-area,.real-toggle,.live-input:not([hidden])')){
+        const box=field.getBoundingClientRect();
+        const top=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+        if(!field.contains(top))throw Error('Blocked control '+b.dataset.file+' '+field.title+' by '+top?.title);
+      }
     }
   });
   await p.click('[data-file="sub-1"]');
@@ -399,6 +423,18 @@ async function check(p, base) {
   assert.notEqual(await sw.getAttribute('aria-pressed'),prior);
   const phoneClick=name=>p.locator('.play-frame .live-area[aria-label="'+name+'"]').click({timeout:4000});
   await p.click('[data-file="routes"]');
+  await phoneClick('Добавить группу');
+  await p.fill('.route-group-dialog input','Работа');
+  await p.click('.route-group-dialog button:last-child');
+  assert.match(await p.textContent('.live-area[aria-label="Правила"]'),/0$/);
+  await phoneClick('Изменить группу');
+  await p.fill('.route-group-dialog input','Офис');
+  await p.click('.route-group-dialog button:last-child');
+  await phoneClick('Группа маршрутов');
+  await phoneClick('VPN');
+  assert.match(await p.textContent('.live-area[aria-label="Правила"]'),/1$/);
+  await phoneClick('Группа маршрутов');
+  await p.selectOption('.play-frame [aria-label="Мои группы"]','Офис');
   await phoneClick('Остальной трафик');
   await phoneClick('Напрямую');
   assert.match(await p.textContent('.live-area[aria-label="Остальной трафик"]'),/Напрямую/);
@@ -420,12 +456,52 @@ async function check(p, base) {
   await phoneClick('Добавить');
   await p.waitForSelector('.play-frame .sim-app');
   assert.equal(await p.textContent('.play-live'),'Подписка');
+  const screenSelect=(label,value)=>p.locator('.play-frame select[aria-label="'+label+'"]').selectOption(value);
+  await p.click('[data-file="dns"]');
+  await screenSelect('DNS прямого выхода','Google');
+  await p.click('[data-file="dns-after"]');
+  assert.equal(await p.inputValue('.play-frame select[aria-label="DNS прямого выхода"]'),'Google');
+  await p.click('[data-file="vk"]');
+  await p.check('.play-frame input[value="Аккаунт VK"]');
+  await p.click('[data-file="times"]');
+  await screenSelect('Ограничить сеть','Дом');
+  await screenSelect('День недели','Будни');
+  await screenSelect('Начало интервала','08:30');
+  await screenSelect('Конец интервала','Вручную…');
+  await p.fill('.play-frame input[aria-label="До"]','19:15');
+  await phoneClick('Сохранить');
+  await p.click('[data-file="times"]');
+  for(const [key,value] of [['Начало интервала','08:30'],['Конец интервала','19:15'],['День недели','Будни'],['Ограничить сеть','Дом']]){
+    assert.equal(await p.inputValue('.play-frame select[aria-label="'+key+'"]'),value);
+  }
+  await p.click('[data-file="routes"]');
+  await screenSelect('Сервер входа','Берлин');
+  await screenSelect('Сервер выхода','Стокгольм');
+  await phoneClick('Новое правило');
+  await phoneClick('Свой список');
+  await screenSelect('Добавить адрес','github.com');
+  assert.equal(await p.inputValue('.play-frame textarea'),'github.com');
+  await phoneClick('Сохранить');
+  await p.locator('#playground').getByText('Проверить на схеме',{exact:true}).click();
+  await p.waitForSelector('#journey [data-stage="6"]');
+  assert.match(await p.textContent('#caseName'),/github.com → VPN/);
+  assert.equal(await p.inputValue('#atTimeChoices'),'08:30');
+  await p.click('#ruleList div:first-child button:first-child');
+  assert.equal(await p.inputValue('#ruleEditor [name=exitNode]'),'Стокгольм');
+  await p.goto(base+'#app');
+  await p.click('[data-file="extra-modules"]');
+  await phoneClick('WDTT');
+  await p.locator('.play-frame .sim-body').getByText('Установить',{exact:true}).click();
+  assert.match(await p.textContent('.play-frame .sim-body'),/✓ WDTT/);
   await p.locator('#playground').getByText('Windows',{exact:true}).click();
   await p.waitForSelector('.desktop-frame video');
   for(const b of await p.locator('.play-pages button').all()){
     await b.click();
     await p.waitForFunction(()=>document.querySelector('.desktop-frame video').readyState>=2);
   }
+  await p.selectOption('[aria-label="Разделы Windows"]','21');
+  assert.equal(await p.textContent('.play-live'),'Журнал');
+  await p.selectOption('[aria-label="Разделы Windows"]','');
   await p.locator('#playground').getByText('Изменить настройки',{exact:true}).click();
   await p.waitForSelector('.play-device .sim-windows');
   await p.locator('#playground').getByText('К экрану Windows',{exact:true}).click();

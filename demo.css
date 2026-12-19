@@ -241,3 +241,19 @@ dialog>button{background:var(--bg);flex:none}
 .play-device>.play-platform+.play-platform{margin-top:7px}
 .play-frame>.sim-app{margin:8px auto}
 .play-frame>.sim-app .sim-body{height:clamp(280px,49svh,640px)}
+
+.play-device .phone-shot .screen-field{position:absolute;z-index:7;min-width:0;min-height:0;margin:0;padding:0 1.3cqw;font:400 3.35cqw/1.1 system-ui,sans-serif;letter-spacing:normal;color:#f8f2ff;color-scheme:dark;background-color:#30293e;border:1px solid #cbb9f844;border-radius:2.1cqw;box-sizing:border-box;cursor:pointer;accent-color:#c3a9e3}
+.play-device .phone-shot input.screen-field{padding:0}
+.play-device .phone-shot .screen-field:focus-visible{outline:2px solid #dfcdff;outline-offset:1px}
+.play-device .phone-shot .screen-field:hover{border-color:#dac4fe}
+.play-device .phone-shot .screen-field option{color:#faf6ff;background:#272334;font:400 15px system-ui}
+.play-device .phone-shot .real-toggle{z-index:8}
+ .phone-shot output.screen-field{background:#382e4a;display:grid;place-items:center}
+.play-device .phone-shot input[type=range].screen-field{background:#2c293a}
+
+.route-group-dialog{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:3cqw;align-content:center;z-index:20;background:#0b0b17bb;color:#f8f2ff;padding:8cqw;backdrop-filter:blur(4px)}
+.route-group-dialog :is(strong,input){grid-column:1/-1}
+.route-group-dialog strong{font:500 6cqw system-ui;text-align:left}
+.route-group-dialog :is(input,button){border:1px solid #62596e;color:#f8f2ff;background:#2c293a;font:400 4.1cqw system-ui;padding:4cqw 2cqw;min-height:0;border-radius:4cqw}
+.route-group-dialog button:last-child{background:#ccb7ef;color:#21182e}
+.phone-shot .live-value{overflow:hidden;text-overflow:ellipsis}

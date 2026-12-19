@@ -556,7 +556,7 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 #network #ruleEditor:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));background:var(--layer);border-radius:var(--radius);padding:18px}
 #ruleEditor :is(strong,small){grid-column:1/-1}
 #ruleEditor small{color:var(--muted);line-height:1.6}
-#ruleEditor label:has([name=key]){grid-column:span 2}
+#ruleEditor .rule-key,#customKey{grid-column:span 2}
 #network :is(#trace,#ruleEditor,#labHead) label:not([hidden]),#network .policy{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:0}
 #network :is(#trace,#ruleEditor) label:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 #network :is(select,input:not([type=checkbox])){box-sizing:border-box;font:inherit;color:var(--fg);background-color:var(--bg);border:1px solid var(--rail);border-radius:var(--soft);min-width:0;height:44px;padding:0 12px;transition:border-color .16s}
@@ -586,7 +586,7 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 }
 @container(max-width:540px){
  #network #ruleEditor:not([hidden]){padding:10px}
- #network #ruleEditor label:has(select){grid-column:1/-1}
+ #network #ruleEditor label:has(select):not(:has(input[type=time])){grid-column:1/-1}
  #network :is(#trace,#ruleEditor) :is(input,select){font-size:16px;padding-left:7px}
  #network #ruleList button:first-child{flex-basis:100%}
  #network #labHead label{flex-wrap:wrap;justify-content:space-between;width:100%}
@@ -597,7 +597,7 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 }
 @container(max-width:340px){
  #network :is(#trace,#ruleEditor):not([hidden]){grid-template-columns:minmax(0,1fr)}
- #ruleEditor label:has([name=key]){grid-column:1/-1}
+ #ruleEditor .rule-key,#customKey{grid-column:1/-1}
 }
 
 #fallbackLane{display:flex;align-items:center;justify-content:space-between;font-size:clamp(13px,1.15vw,16px);min-height:66px;gap:26px;position:relative}
@@ -609,3 +609,16 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 
 #network #wires .stop,#fallbackLane[data-exit="Блок"] #restEnd{color:color-mix(in srgb,#f65056 68%,var(--fg))}
 @media(max-width:420px){#fallbackLane{font-size:12px;gap:21px}#restEnd{gap:4px}#restEnd svg{width:18px;height:18px}}
+
+#network select option{background:var(--bg);color:var(--fg)}
+#network [hidden]{display:none!important}
+
+@container(min-width:851px){
+  #network #ruleEditor:not([hidden]){grid-template-columns:repeat(12,minmax(0,1fr))}
+  #network #ruleEditor label{grid-column:span 4}
+  #network #ruleEditor :is(label:has([name=target]),label:has([name=net]),label:has([name=onlyApp])){grid-column:span 3}
+  #network #ruleEditor label:has(input[type=time]){grid-column:span 2}
+  #network #ruleEditor label:has([name=net]){grid-column:span 2}
+  #network #ruleEditor #customKey{grid-column:1/-1}
+  #network #ruleEditor button{grid-column:span 3}
+}

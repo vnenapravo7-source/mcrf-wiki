@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=field8">
-  <link rel="stylesheet" href="demo.css?v=field8">
-  <link rel="stylesheet" href="motion.css?v=field8">
+  <link rel="stylesheet" href="wiki.css?v=fields10">
+  <link rel="stylesheet" href="demo.css?v=fields10">
+  <link rel="stylesheet" href="motion.css?v=fields10">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -106,23 +106,24 @@
       <strong id="editTitle"></strong>
       <label>Источник<select name="src"><option>MCRF</option><option>Подписка</option><option>Сервер</option></select></label>
       <label>Тип<select name="kind"><option>Домен</option><option>Приложение</option><option>IPv4 / CIDR</option></select></label>
-      <label>Значение<input name="key" list="addresses" placeholder="Любое значение"></label>
+      <label class="rule-key"><span id="keyLabel">Домен</span><select id="ruleValue"></select></label>
+      <label id="customKey" hidden>Своё значение<input name="key" maxlength="253" autocomplete="off"></label>
       <label>Выход<select name="target"><option>VPN</option><option>Напрямую</option><option>Блок</option></select></label>
       <label>Сеть<select name="net"><option>Любая</option><option>Wi-Fi</option><option>Мобильная</option></select></label>
       <label>С<input name="from" type="time"></label><label>До<input name="to" type="time"></label>
       <label>Приложение<select name="onlyApp"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
-      <strong>Дополнительно для VPN</strong>
+      <strong id="vpnHeading">Дополнительно для VPN</strong>
       <label>Авто-БС<select name="bs"><option value="">Не проверять</option><option>БС обнаружены</option><option>Обычная сеть</option></select></label>
-      <label>Автовыбор<select name="autoNode"><option value="">Вручную</option><option>По задержке</option></select></label>
+      <label>Автовыбор<select name="autoNode"><option value="">Вручную</option><option>По задержке</option><option>Последовательно выбранные</option></select></label>
       <label>Сервер входа<select name="entry"><option value="">Без входа</option><option>Рига</option><option>Варшава</option></select></label>
       <label>Anubis<select name="anubis"><option value="">Выкл</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
       <label>Сервер выхода<select name="exitNode"><option value="">Не задан</option><option>Берлин</option><option>Стокгольм</option></select></label>
       <label>Подмена ответа<select name="rewrite"><option value="">Выкл</option><option>Для RU-app</option></select></label>
-      <small>В демо параметры подключения собраны здесь. Для прямого выхода и блокировки настройки VPN пропускаются.</small>
+      <small>Для настройки Anubis, серверов и подмены ответа выберите выход «VPN».</small>
       <small>Пустые поля не ограничивают правило. Без условий оно действует на весь трафик.</small>
       <button>Сохранить</button><button type="button" id="dismissRule">Отмена</button>
     </form>
-    <datalist id="apps"><option>Firefox</option><option>Chrome</option><option>Telegram</option><option>Почта</option></datalist><datalist id="addresses"></datalist><div id="ruleList"></div>
+    <div id="ruleList"></div>
     <h2 id="caseName"></h2>
     <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div>
       <div id="fallbackLane" aria-live="polite">
@@ -153,11 +154,12 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=field8"></script>
-  <script src="library.js?v=field8"></script>
-  <script src="motion.js?v=field8"></script>
-  <script src="demo.js?v=field8"></script>
-  <script src="route.js?v=field8"></script>
-  <script src="wiki.js?v=field8"></script>
+  <script src="downloads.js?v=fields10"></script>
+  <script src="library.js?v=fields10"></script>
+  <script src="motion.js?v=fields10"></script>
+  <script src="phone-controls.js?v=fields10"></script>
+  <script src="demo.js?v=fields10"></script>
+  <script src="route.js?v=fields10"></script>
+  <script src="wiki.js?v=fields10"></script>
 </body>
 </html>

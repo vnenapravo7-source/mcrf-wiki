@@ -66,7 +66,57 @@ const routingExamples=(()=>{
     own.value=destination.value==='other'?value:'';
     get('ownAddress').hidden=destination.value!=='other';
   }
-  for(const opt of [...destination.options].slice(1,-1))get('addresses').append(new Option(opt.value,opt.value));
+  const valueMenu=get('ruleValue'),keyInput=lab.elements.key;
+  const appMenus=[get('client'),lab.elements.onlyApp,lab.elements.anubis];
+  function addApp(name){
+    for(const menu of appMenus)if(![...menu.options].some(o=>o.value===name))menu.add(new Option(name,name));
+  }
+  for(const name of ['YouTube','Яндекс Браузер','WhatsApp','Discord','VK','GitHub','Карты','Банк'])addApp(name);
+  for(const name of ['entry','exitNode']){
+    const menu=lab.elements[name];
+    for(const v of ['Берлин','Стокгольм','Рига','Варшава','Осло','Вена'])
+      if(![...menu.options].some(o=>o.value===v))menu.add(new Option(v,v));
+  }
+  function populateKeys(value=''){
+    const kind=lab.elements.kind.value,app=kind==='Приложение',cidr=kind==='IPv4 / CIDR';
+    const values=routeValues(kind);
+    get('keyLabel').textContent=app?'Приложение':cidr?'IPv4 или подсеть':'Домен';
+    valueMenu.replaceChildren(new Option(app?'Любое приложение':cidr?'Любой адрес':'Любой домен',''),
+      ...values.map(v=>new Option(v,v)),new Option(app?'Другое приложение…':cidr?'Свой IP или CIDR…':'Свой домен…','*'));
+    valueMenu.value=value&&!values.includes(value)?'*':value;
+    keyInput.value=value;keyInput.placeholder=app?'Название приложения':cidr?'192.0.2.0/24':'example.org';
+    get('customKey').hidden=valueMenu.value!=='*';
+    keyInput.required=!get('customKey').hidden;
+    keyInput.setCustomValidity('');
+  }
+  valueMenu.onchange=()=>{
+    const own=valueMenu.value==='*';
+    keyInput.setCustomValidity('');
+    keyInput.value=own?'':valueMenu.value;
+    get('customKey').hidden=!own;
+    keyInput.required=own;
+    if(own)keyInput.focus();
+  };
+  const timeFields=[get('atTime'),lab.elements.from,lab.elements.to].map(input=>{
+    const menu=document.createElement('select');
+    menu.id=(input.id||input.name)+'Choices';menu.setAttribute('aria-label',input.parentElement.textContent.trim());
+    menu.add(new Option('Любое',''));
+    for(let i=0;i<48;i++){
+      const time=String(Math.floor(i/2)).padStart(2,'0')+(i%2?':30':':00');
+      menu.add(new Option(time,time));
+    }
+    menu.add(new Option('Своё время…','*'));
+    input.before(menu);
+    menu.onchange=e=>{
+      e.stopPropagation();
+      input.hidden=menu.value!=='*';
+      input.value=input.hidden?menu.value:'';
+      if(!input.hidden)input.focus();
+      else input.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    return ()=>{menu.value=[...menu.options].some(o=>o.value===input.value)?input.value:'*';input.hidden=menu.value!=='*'};
+  });
+  timeFields[0]();
   function seed(){
     const [,site,,local,remote]=cases[selected];
     const make=(src,key,target)=>({src,key,target,kind:'Домен',net:'Любая',from:'',to:'',enabled:true});
@@ -86,43 +136,43 @@ const routingExamples=(()=>{
   }
   function edit(r){
     editing=r;lab.reset();lab.hidden=false;
-    const init=r||{src:'MCRF',key:address(),kind:ip(address())?'IPv4 / CIDR':'Домен',target:'Напрямую',net:'Любая',from:'',to:''};
+    const init=r||{src:'MCRF',key:address(),kind:ip(address())?'IPv4 / CIDR':'Домен',target:'VPN',net:'Любая',from:'',to:''};
     for(const k of Object.keys(init))if(lab.elements.namedItem(k))lab.elements.namedItem(k).value=init[k];
     get('editTitle').textContent=r?'Изменить правило':'Новое правило';
-    lab.elements.key.setCustomValidity('');
-    lab.elements.key.setAttribute('list',init.kind==='Приложение'?'apps':'addresses');
-    updateFields();lab.elements.key.focus();
+    populateKeys(init.key);
+    timeFields.slice(1).forEach(sync=>sync());
+    updateFields();valueMenu.focus({preventScroll:true});
   }
   function updateFields(){
-    lab.elements.onlyApp.disabled=lab.elements.kind.value==='Приложение';
-    lab.elements.onlyApp.parentElement.hidden=lab.elements.onlyApp.disabled;
-    for(const k of Object.values(extra))lab.elements[k].disabled=lab.elements.target.value!=='VPN';
+    const app=lab.elements.kind.value==='Приложение',vpn=lab.elements.target.value==='VPN';
+    lab.elements.onlyApp.disabled=app;
+    lab.elements.onlyApp.parentElement.hidden=app;
+    get('vpnHeading').hidden=!vpn;
+    lab.querySelector('small').hidden=vpn;
+    for(const k of Object.values(extra)){
+      const menu=lab.elements[k];menu.disabled=!vpn;menu.parentElement.hidden=!vpn;
+    }
   }
   lab.elements.target.onchange=updateFields;
-  lab.elements.kind.addEventListener('change',updateFields);
   get('newRule').onclick=()=>edit(null);
   get('dismissRule').onclick=()=>lab.hidden=true;
-  lab.elements.kind.onchange=()=>lab.elements.key.value=lab.elements.kind.value==='Приложение'?get('client').value:lab.elements.kind.value==='Домен'?address():'192.0.2.0/24';
-  lab.elements.key.oninput=()=>lab.elements.key.setCustomValidity('');
-  lab.elements.kind.addEventListener('change',()=>{
-    lab.elements.key.setCustomValidity('');
-    lab.elements.key.setAttribute('list',lab.elements.kind.value==='Приложение'?'apps':'addresses');
-  });
-  lab.elements.key.onchange=()=>{
-    if(lab.elements.kind.value!=='Приложение'&&lab.elements.key.value)
-      lab.elements.kind.value=ip(lab.elements.key.value.split('/')[0])?'IPv4 / CIDR':'Домен';
+  lab.elements.kind.onchange=()=>{
+    const app=lab.elements.kind.value==='Приложение',cidr=lab.elements.kind.value==='IPv4 / CIDR';
+    populateKeys(app?get('client').value:cidr?(ip(address())?address():'192.0.2.0/24'):ip(address())?'':address());
+    updateFields();
   };
+  keyInput.oninput=()=>keyInput.setCustomValidity('');
   lab.onsubmit=e=>{
     e.preventDefault();
     const r={onlyApp:'',...Object.fromEntries(Object.values(extra).map(k=>[k,''])),...Object.fromEntries(new FormData(lab))};r.key=r.key.trim();
     const [addr,bits='32']=r.key.split('/');
-    if(r.key&&(r.kind==='IPv4 / CIDR'?(!ip(addr)||!/^[0-9]{1,2}$/.test(bits)||+bits>32||r.key.split('/').length>2):r.kind==='Домен'&&(!/^[a-zа-яё0-9.-]+$/i.test(r.key)||ip(r.key)))){
+    if((valueMenu.value==='*'&&!r.key)||r.key&&(r.kind==='IPv4 / CIDR'?(!ip(addr)||!/^[0-9]{1,2}$/.test(bits)||+bits>32||r.key.split('/').length>2):r.kind==='Домен'&&(!/^[a-zа-яё0-9.-]+$/i.test(r.key)||ip(r.key)))){
       lab.elements.key.setCustomValidity('Проверьте значение. Примеры — youtube.com, Firefox или 192.0.2.0/24.');lab.reportValidity();return
     }
     if(editing)Object.assign(editing,r);else rules.unshift({...r,enabled:true});
-    if(r.key&&!editing){
+    if(r.key){
       if(r.kind==='Приложение'){
-        if(![...get('client').options].some(o=>o.value===r.key))get('client').append(new Option(r.key,r.key));
+        addApp(r.key);
         get('client').value=r.key;
       }else setAddress(r.key.split('/')[0]);
     }
@@ -309,7 +359,7 @@ const routingExamples=(()=>{
       if(r?.onlyApp)hints[8]='Запрос от '+r.onlyApp+' соответствует условию правила.';
       if(r){
         hints[4]=r.bs==='БС обнаружены'?'Проверка сети выбрала группу БС.':'Проверка сети оставила обычную группу VPN.';
-        hints[5]='В выбранной группе сравниваем два узла. Выбран узел с задержкой 38 мс вместо 94 мс.';
+        hints[5]=r.autoNode==='Последовательно выбранные'?'Проверяем узлы в порядке списка до первого доступного.':'В выбранной группе сравниваем два узла. Выбран узел с задержкой 38 мс вместо 94 мс.';
         hints[6]='Первый сервер цепочки — '+r.entry+'.';
         hints[7]='Anubis настроен на запуск VPN для '+r.anubis+'. '+(custom.app===r.anubis?'Приложение совпало.':'В этом запросе автозапуск не срабатывает.');
         hints[10]='Трафик покидает туннель через сервер «'+r.exitNode+'».';
@@ -390,7 +440,7 @@ const routingExamples=(()=>{
   new ResizeObserver(draw).observe(get('network'));
   function animate(){requestAnimationFrame(draw)}
   function render(){
-    map.replaceChildren();exercise();drawRules();
+    timeFields[0]();map.replaceChildren();exercise();drawRules();
     get('tunnel').setAttribute('aria-pressed',!direct);get('direct').setAttribute('aria-pressed',direct);
     used.clear();
     const [,result]=example();
@@ -431,7 +481,7 @@ const routingExamples=(()=>{
     get('restExit').value=exit;render();
   },preview(items,settings){
     get('restore').click();
-    rules=items.map(r=>({src:'MCRF',kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
+    rules=items.map(r=>({src:'MCRF',exitNode:r.exitNode,kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
     for(const app of ['Firefox','Chrome','Telegram','Почта']){
       if(['VPN','Напрямую','Блок'].includes(settings[app]))rules.unshift({src:'MCRF',kind:'Приложение',key:app,target:settings[app],enabled:true,net:'Любая',from:'',to:''});
     }
@@ -443,9 +493,9 @@ const routingExamples=(()=>{
       r.anubis=['Chrome','Firefox','Telegram','Почта'].find(a=>settings['Anubis '+a]&&(r.kind!=='Приложение'||r.key===a))||'';
       if(settings['Подмена ответов для ru-app'])r.rewrite='Для RU-app';
       if(settings['Автоопределение БС'])r.bs='Обычная сеть';
-      if(settings['Автовыбор'])r.autoNode='По задержке';
+      if(settings['Автовыбор'])r.autoNode=settings['Тип выбора']==='Последовательно выбранные'?'Последовательно выбранные':'По задержке';
       for(const [k,name] of [['entry','Сервер входа'],['exitNode','Сервер выхода']]){
-        const v=settings[name];
+        const v=(k==='exitNode'&&r.exitNode)||settings[name];
         if(v&&v!=='Не выбран'){
           const select=lab.elements[k];
           if(![...select.options].some(o=>o.value===v))select.add(new Option(v,v));
@@ -454,7 +504,7 @@ const routingExamples=(()=>{
       }
     }
     const first=rules[0];
-    if(first?.kind==='Приложение')get('client').value=first.key;
+    if(first?.kind==='Приложение'){addApp(first.key);get('client').value=first.key}
     else if(first)setAddress(first.key.split('/')[0]);
     get('restExit').value=settings['Остальной трафик']||'VPN';
     testRoute();
