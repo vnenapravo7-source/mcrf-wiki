@@ -124,7 +124,12 @@
     </form>
     <datalist id="apps"><option>Firefox</option><option>Chrome</option><option>Telegram</option><option>Почта</option></datalist><datalist id="addresses"></datalist><div id="ruleList"></div>
     <h2 id="caseName"></h2>
-    <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div></div>
+    <div class="canvas"><svg id="wires" aria-hidden="true"></svg><div id="journey" role="group" aria-label="Путь трафика"></div>
+      <div id="fallbackLane" aria-live="polite">
+        <span>Остальной трафик<small id="restReason"></small></span>
+        <span id="restEnd"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></span>
+      </div>
+    </div>
     <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p><button id="nextHop" hidden>Далее →</button></footer>
     <div class="flow-controls"><select id="cases" aria-label="Готовые примеры"><option value="">Готовые примеры</option></select><button id="restore">Сбросить</button></div>
   </div>

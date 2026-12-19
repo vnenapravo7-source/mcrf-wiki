@@ -233,3 +233,11 @@ dialog>button{background:var(--bg);flex:none}
 .real-toggle.changed{background:#332c42}
 .real-toggle.changed:after{display:block;content:'';position:absolute;inset:auto;top:14%;left:5%;width:43%;height:72%;border-radius:50%;background:#c9c4d2;box-shadow:none}
 .real-toggle.changed[aria-pressed=true]:after{left:52%;background:#c0a3de}
+
+.play-frame .phone-shot{container-type:inline-size}
+.play-device .live-area,.play-device .live-input{z-index:5}
+.play-device .phone-shot .live-value,.play-device .phone-shot .live-input{position:absolute;background:#2c2c37;color:#f6f1ff;box-sizing:border-box;font:400 3.65cqw/1.35 system-ui,sans-serif;border:1px solid #bca3ec55;min-height:0;min-width:0;padding:1cqw 2cqw;resize:none;outline-offset:1px;border-radius:3cqw;color-scheme:dark}
+.play-device .phone-shot .live-value{background:#2c2539}
+.play-device>.play-platform+.play-platform{margin-top:7px}
+.play-frame>.sim-app{margin:8px auto}
+.play-frame>.sim-app .sim-body{height:clamp(280px,49svh,640px)}

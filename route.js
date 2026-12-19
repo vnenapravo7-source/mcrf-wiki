@@ -47,9 +47,9 @@ const routingExamples=(()=>{
   ];
   const exercises=[
     [['20:00','13:00'],'В «Маршрутах» создайте группу «После работы». В расписании задайте будни с 18:00 до 23:00.','В группе нажмите «+» → «Свой список». Укажите youtube.com и выход VPN.','В «Полученных правилах» проверьте, есть ли исключение для youtube.com. Сравните результат при двух приоритетах. Это пример одного домена, для воспроизведения видео используются и другие адреса.','clip-routing-demo','Посмотреть настройку расписания'],
-    [['Wi-Fi «Дом»','Мобильная сеть'],'Создайте группу «Домашний Wi-Fi». В расписании включите «Только в выбранной сети» и укажите имя домашней сети.','Добавьте yandex.ru в «Свой список» и задайте «Напрямую». Вне дома оставьте VPN для остального трафика.','Откройте настройки подключения «Берлин» и проверьте наличие правила сервера. Выберите «Только MCRF», если хотите исключить его из проверки.','topic-7','Создать правило домена'],
+    [['Wi-Fi «Дом»','Мобильная сеть'],'Создайте группу «Домашний Wi-Fi». В расписании включите «Только в выбранной сети» и укажите имя домашней сети.','Добавьте yandex.ru в «Свой список» и задайте «Напрямую». Вне дома проверьте выход «Остальной трафик».','Откройте настройки подключения «Берлин» и проверьте наличие правила сервера. Выберите «Только MCRF», если хотите исключить его из проверки.','topic-7','Создать правило домена'],
     [['Firefox','Chrome'],'В «Маршрутах» откройте «Приложения» → «Напрямую». Отметьте Firefox.','Не добавляйте Chrome в исключения. Убедитесь, что для web.telegram.org в полученном профиле задан VPN.','Сравните один адрес в обоих браузерах. Исключение охватывает все сайты Firefox. Для одного сайта вместо приложения задайте домен.','topic-51','Разделить приложения'],
-    [['С правилами подписки','Без правил подписки'],'Выберите подписку «Работа». Раскройте «Маршруты» → «Полученные правила» и проверьте её список.','В «Общих настройках правил» проверьте группу подписки. В своей группе оставьте правило для youtube.com и «Остальной трафик» → VPN.','Сравните «Сначала MCRF» и «Только MCRF». В первом случае поиск продолжится в правилах подписки. Во втором сработает выход по умолчанию.','topic-88','Настроить подписку']
+    [['С правилами подписки','Без правил подписки'],'Выберите подписку «Работа». Раскройте «Маршруты» → «Полученные правила» и проверьте её список.','В «Общих настройках правил» проверьте группу подписки. В своей группе оставьте правило для youtube.com и выберите выход для остального трафика.','Сравните «Сначала MCRF» и «Только MCRF». В первом случае поиск продолжится в правилах подписки. Во втором сработает выход по умолчанию.','topic-88','Настроить подписку']
   ];
   let selected=0,variant=0;
   const priority=get('priority');
@@ -141,7 +141,7 @@ const routingExamples=(()=>{
       if(direct)return 'Туннель выключен';
       if(!r.enabled)return 'Отключено';
       if(rank(r)<0)return 'Источник исключён';
-      if(r.from!==r.to)used.add(2);
+      if(r.from||r.to)used.add(2);
       const begin=r.from||'00:00',end=r.to||'24:00';
       if(time&&begin!==end&&!(begin<end?time>=begin&&time<end:time>=begin||time<end))return 'Вне расписания';
       if(r.net!=='Любая')used.add(3);
@@ -168,7 +168,7 @@ const routingExamples=(()=>{
       rows.append(row);
     }
     const outcome=direct?'Напрямую':hit?.target||get('restExit').value;
-    custom.hit=hit;map.dataset.fork=hit?.kind==='Приложение'?'8':'9';
+    map.dataset.matched=String(!!hit);custom.hit=hit;map.dataset.fork=hit?.kind==='Приложение'?'8':'9';
     for(const el of [get('network'),map,wire])el.classList.toggle('outside',outcome!=='VPN');
     get('network').classList.toggle('denied',outcome==='Блок');
     get('caseName').textContent=([app,site].filter(Boolean).join(' · ')||'Весь трафик')+' → '+outcome;
@@ -246,20 +246,21 @@ const routingExamples=(()=>{
     const bypass=!custom&&selected===2&&!variant&&mode!==3;
     const noRemote=selected===3&&variant===1;
     const found=direct?null:bypass?0:order.find(i=>i===1?!noRemote:local&&!inactive&&selected!==2);
-    const outcome=direct?'Напрямую':found==null?'VPN':rows[found][2];
+    map.dataset.matched=String(found!=null);
+    const outcome=direct?'Напрямую':found==null?get('restExit').value:rows[found][2];
     get('caseName').textContent=site+' → '+outcome;
-    get('network').classList.toggle('outside',outcome==='Напрямую');
-    get('caseDesc').textContent=description;
-    get('decision').textContent=direct?'Туннель выключен. Правила VPN не участвуют.':bypass?'Сработало исключение для приложения до проверки домена.':found==null?'Нет активного совпадения. Используется «Остальной трафик» → VPN.':'Сработало правило «'+rows[found][0]+'» для '+site+'. '+(order[0]!==found?'В первом списке совпадения нет.':order.length>1?'Второй список уже не нужен.':'Второй список исключён.');
+    get('network').classList.toggle('outside',outcome!=='VPN');
+    get('caseDesc').textContent=description.replace('Остальной трафик идёт через VPN.', 'Остальной трафик → '+get('restExit').value+'.');
+    get('decision').textContent=direct?'Туннель выключен. Правила VPN не участвуют.':bypass?'Сработало исключение для приложения до проверки домена.':found==null?'Нет активного совпадения. Используется «Остальной трафик» → '+outcome+'.':'Сработало правило «'+rows[found][0]+'» для '+site+'. '+(order[0]!==found?'В первом списке совпадения нет.':order.length>1?'Второй список уже не нужен.':'Второй список исключён.');
     priority.disabled=direct;
-    if(!direct&&inactive&&mode!==3)get('decision').textContent=(selected===0?'13:00 вне интервала 18:00–23:00. ':'Телефон вне домашней сети. ')+(found===1?'Срабатывает правило '+(selected===0?'подписки.':'сервера.'):'Остальной трафик идёт через VPN.');
-    if(!custom&&!direct&&noRemote)get('decision').textContent='Правил подписки нет. Правило YouTube не подходит для GitHub. Срабатывает «Остальной трафик» → VPN.';
+    if(!direct&&inactive&&mode!==3)get('decision').textContent=(selected===0?'13:00 вне интервала 18:00–23:00. ':'Телефон вне домашней сети. ')+(found===1?'Срабатывает правило '+(selected===0?'подписки.':'сервера.'):'Остальной трафик → '+outcome+'.');
+    if(!custom&&!direct&&noRemote)get('decision').textContent='Правил подписки нет. Правило YouTube не подходит для GitHub. Срабатывает «Остальной трафик» → '+outcome+'.';
     get('deviceSrc').textContent='Группа · '+group;
     get('ruleRows').replaceChildren();
     for(const i of [...order,null]){
       const row=document.createElement('div');
       row.className='rule-row';
-      const [source,condition,target]=i==null?['Остальной трафик','Без совпадений','VPN']:rows[i];
+      const [source,condition,target]=i==null?['Остальной трафик','Без совпадений',get('restExit').value]:rows[i];
       row.textContent=source+' · '+condition;
       if(custom&&i===0&&local==="Нет правила")continue;
       if(i===1&&noRemote)continue;
@@ -269,8 +270,8 @@ const routingExamples=(()=>{
       b.textContent=(hit?'✓ ':'')+target;
       row.append(b);row.classList.toggle('winner',hit);get('ruleRows').append(row);
     }
-    map.classList.toggle('outside',outcome==='Напрямую');
-    wire.classList.toggle('outside',outcome==='Напрямую');
+    map.classList.toggle('outside',outcome!=='VPN');
+    wire.classList.toggle('outside',outcome!=='VPN');
     map.dataset.fork=bypass?'8':'9';
     return [site,outcome];
   }
@@ -282,7 +283,7 @@ const routingExamples=(()=>{
     get('client').value=i===2?'Firefox':'Chrome';setAddress(cases[i][1]);
     seed();variant=0;direct=false;focus=9;render()
   };
-  get('restExit').onchange=testRoute;priority.onchange=()=>{if(custom){testRoute();return}render()};
+  get('restExit').onchange=()=>render();priority.onchange=()=>{if(custom){testRoute();return}render()};
   function show(i){
 
     for(const btn of map.children)btn.setAttribute('aria-pressed',+btn.dataset.stage===i);
@@ -304,7 +305,6 @@ const routingExamples=(()=>{
       hints[3]=!get('viaNet').value?'Сеть не выбрана. Тип сети не проверяется.':'Текущая сеть · '+get('viaNet').value+'.';
       hints[8]=custom.hit?.kind==='Приложение'?get('decision').textContent:!custom.app?'Приложение не выбрано. Проверяем общие правила.':'Для '+custom.app+' нет активного исключения.';
       hints[12]=(site||'Трафик')+' → '+result;
-      if(result==='Блок')hints[12]='Запрос остановлен. Данные не отправляются.';
       const r=custom.hit;
       if(r?.onlyApp)hints[8]='Запрос от '+r.onlyApp+' соответствует условию правила.';
       if(r){
@@ -320,6 +320,7 @@ const routingExamples=(()=>{
       const n=active.findIndex(b=>+b.dataset.stage===i)+1;
       next.textContent=n===active.length?'Сначала ↺':n+' / '+active.length+' →';
     }
+    if(result==='Блок')hints[12]='Запрос остановлен. Данные не отправляются.';
     get('verdict').textContent=hints[i]||detail;
   }
   function draw(){
@@ -348,7 +349,15 @@ const routingExamples=(()=>{
       return {x,y};
     });
     map.style.height=height+'px';
-    wire.setAttribute('viewBox','0 0 '+width+' '+height);
+    const lane=get('fallbackLane'),end=get('restEnd');
+    const rest=direct?'Напрямую':get('restExit').value;
+    get('restExit').disabled=direct;
+    lane.dataset.exit=rest;
+    get('restReason').textContent=direct?'Туннель выключен':map.dataset.matched==='true'?'Без совпадений':'Этот запрос тоже';
+    end.lastElementChild.textContent=rest;
+    end.querySelector('path').setAttribute('d',rest==='VPN'?'M12 2L3 6v5q0 7 9 11 9-4 9-11V6Z M8 11l3 3 5-6':rest==='Блок'?'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M5 5l14 14':paths[12]);
+    const mid=height+lane.offsetHeight/2;
+    wire.setAttribute('viewBox','0 0 '+width+' '+(height+lane.offsetHeight));
     wire.replaceChildren();
     function line(d,kind){
       const ns='http://www.w3.org/2000/svg';
@@ -370,6 +379,12 @@ const routingExamples=(()=>{
         d+=' C'+(a.x+bend)+' '+(a.y+24)+' '+(b.x+bend)+' '+(b.y-24)+' '+b.x+' '+b.y;
       }
     }
+    const x0=lane.firstElementChild.offsetWidth+8,x1=end.offsetLeft-8;
+    const kind='rest '+(rest==='VPN'?'vpn':rest==='Блок'?'stop':'bypass');
+    line('M'+x0+' '+mid+' H'+x1,kind);
+    const arrow=wire.firstChild.cloneNode();
+    arrow.setAttribute('d','M'+(x1-5)+' '+(mid-5)+'l5 5 -5 5');
+    wire.append(arrow);
     line(d,map.classList.contains('outside')?'bypass':'vpn');
   }
   new ResizeObserver(draw).observe(get('network'));
@@ -397,8 +412,8 @@ const routingExamples=(()=>{
       btn.onclick=()=>show(i);
       map.append(btn);
     });
-    get('network').classList.toggle('denied',!!custom&&get('caseName').textContent.endsWith('→ Блок'));draw();
-    if(custom&&get('network').classList.contains('denied'))map.lastElementChild.querySelector('span').textContent='Блок';
+    get('network').classList.toggle('denied',result==='Блок');draw();
+    if(result==='Блок')map.lastElementChild.querySelector('span').textContent='Блок';
     show(focus>=0&&map.querySelector('[data-stage="'+focus+'"]:not([hidden])')?focus:direct?1:used.has(9)?9:used.has(8)?8:12);
   }
   function motion(){
@@ -412,11 +427,31 @@ const routingExamples=(()=>{
   get('direct').onclick=()=>{direct=true;focus=-1;render()};
   get('tunnel').onclick=()=>{direct=false;focus=-1;render()};
   get('restore').onclick=()=>{custom=null;get('trace').reset();selected=0;resetExample();get('restExit').selectedIndex=0;priority.selectedIndex=0;variant=0;direct=false;focus=-1;render()};
-  return {index,animate,preview(items,settings){
+  return {index,animate,setFallback(exit){
+    get('restExit').value=exit;render();
+  },preview(items,settings){
     get('restore').click();
     rules=items.map(r=>({src:'MCRF',kind:r.kind==='IP / CIDR'?'IPv4 / CIDR':r.kind||'Домен',key:r.name,reverse:!!r.reverse,target:r.target,enabled:true,net:'Любая',from:'',to:''}));
     for(const app of ['Firefox','Chrome','Telegram','Почта']){
       if(['VPN','Напрямую','Блок'].includes(settings[app]))rules.unshift({src:'MCRF',kind:'Приложение',key:app,target:settings[app],enabled:true,net:'Любая',from:'',to:''});
+    }
+    const [from,to]=(settings['Время']||'').split('–');
+    const net=settings['Только в выбранной сети']?(settings['Сеть']==='Мобильная сеть'?'Мобильная':'Wi-Fi'):'Любая';
+    for(const r of rules){
+      if(to){r.from=from;r.to=to;get('atTime').value=from}
+      r.net=net;if(net!=='Любая')get('viaNet').value=net;
+      r.anubis=['Chrome','Firefox','Telegram','Почта'].find(a=>settings['Anubis '+a]&&(r.kind!=='Приложение'||r.key===a))||'';
+      if(settings['Подмена ответов для ru-app'])r.rewrite='Для RU-app';
+      if(settings['Автоопределение БС'])r.bs='Обычная сеть';
+      if(settings['Автовыбор'])r.autoNode='По задержке';
+      for(const [k,name] of [['entry','Сервер входа'],['exitNode','Сервер выхода']]){
+        const v=settings[name];
+        if(v&&v!=='Не выбран'){
+          const select=lab.elements[k];
+          if(![...select.options].some(o=>o.value===v))select.add(new Option(v,v));
+          r[k]=v;
+        }
+      }
     }
     const first=rules[0];
     if(first?.kind==='Приложение')get('client').value=first.key;

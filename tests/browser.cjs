@@ -68,6 +68,16 @@ async function check(p, base) {
   assert.equal(await p.locator('#journey>button').count(),4);
 
 
+  for(const exit of ['Напрямую','Блок','VPN']){
+    await p.selectOption('#restExit',exit);
+    assert.equal(await p.textContent('#restEnd span'),exit);
+    assert.equal(await p.textContent('#caseName'),'youtube.com → VPN');
+    assert(await p.locator('#wires .rest.beam').evaluate(path=>path.getTotalLength()>10));
+  }
+  await p.click('#direct');
+  assert.equal(await p.textContent('#restEnd span'),'Напрямую');
+  await p.click('#tunnel');
+  assert.equal(await p.textContent('#restEnd span'),'VPN');
   const stages=()=>p.locator('#journey button:visible').evaluateAll(bs=>bs.map(b=>+b.dataset.stage));
   await p.click('#newRule');
   await p.selectOption('#ruleEditor [name=target]','VPN');
@@ -195,6 +205,8 @@ async function check(p, base) {
   console.log(counts);
   assert(counts.chapters>=25 && counts.answers>=50 && counts.routes>=6 && counts.films>=32 && counts.gifs===0);
   for (const [phrase,expected] of [
+    ['только браузер','topic-120'],['отдельный DNS','topic-116'],
+    ['после закрытия приложения','topic-111'],['повторно подобрать выход','topic-117'],
     ['как настроить днс','topic-8'],['что такое бс','topic-3'],
     ['вк тимс','topic-5'],['не грузится яндекс','topic-27'],
     ['как подключить телефон','topic-1'],['почему нет подключения','topic-63'],
@@ -291,6 +303,10 @@ async function check(p, base) {
     assert.equal(await p.textContent('#caseName'),domain+' → '+second);
     assert.equal(await p.locator('#recipe li').count(),3);
   }
+  await p.selectOption('#restExit','Блок');
+  assert.equal(await p.textContent('#caseName'),'github.com → Блок');
+  assert.equal(await p.textContent('#restEnd span'),'Блок');
+  assert.equal(await p.locator('#conditions button').count(),2);
   await p.click('#restore');
   assert.equal(await p.locator('#destination option').count(),18);
   for(const field of ['client','atTime','viaNet'])assert.equal(await p.inputValue('#'+field),'');
@@ -343,6 +359,13 @@ async function check(p, base) {
       assert.match(await p.textContent('#caseName'),/youtube.com/);
     }
   }
+  await p.goto(base+'#topic-120');
+  await p.getByText('Пример · только Chrome через VPN',{exact:true}).click();
+  await p.waitForSelector('#journey [data-stage="8"]');
+  assert.match(await p.textContent('#caseName'),/Chrome.*VPN$/);
+  assert.equal(await p.textContent('#restEnd span'),'Напрямую');
+  await p.selectOption('#client','Firefox');
+  assert.match(await p.textContent('#caseName'),/Firefox.*Напрямую$/);
   await p.goto(base+'#downloads');
   await p.waitForSelector('#files a');
   assert.equal(await p.locator('#files a').count(),30);
@@ -374,12 +397,38 @@ async function check(p, base) {
   await p.click('[data-file="settings"]');
   await p.click('[data-file="auto"]');
   assert.notEqual(await sw.getAttribute('aria-pressed'),prior);
+  const phoneClick=name=>p.locator('.play-frame .live-area[aria-label="'+name+'"]').click({timeout:4000});
+  await p.click('[data-file="routes"]');
+  await phoneClick('Остальной трафик');
+  await phoneClick('Напрямую');
+  assert.match(await p.textContent('.live-area[aria-label="Остальной трафик"]'),/Напрямую/);
+  await phoneClick('Новое правило');
+  await phoneClick('Свой список');
+  await p.fill('.play-frame textarea','example.org');
+  await phoneClick('Выход маршрута');
+  await phoneClick('VPN');
+  await phoneClick('Сохранить');
+  await phoneClick('Anubis');
+  await p.locator('.play-frame .sim-body').getByText('Chrome',{exact:true}).click();
+  await p.getByRole('button',{name:'Вернуться к экрану'}).click();
+  await p.getByRole('button',{name:'Проверить на схеме'}).click();
+  await p.waitForSelector('#journey [data-stage="7"]');
+  assert.equal(await p.textContent('#restEnd span'),'Напрямую');
+  assert.equal(await p.textContent('#caseName'),'example.org → VPN');
+  await p.goto(base+'#app');
+  await p.click('[data-file="add-link"]');
+  await phoneClick('Добавить');
+  await p.waitForSelector('.play-frame .sim-app');
+  assert.equal(await p.textContent('.play-live'),'Подписка');
   await p.locator('#playground').getByText('Windows',{exact:true}).click();
   await p.waitForSelector('.desktop-frame video');
   for(const b of await p.locator('.play-pages button').all()){
     await b.click();
     await p.waitForFunction(()=>document.querySelector('.desktop-frame video').readyState>=2);
   }
+  await p.locator('#playground').getByText('Изменить настройки',{exact:true}).click();
+  await p.waitForSelector('.play-device .sim-windows');
+  await p.locator('#playground').getByText('К экрану Windows',{exact:true}).click();
   await p.locator('#playground').getByText('Видео',{exact:true}).click();
   await p.waitForFunction(()=>document.querySelector('.play-video video').readyState>=1);
   for(const width of [320,390,1366]){

@@ -599,3 +599,13 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
  #network :is(#trace,#ruleEditor):not([hidden]){grid-template-columns:minmax(0,1fr)}
  #ruleEditor label:has([name=key]){grid-column:1/-1}
 }
+
+#fallbackLane{display:flex;align-items:center;justify-content:space-between;font-size:clamp(13px,1.15vw,16px);min-height:66px;gap:26px;position:relative}
+#fallbackLane small{display:block;color:var(--muted);font-size:.84em;margin-top:3px}
+#restEnd{display:flex;align-items:center;gap:8px;color:var(--accent)}
+#restEnd svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#network #wires path.rest{stroke:currentColor}
+#fallbackLane[data-exit="Напрямую"] #restEnd{color:var(--alt)}
+
+#network #wires .stop,#fallbackLane[data-exit="Блок"] #restEnd{color:color-mix(in srgb,#f65056 68%,var(--fg))}
+@media(max-width:420px){#fallbackLane{font-size:12px;gap:21px}#restEnd{gap:4px}#restEnd svg{width:18px;height:18px}}
