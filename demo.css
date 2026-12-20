@@ -448,3 +448,97 @@ dialog>button{background:var(--bg);flex:none}
 .handset .module-line button:first-child{display:grid;justify-content:start;flex:1;text-align:left;gap:1cqw}
 .handset .module-line button{padding:1cqw;min-width:11cqw}
 .handset .module-line svg{width:5.6cqw;height:5.6cqw}
+
+/* Handset settings share the same type scale, spacing and colours as the main tabs. */
+.handset .device-card .device-card{background:transparent;padding:2cqw 0;border-radius:0}
+.handset .device-card .device-card+.device-card{border-top:1px solid var(--button)}
+.handset details.device-card{display:block}
+.handset details.device-card>summary{cursor:pointer;list-style:none;padding:3cqw 0;font:inherit;display:flex;align-items:center;justify-content:space-between}
+.handset details.device-card>summary:after{content:"";width:1.75cqw;height:1.75cqw;flex:none;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-right:1cqw}
+.handset details[open].device-card>summary:after{transform:rotate(225deg)}
+.handset details.device-card>:not(summary){margin-top:3cqw}
+.handset .device-field{display:grid;gap:2cqw;text-align:left;color:var(--dim);font-size:3.75cqw}
+.handset .device-field :is(input,textarea){font-size:4cqw;color:var(--ink);width:100%;padding:2.7cqw;background:var(--button);border-radius:3cqw}
+.handset .device-field textarea{min-height:22cqw;resize:vertical}
+.handset .device-field input[type=range]{accent-color:var(--active);padding:0;min-height:9cqw}
+.handset .native-link{flex-direction:row-reverse;text-align:left;justify-content:space-between;background:var(--tile);padding:4cqw}
+.handset .device-card .native-link{padding:2cqw 0;background:none}
+.handset .phone-radios,.handset .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5cqw}
+.handset :is(.phone-radios,.feature-grid) label{display:flex;gap:1cqw;align-items:center;min-height:9cqw;font-size:3.5cqw}
+.handset .feature-grid label:last-child{grid-column:1/-1}
+.handset :is(.phone-radios,.feature-grid) input{flex:none;padding:0;width:5cqw;height:5cqw;accent-color:var(--active);appearance:auto}
+.handset .native-option input[type=color]{padding:0;max-width:22cqw}
+.handset .field-error{color:#fc957b}
+.handset .device-page .stacked{flex-direction:column;align-items:start}
+.handset .device-page .popup-foot span{margin-right:auto}
+.handset .device-page button:disabled{opacity:.42}
+.handset .device-page select{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.handset.top-tabs{padding-top:18cqw;padding-bottom:4cqw}
+.handset.top-tabs .native-nav{top:0;bottom:auto}
+.handset.short-tabs .native-nav button{font-size:0;gap:0;flex:1}
+.handset.edge-left :is(.edge-tools,.edge-tab){right:auto;left:0;border-radius:0 6cqw 6cqw 0}
+.handset.edge-left .edge-tab svg{transform:rotate(180deg)}
+.handset[data-pattern="0"]:before{display:none}
+.handset[data-pattern="1"]:before{background-image:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 12px)}
+.handset[data-pattern="3"]:before{background-image:linear-gradient(var(--ink) 1px,transparent 1px),linear-gradient(90deg,var(--ink) 1px,transparent 1px);background-size:18cqw 5cqw}
+.handset[data-pattern="4"]:before{background-image:repeating-linear-gradient(var(--ink) 0 1px,transparent 1px 5px)}
+.handset[data-pattern="5"]:before{background-image:radial-gradient(var(--ink) 1px,transparent 1px);background-size:4cqw 4cqw}
+.handset .device-page .device-card strong{font-size:4.7cqw}
+.handset .device-heading strong{font-size:5.2cqw;line-height:1.05}
+.handset .device-heading{flex:none}
+.handset .device-page{font-size:3.9cqw}
+.handset .device-page small{font-size:3.3cqw}
+.handset .device-page .core-item small{font-size:3cqw}
+
+.handset .phone-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.handset .phone-modes button{font-size:3.3cqw;padding:1cqw}
+.handset .phone-app-list.preset-choices{grid-template-columns:1fr;margin-block:2cqw;max-height:63cqw}
+.handset .phone-app-list.preset-choices button{flex-direction:column;align-items:start;padding:2cqw 3cqw;text-align:left}
+.handset .phone-app-list.preset-choices button[aria-pressed=true]{background:var(--button)}
+
+.handset .edge-tab[hidden]{display:none}
+.handset .edge-tools{max-height:min(65%,156cqw);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.handset:has(.edge-tools:not(.control-bar)):not(.edge-left){padding-right:17cqw}
+.handset.edge-left:has(.edge-tools:not(.control-bar)){padding-left:17cqw}
+.handset .edge-tools.control-bar{display:flex;left:2cqw;right:2cqw;width:auto;top:auto;bottom:16.5cqw;transform:none;overflow-x:auto;border-radius:4cqw}
+.handset .edge-tools.control-bar button{flex:0 0 calc(11cqw * var(--edge-zoom))}
+.handset.top-tabs .control-bar{bottom:1cqw}
+.handset:has(.edge-tools.control-bar){padding-bottom:32cqw}
+.handset.big-power:not(.orbit-home) .power{flex-basis:60cqw}
+.handset[data-power=toggle] .power .glyph{display:none}
+.handset[data-power=toggle] .power:before{content:'';height:10cqw;width:20cqw;border-radius:10cqw;background:radial-gradient(circle at 5cqw 50%,var(--ink) 3.8cqw,transparent 4cqw),var(--button)}
+.handset[data-power=toggle] .power[aria-pressed=true]:before{background:radial-gradient(circle at 15cqw 50%,var(--sheet) 3.8cqw,transparent 4cqw),var(--active)}
+.handset:is([data-power=eclipse],[data-power=matrix],[data-power=reactor]) .power .glyph{box-sizing:content-box;padding:6cqw;color:var(--active);border-radius:50%;border:1.2cqw solid}
+.handset[data-power=eclipse] .power .glyph{box-shadow:inset -2cqw -1cqw 2cqw currentColor,1cqw .5cqw 6cqw currentColor}
+.handset[data-power=matrix] .power .glyph{border-style:dotted;background:radial-gradient(var(--button) .55cqw,transparent .6cqw) 0 0/2.5cqw 2.5cqw}
+.handset[data-power=reactor] .power .glyph{border-style:dashed;outline:1px solid;outline-offset:1.5cqw;box-shadow:inset 0 0 5cqw var(--active)}
+.handset .signal-bars{display:flex;align-items:end;gap:1cqw;height:9cqw}
+.handset .signal-bars i{width:1.5cqw;background:var(--active);border-radius:1cqw}
+.handset .power[aria-pressed=false] .signal-bars i{height:1cqw!important}
+
+.handset .support-window{max-height:86%;height:86%;width:92%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding:4cqw 3cqw 2cqw;gap:2cqw}
+.handset .support-window .popup-foot strong{margin-right:auto;font-size:5.2cqw;font-weight:500}
+.handset .support-window .device-page{gap:2.5cqw;padding:0 1cqw 2cqw}
+.handset .support-window .device-page>*{flex-shrink:0}
+.handset .support-window .native-link{display:grid;grid-template-columns:1fr auto;justify-items:start;gap:1cqw}
+.handset .support-window .native-link svg{grid-column:2;grid-row:1/3}
+.handset .support-window .device-card{background:none;padding:0}
+.handset .support-window .device-card summary{padding:3cqw}
+.handset .assistant-results{display:grid;gap:1.6cqw}
+.handset .assistant-results button{justify-content:flex-start;text-align:left;background:var(--tile);min-height:14cqw;padding:3.5cqw 4cqw}
+.handset .support-tools{display:flex;justify-content:space-evenly;align-items:center}
+.handset .support-tools button{width:12cqw;height:11cqw}
+.handset .guard-window{height:74%;width:89%;padding:5cqw}
+.handset .guard-window summary{background:var(--button);border-radius:4cqw;text-align:center;list-style:none}
+.handset .guard-window details[open] summary{background:var(--active);color:var(--bg1)}
+.handset .guard-window small{display:block;margin:2.5cqw 1cqw}
+
+.play-frame .handset .embedded-editor{padding:0;display:block;width:94%;height:85%;max-height:85%;overflow:hidden}
+.play-frame .handset .embedded-editor .sheet-inside{position:static;inset:auto;height:100%;padding:0;background:none;color:var(--ink);font-size:4cqw}
+.play-frame .phone-shot .handset .embedded-editor .sheet-inside .sim-app{grid-template-rows:minmax(0,1fr);--bg:var(--sheet);--fg:var(--ink);--surface:var(--tile);--accent:var(--active);--alt:var(--active);--muted:var(--dim);--line:var(--button);border-radius:var(--radius-ui);color-scheme:inherit}
+.play-frame .handset .sheet-inside .sim-body :is(input,select){background:var(--button);color:var(--ink);border-color:var(--line);color-scheme:inherit}
+.play-frame .handset .sheet-inside .sim-title{font-size:5cqw;justify-content:start;padding:2cqw 0 3cqw}
+.play-frame .handset .sheet-inside .sim-body label{margin-block:1.6cqw}
+.play-frame .handset .sheet-inside .sim-body button{justify-content:flex-start;background:var(--button);padding:3cqw 4cqw;border-radius:3cqw}
+.play-frame .handset .sheet-inside .sim-body button.hinted{background:var(--active);color:var(--bg1)}
+.play-frame .handset .sheet-inside .sim-body button[aria-pressed]::after{margin-left:auto}

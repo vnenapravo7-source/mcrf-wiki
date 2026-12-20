@@ -60,6 +60,14 @@ async function check(p, base) {
   await p.waitForSelector('#journey button[aria-pressed=true]');
   assert.match(await p.title(), /Маршрутизация/);
   assert.deepEqual(media.map(url=>new URL(url).pathname), ['/steps/route-layout.webp']);
+  assert.equal(await p.textContent('#caseName'),'Почта · mail.office.example → VPN');
+  await p.selectOption('#client','Chrome');
+  assert.equal(await p.textContent('#caseName'),'Chrome · mail.office.example → Напрямую');
+  await p.selectOption('#client','');
+  await p.selectOption('#destination','192.168.10.25');
+  assert.equal(await p.textContent('#caseName'),'192.168.10.25 → Напрямую');
+  await p.selectOption('#viaNet','Дом');
+  assert.equal(await p.textContent('#caseName'),'192.168.10.25 → VPN');
   await p.click('#routes .share-link');
   assert.equal(await p.evaluate(()=>window.copied),base+'#routes');
   await p.click('#direct');
@@ -83,7 +91,7 @@ async function check(p, base) {
   await p.selectOption('#ruleEditor [name=target]','VPN');
   for(const name of ['bs','autoNode','entry','anubis','exitNode','rewrite'])await p.selectOption('#ruleEditor [name='+name+']',{index:1});
   await p.click('#ruleEditor button:first-of-type');
-  assert.deepEqual(await stages(),[0,1,4,5,6,7,9,10,11,12]);
+  assert.deepEqual(await stages(),[0,1,6,7,9,10,11,12]); // A fixed exit bypasses automatic selection.
   await p.click('#journey [data-stage="7"]');
   assert.match(await p.textContent('#verdict'),/Chrome/);
   await p.click('#ruleList div:first-child button:first-child');
@@ -92,7 +100,15 @@ async function check(p, base) {
   await p.selectOption('#fromChoices','22:00');
   await p.selectOption('#toChoices','05:00');
   await p.click('#ruleEditor button:first-of-type');
-  assert.deepEqual(await stages(),Array.from({length:13},(_,i)=>i));
+  assert.deepEqual(await stages(),[0,1,2,3,6,7,8,9,10,11,12]);
+  await p.click('#ruleList div:first-child button:first-child');
+  await p.selectOption('[name=exitNode]','');
+  await p.selectOption('[name=bs]','БС обнаружены');
+  await p.selectOption('[name=autoNode]','По задержке');
+  await p.click('#ruleEditor button:first-of-type');
+  assert.deepEqual(await stages(),[0,1,2,3,4,5,6,7,8,9,11,12]);
+  await p.click('#journey [data-stage="5"]');
+  assert.match(await p.textContent('#verdict'),/БС 2 52 мс/);
   await p.selectOption('#atTimeChoices','12:00');
   await p.locator('#atTime').dispatchEvent('change');
   assert.deepEqual(await stages(),[0,1,2,9,12]);
@@ -323,7 +339,7 @@ async function check(p, base) {
   assert.equal(await p.textContent('#restEnd span'),'Блок');
   assert.equal(await p.locator('#conditions button').count(),2);
   await p.click('#restore');
-  assert.equal(await p.locator('#destination option').count(),18);
+  assert.equal(await p.locator('#destination option').count(),20);
   for(const field of ['client','atTime','viaNet'])assert.equal(await p.inputValue('#'+field),'');
   await p.selectOption('#destination','');
   await p.click('#trace button');
@@ -419,21 +435,17 @@ async function check(p, base) {
   await p.goto(base+'#app');
   await p.waitForSelector('.play-pages button');
   const androidScreens=await p.locator('.play-pages button').count();
-  assert(androidScreens>=60);
+  assert(androidScreens>=72);
   await p.evaluate(async()=>{
     for(const b of document.querySelectorAll('.play-pages button')){
       b.click();
       const img=document.querySelector('.play-frame img');
       const live=document.querySelector('.play-frame .handset');
-      if(live){
-        if(!live.querySelector('.native-nav button')||!live.clientHeight)throw Error('Missing controls '+b.textContent);
-      }else{
-        if(!img)throw Error('Missing screen '+b.textContent);
-        await img.decode();
-        if(!img.naturalWidth)throw Error('Invalid image '+b.textContent);
-      }
-      const phone=(live||img).closest('.phone-shot');
-      if(!phone)continue;
+      if(!live||img)throw Error('Missing interactive screen '+b.dataset.file);
+      if(!live.querySelector('.native-nav button')||!live.clientHeight)throw Error('Missing controls '+b.textContent);
+      if(live.querySelector('.glass')&&!live.querySelector('.native-nav').inert)throw Error('Navigation behind dialog '+b.dataset.file);
+      if(/<\/?(p|strong|br)>/i.test(live.innerText))throw Error('HTML in text '+b.dataset.file);
+      const phone=live.closest('.phone-shot');
       phone.scrollIntoView({block:'center',behavior:'instant'});
       const topLayer=[...phone.querySelectorAll('.glass')].at(-1)||phone;
       for(const field of topLayer.querySelectorAll('select.screen-field,input.screen-field,.live-area,.real-toggle,.live-input:not([hidden])')){
@@ -444,6 +456,49 @@ async function check(p, base) {
       }
     }
   });
+  await p.click('[data-file="dns"]');
+  const dnsProvider=p.locator('.handset [aria-label="DNS трафика VPN"]');
+  const dnsProtocol=p.locator('.handset [aria-label="Протокол · DNS трафика VPN"]');
+  await dnsProvider.selectOption('AdGuard');
+  await dnsProtocol.selectOption('DoQ');
+  await dnsProvider.selectOption('Google');
+  assert.equal(await dnsProtocol.locator('option[value="DoQ"]').count(),0);
+  assert.notEqual(await dnsProtocol.inputValue(),'DoQ');
+  await p.click('[data-file="invite"]');
+  await p.fill('.handset [aria-label="Инвайт-код"]','DEMO');
+  await p.click('.handset [aria-label="Привязать"]');
+  await p.click('.handset [aria-label="Отвязать"]');
+  await p.locator('.handset [aria-label="Отвязать"]').last().click();
+  await p.waitForSelector('.handset [aria-label="Инвайт-код"]');
+  await p.click('[data-file="panelmenu"]');
+  await p.click('.edge-tools [aria-label="Закрыть панель"]');
+  assert.equal(await p.locator('.edge-tab').isVisible(),true);
+  await p.click('.edge-tab');
+  await p.click('.edge-tools [aria-label="Помощник"]');
+  assert.match(await p.textContent('.play-frame .handset'),/Guard/);
+  await p.click('.support-window [aria-label="Guard"]');
+  assert.match(await p.textContent('.guard-window'),/DNS · Google/);
+  await p.click('.guard-window [aria-label="Закрыть"]');
+  assert.equal(await p.locator('.support-window').count(),1);
+  await p.click('[data-file="sub-1"]');
+  await p.click('.handset .power');
+  assert.equal(await p.getAttribute('.handset .power','aria-pressed'),'true');
+  await p.click('.handset .power');
+  assert.equal(await p.getAttribute('.handset .power','aria-pressed'),'false');
+  await p.click('[data-file="warp"]');
+  await p.selectOption('.handset [aria-label="Страна выхода"]','Польша');
+  await p.selectOption('.handset [aria-label="Протокол"]','AmneziaWG');
+  await p.click('.handset [aria-label="Создать WARP / найти выход"]');
+  await p.click('.handset [aria-label="Перейти к серверам"]');
+  assert.match(await p.textContent('.network-list'),/WARP · Польша/);
+  await p.click('[data-file="rule"]');
+  await p.click('.rule-sheet [aria-label="Пресеты"]');
+  await p.fill('.rule-sheet [aria-label="Поиск сервиса"]','github');
+  await p.click('.preset-choices [aria-label="GitHub"]');
+  await p.click('.rule-sheet [aria-label="Сохранить"]');
+  assert.match(await p.textContent('.native-rules'),/github.com/);
+  await p.reload();
+  await p.waitForSelector('.play-frame .handset');
   await p.click('[data-file="sub-1"]');
   await p.locator('.play-frame button[aria-label*="Подписк"]').first().click();
   assert.equal(await p.textContent('.play-live'),'Подписки');
@@ -480,11 +535,19 @@ async function check(p, base) {
   await phoneClick('Сохранить');
   await phoneClick('Anubis');
   await p.locator('.auto-sheet').getByText('Chrome',{exact:true}).click();
+  await p.selectOption('.auto-sheet [aria-label="Сеть Anubis"]','Выбранные сети Wi-Fi');
+  await p.click('.auto-sheet [aria-label="Дом"]');
   await phoneClick('Готово');
   await p.getByRole('button',{name:'Проверить на схеме'}).click();
+  await p.waitForSelector('#journey [data-stage="9"]');
+  await p.selectOption('#viaNet','Работа');
+  assert.equal(await p.locator('#journey [data-stage="7"]').count(),0);
+  await p.selectOption('#viaNet','Дом');
   await p.waitForSelector('#journey [data-stage="7"]');
   assert.equal(await p.textContent('#restEnd span'),'Напрямую');
-  assert.equal(await p.textContent('#caseName'),'example.org → VPN');
+  assert.equal(await p.textContent('#caseName'),'Chrome · example.org → VPN');
+  await p.selectOption('#client','Firefox');
+  assert.equal(await p.locator('#journey [data-stage="7"]').count(),0);
   await p.goto(base+'#app');
   await p.click('[data-file="add-link"]');
   await phoneClick('Добавить');
@@ -584,6 +647,11 @@ async function check(p, base) {
     assert.deepEqual(await hopsOf('Telegram'),hops);
     assert.deepEqual(await hopsOf('github.com'),[11,6,8,9,10,9]);
   }
+  await p.selectOption('#restExit','VPN');
+  assert.match(await mesh.locator('.mesh-sink').last().textContent(),/БС 2/);
+  assert.deepEqual(await mesh.locator('.mesh-hops').last().evaluate(el=>[...el.children].map(c=>+c.dataset.hop)),[4,5]);
+  await p.selectOption('#restExit','Напрямую');
+  assert.equal(await mesh.locator('.mesh-hops').last().locator('button').count(),0);
   await mesh.locator('[data-hop="5"]').first().click();
   assert.match(await mesh.textContent('#meshNote'),/БС 2/);
   await p.keyboard.press('Escape');

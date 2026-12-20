@@ -6,7 +6,9 @@ const demoRouting=(()=>{
     ['БС 1','QWDTT','Пакет БС'],['БС 2','QWDTT','Пакет БС']
   ];
   const names=profiles.map(([key])=>key);
-  function endpoint(id,primary){
+  function endpoint(id,primary,servers=[]){
+    const custom=servers.find(server=>server.name===id);
+    if(custom)return {id,name:id,protocol:custom.protocol,engine:demoEngine(custom,{primaryEngine:primary})};
     const row=profiles.find(([key])=>key===id);
     return {id,name:id==='Берлин · WDTT'?'Берлин':id,protocol:row?.[1]||'',engine:row?.[2]||primary||'Sing-box'};
   }
@@ -20,11 +22,11 @@ const demoRouting=(()=>{
     const ordered=auto==='По порядку'||auto==='Последовательно выбранные';
     const preferred=ordered?pool[0]:pool.reduce((a,b)=>a[1]<=b[1]?a:b);
     const id=r.exitNode||(auto?preferred[0]:limited?'БС 1':settings.current||'Берлин');
-    const exit=endpoint(id,settings.primary);
+    const exit=endpoint(id,settings.primary,settings.servers);
     const detect=bs?'Проверка сети выбрала группу «'+group+'».':'Проверка БС выключена для этого пути.';
     const pick=auto?(ordered?'По порядку → '+preferred[0]+'.':
       'По задержке. '+pool.map(([name,ms])=>name+' '+ms+' мс').join(' / ')+' → '+preferred[0]+'.'):
-      (fixed?'Сервер задан в правиле.':'Используется выбранный вручную сервер.');
+      (fixed?'Сервер задан в правиле.':'Используется текущий сервер группы.');
     return {bs,auto,group,ordered,exit,detect,pick};
   }
   return {names,endpoint,decide};
@@ -70,26 +72,31 @@ function routeMesh(root,paths,choose){
       lines.append(line,pulse);
     }
   }
-  function stages({r,req,hit,server,outcome,reason},direct){
+  function stages({r,req,hit,server,outcome,reason,launch},direct){
     if(direct)return [];
     const hops=[];
-    if(!hit)return [[r.from||r.to?2:r.net!=='Любая'?3:9,reason(r)||'Нет совпадения']];
+    if(!hit){
+      const why=reason(r)||'Нет совпадения';
+      const stage=why==='Другая сеть'?3:/расписани|день|Ночью|Срок/.test(why)?2:why==='Источник исключён'?11:r.kind==='Приложение'?8:9;
+      return [[stage,why]];
+    }
     if(hit.src!=='MCRF')hops.push([11,hit.src]);
     if(hit.days||hit.from||hit.to){
       const d=hit.days?hit.days+' ':'';
       hops.push([2,d+(hit.from||'00:00')+'–'+(hit.to||'24:00')]);
     }
-    if(hit.net!=='Любая')hops.push([3,hit.net]);
+    if(hit.net&&hit.net!=='Любая')hops.push([3,hit.net]);
     if(hit.expires)hops.push([2,'Временно']);
     if(outcome==='VPN'){
       if(server.bs)hops.push([4,server.group==='БС'?'Найдены БС':'Обычная сеть']);
       if(server.auto)hops.push([5,server.ordered?'По порядку':'По задержке']);
-      if(hit.entry)hops.push([6,'Вход · '+hit.entry]);
-      if(hit.anubis===req.app&&req.app)hops.push([7,'Anubis']);
+      if(hit.entry&&hit.entry!==server.exit.id)hops.push([6,'Вход · '+hit.entry]);
+      if(launch)hops.push([7,'Anubis']);
     }
     const app=hit.kind==='Приложение';
     if(app||hit.onlyApp)hops.push([8,app?'По приложению':hit.onlyApp]);
-    if(!app)hops.push([9,(hit.reverse?'Кроме · ':'')+(hit.bundle==='Фильтр'?'IP или домен':hit.kind==='Домен'?'По домену':'По IP')]);
+    if(hit.preset)hops.push([9,'Пресет']);
+    if(hit.key&&!app&&!hit.preset)hops.push([9,(hit.reverse?'Кроме · ':'')+(hit.bundle==='Фильтр'?'IP или домен':hit.kind==='Домен'?'По домену':'По IP')]);
     if(outcome==='VPN'&&hit.exitNode)hops.push([10,server.exit.protocol||'Выход']);
     if(outcome==='VPN'&&hit.separate&&hit.dns)hops.push([9,'DNS · '+hit.dns]);
     if(outcome==='VPN'&&hit.rewrite)hops.push([11,'Подмена']);
@@ -117,9 +124,18 @@ function routeMesh(root,paths,choose){
   root.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
   root.addEventListener('focusout',e=>{if(anchor===e.target)dismiss()});
   function annotation(id,title,row,members){
-    const {hit,server}=row;
-    if(!hit)return [title,'Запрос переходит к настройке «Остальной трафик».'];
-    const names=members.map(r=>r.key).join(', ');
+    const {hit,server,r}=row;
+    if(!hit){
+      const reason={
+        'Источник исключён':'Выбранный приоритет отключает правила из источника «'+r.src+'».',
+        'Другая сеть':'Правило действует в сети «'+r.net+'».',
+        'Вне расписания':'Время запроса вне интервала '+(r.from||'00:00')+'–'+(r.to||'24:00')+'.',
+        'Другой день недели':'Дни действия правила · '+r.days+'.',
+        'Отключено':'Правило выключено в списке маршрутов.'
+      }[title];
+      return [title,(reason?reason+' ':'')+'Других совпадений нет. Действует настройка «Остальной трафик».'];
+    }
+    const names=members.includes(hit)?members.map(r=>r.key).join(', '):hit.key;
     switch(id){
       case 2:return [title,'Вне интервала MCRF пропустит правило и продолжит поиск совпадений.'];
       case 3:return ['Сеть · '+title,'При смене типа сети это правило перестанет подходить.'];
@@ -127,8 +143,8 @@ function routeMesh(root,paths,choose){
       case 5:return ['Автовыбор сервера',server.pick+' Задержки в примере условные.'];
       case 6:return [title,'Первый сервер принимает соединение. Сайт видит адрес следующего сервера — '+server.exit.name+'.'];
       case 7:return ['Anubis','Открытие приложения запускает VPN. Куда пойдёт запрос, определяют правила маршрутизации.'];
-      case 8:return hit.onlyApp?['Приложение · '+hit.onlyApp,'Должны совпасть и приложение, и адрес. Запрос из другого приложения не подходит.']:['По приложению',names+'. Правило приложения имеет приоритет над правилами сайтов в этой группе.'];
-      case 9:return title.startsWith('DNS')?[title,'Для совпавших запросов назначен отдельный DNS. Он отвечает за поиск адреса сайта.']:['Проверка адреса',names+'. '+(hit.reverse?'Совпадения исключаются.':'Достаточно одного совпадения.')];
+      case 8:return hit.onlyApp&&hit.key?['Приложение · '+hit.onlyApp,'Должны совпасть и приложение, и адрес. Запрос из другого приложения не подходит.']:hit.onlyApp?['Приложение · '+hit.onlyApp,'Правило действует для всех адресов этого приложения.']:['По приложению',names+'. Правило приложения имеет приоритет над правилами сайтов в этой группе.'];
+      case 9:return hit.preset&&title==='Пресет'?['Пресет · '+hit.preset,'На схеме проверяется пример адреса '+names+'. Полный список доступен в приложении.']:title.startsWith('DNS')?[title,'Для совпавших запросов назначен отдельный DNS. Он отвечает за поиск адреса сайта.']:['Проверка адреса',names+'. '+(hit.reverse?'Совпадения исключаются.':'Достаточно одного совпадения.')];
       case 10:return ['Выход · '+server.exit.name,'Профиль закреплён в правиле. Движок — '+server.exit.engine+'. Автовыбор его не меняет.'];
       case 11:return hit.src===title?['Источник · '+title,'В режиме «Только MCRF» это правило пропускается.']:['Подмена ответа','Настройка действует для приложений RU-app.'];
     }
@@ -165,7 +181,7 @@ function routeMesh(root,paths,choose){
         src.style.gridRow=index;src.dataset.target=tone;
         if(other)src.append(el('span','','Остальной трафик'));
         for(const r of members){
-          const name=[r.onlyApp,r.key||'Весь трафик'].filter(Boolean).join(' · ');
+          const name=[r.onlyApp,(r.reverse?'Кроме ':'')+(r.preset||r.key||'')].filter(Boolean).join(' · ')||'Весь трафик';
           const b=el('button','',name);
           b.type='button';b.dataset.rule=r.sample;
           b.setAttribute('aria-pressed',String(r.sample===selected));
@@ -207,7 +223,12 @@ function routeMesh(root,paths,choose){
       }
       for(const bucket of outputs.values())lane(outcome,bucket,false,bucket[0].exit);
     }
-    lane(rest,[{members:[],hops:[]}],true,rest==='VPN'?fallback.exit:null);
+    const tail=[];
+    if(rest==='VPN'){
+      if(fallback.bs)tail.push([4,fallback.group==='БС'?'Найдены БС':'Обычная сеть']);
+      if(fallback.auto)tail.push([5,fallback.ordered?'По порядку':'По задержке']);
+    }
+    lane(rest,[{members:[],hops:tail,row:{hit:{},server:fallback}}],true,rest==='VPN'?fallback.exit:null);
     root.replaceChildren(lines,grid,note);
     if(restore)grid.querySelector('[data-rule="'+restore+'"]')?.focus({preventScroll:true});
     draw();

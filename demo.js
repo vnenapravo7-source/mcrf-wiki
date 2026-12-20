@@ -633,9 +633,6 @@ const related={
 };
 
 // The practice state lives only in this page. Never fetch user-entered addresses.
-function demoEngine(server,settings){
-  return server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',AmneziaWG:'WireGuard',WARP:'WireGuard'})[server?.protocol]||settings?.primaryEngine||'Sing-box';
-}
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
@@ -647,12 +644,12 @@ function activeTimers(state){
 }
 function syncPhoneMix(){
   const state=trials[0];
-  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name});
+  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name,servers:state.groups.flatMap(g=>g.servers)});
   if(state.settings.mixGroup)previewGroup(state);
 }
 function previewGroup(state){
   const active=activeTimers(state);
-  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name});
+  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name,servers:state.groups.flatMap(g=>g.servers)});
   routingExamples.preview([...active,...state.rules.filter(r=>!r.expires)],state.settings);
 }
 function showRoutePreview(state){
@@ -713,6 +710,9 @@ function practice(ui,id,q){
   }
   function jump(name){button(name,()=>open(name),name===start)}
   function open(page,arg,replace=false){
+    if(ui.navigate&&['Серверы','Настройки','Журнал','DNS','Оформление'].includes(page)&&history.length){
+      ui.navigate(page);return;
+    }
     if(replace)history.pop();
     history.push([page,arg]);
     root.dataset.skin=state.settings['Тема']||'';body.replaceChildren();body.scrollTop=0;
@@ -1122,7 +1122,7 @@ function practice(ui,id,q){
       });
       jump('Настройки');
     }else if(page==='Бэкап'){
-      button('Создать',()=>{const {groups,rules,settings,server,groupNames,groupData}=state;state.backup=structuredClone({groups,rules,settings,server,groupNames,groupData});note('Настройки и подключения сохранены в памяти этой вкладки.')},true);
+      button('Создать',()=>{const {groups,rules,settings,server,groupNames,groupData,modules}=state;state.backup=structuredClone({groups,rules,settings,server,groupNames,groupData,modules});note('Настройки и подключения сохранены в памяти этой вкладки.')},true);
       button('Открыть',()=>{if(state.backup){const restored=structuredClone(state.backup);for(const k of Object.keys(state.settings))delete state.settings[k];Object.assign(state.settings,restored.settings);Object.assign(state,restored,{settings:state.settings});state.connected=false;history.length=0;}note(state.backup?'Настройки восстановлены.':'Сначала создайте копию.')});
     }else if(page==='Геобазы'){
       option('Источник баз GeoIP и GeoSite',['Loyalsoldier','v2fly']);
@@ -1216,7 +1216,9 @@ function practice(ui,id,q){
   const restart=action('',()=>selectStep(0),'sim-restart','replay');
   restart.setAttribute('aria-label','Вернуться на начальный экран');
   const bar=create('div','sim-bar');bar.append(status,restart);
-  root.append(bar,body,nav);ui.stage.replaceChildren(root);open(start,ui.arg);
+  if(ui.navigate)root.append(body);
+  else root.append(bar,body,nav);
+  ui.stage.replaceChildren(root);open(start,ui.arg);
   ui.openPage=name=>{history.length=0;open(name)};
   return selectStep;
 }
@@ -1227,7 +1229,7 @@ function realScreens(host,buttons,caption){
     'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
     eye:'Глазик',assistant:'Помощник','guard-report':'Guard','web-hint':'Сайты и DNS','lock-hint':'Блокировка экрана',
     'vpn-start':'Соединение','vpn-controls':'Настройки VPN','vpn-tun':'Режим VPN',auto:'Авто',bs:'Белые списки',
-    pattern:'Название сервера',patterns:'Шаблоны','classic-pattern':'Шаблоны Classic',vk:'VK TURN','vk-calls':'Звонки VK','vk-streams':'Потоки VK','turn-speed':'Потоки TURN','turn-more':'Параметры TURN',
+    tgws:'Telegram WS',pattern:'Название сервера',patterns:'Шаблоны','classic-pattern':'Шаблоны Classic',vk:'VK TURN','vk-calls':'Звонки VK','vk-streams':'Потоки VK','turn-speed':'Потоки TURN','turn-more':'Параметры TURN',
     routes:'Маршруты','route-layout':'Группы маршрутов',rule:'Правило',domain:'Домены','rule-exits':'Выходы правила',groups:'Группы',schedule:'Расписание',times:'Интервалы',fallback:'Остальной трафик',
     settings:'Настройки',updates:'Обновления',modules:'Движки','extra-modules':'Дополнительные движки',invite:'Инвайт',warp:'WARP','warp-list':'Протокол WARP',
     dns:'DNS','dns-help':'Поиск DNS','dns-where':'DNS подключения','dns-after':'DNS трафика','dns-extra':'Расширенные DNS','dns-geo':'Геобазы',
@@ -1236,100 +1238,23 @@ function realScreens(host,buttons,caption){
     '../themes/material':'Material 3','../themes/orbit':'AMOLED','../classic2':'Classic 2.0','../themes/classic':'Классическая','../themes/classic-light':'Классическая · светлая','../themes/material-light':'Material · светлая','../themes/orbit-bg':'Орбита · фон','../themes/terminal':'Терминал','../themes/swiss':'Swiss','../themes/brutalist':'Brutalist',
     'connection-checks':'Проверки подключения',reorder:'Порядок разделов'
   };
-  const graph=new Map(),history=[];
-  for(const path of [...Object.values(ways),...Object.values(pathFor),...Object.values(faqScenes),...Object.values(related).map(v=>v.scenes||[])]){
-    for(let i=0;i<path.length-1;i++){
-      const a=path[i],b=path[i+1];
-      if(!names[a?.file]||!names[b?.file]||a.file===b.file)continue;
-      if(!graph.has(a.file))graph.set(a.file,[]);
-      const edges=graph.get(a.file);
-      if(!edges.some(([c])=>Math.abs(c.x-a.x)<(a.w+c.w)/2&&Math.abs(c.y-a.y)<(a.h+c.h)/2))edges.push([a,b.file]);
-    }
-  }
-  function route(from,to,x,y,w,h){
-    if(!graph.has(from))graph.set(from,[]);
-    const rows=graph.get(from);
-    if(!rows.some(([a])=>Math.abs(a.x-x)<(a.w+w)/2&&Math.abs(a.y-y)<(a.h+h)/2))rows.push([{label:names[to],x,y,w,h},to]);
-  }
-  for(const from of ['sub-1','settings','routes','vpn-start','modules','updates','deploy','dns','warp','vk','auto','expert-top','route-layout','schedule','rule','domain','panel','panelmenu','eye','bs']){
-    if(from!=='sub-1')route(from,'sub-1',30,619,56,40);
-    if(from!=='routes')route(from,'routes',110,619,60,40);
-    if(from!=='settings')route(from,'settings',239,619,58,40);
-  }
-  for(const [to,y] of [['../themes/classic',175],['vpn-start',231],['behavior',284],['modules',396],['expert-top',452]])route('settings',to,125,y,216,42);
-  route('vpn-start','vpn-controls',134,540,184,52);
-  route('behavior','notification',135,548,185,48);
-  route('expert-top','expert-more',135,549,186,42);
-  route('dns','dns-after',132,519,203,42);
-  route('dns-after','dns-extra',129,552,214,44);
-  route('routes','groups',79,133,86,42);
-  route('schedule','times',135,256,208,40);
-  route('vk','vk-calls',143,433,205,40);
-  route('vk-calls','turn-speed',140,500,165,44);
-  route('turn-speed','turn-more',133,536,187,53);
-  route('rule','rule-exits',100,475,124,39);
-  route('sub-1','panelmenu',258,314,22,44);
-  route('sub-1','sub-2',132,364,214,44);
-  route('sub-2','add-link',216,502,60,34);
-  route('sub-2','sub-1',154,502,50,34);
-  route('add-link','sub-2',78,420,82,34);
-  route('assistant','guard-report',135,145,217,46);
-  route('assistant','web-hint',135,348,216,45);
-  route('assistant','lock-hint',135,527,216,45);
-  route('updates','modules',135,318,222,39);
-  route('modules','extra-modules',131,281,220,43);
-  route('routes','rule',199,489,35,34);
-  route('routes','schedule',189,49,89,35);
-  route('warp','warp-list',173,94,105,38);
-  route('rule','domain',78,308,77,39);
-  route('domain','rule',135,559,83,36);
-  for(const from of ['vpn-start','routes','rule','domain','dns','updates','expert-top','vk','warp','schedule','behavior','modules','panel','auto'])route(from,'settings',28,51,39,39);
+  const history=[];
+  const backPage=()=>go(history.pop()||'settings',false);
   const state=trials[0],settings=state.settings;
   function showSettings(page,arg){
     const from=current;back.disabled=false;
-    const sheet=create('div','phone-shot sheet-phone');
-    const inside=create('div','sheet-inside');handsetStyle(inside,settings);
-    sheet.append(imageSource('steps/'+(from.startsWith('../')||from==='logs'?'settings':from)+'.webp',''),inside);
-    frame.replaceChildren(sheet);
-    practice({stage:inside,initial:page,arg,selected(){},screen:name=>caption.textContent=name,close:()=>go(from,false)},7,true);
+    if(page==='Серверы'){go('sub-2');return}
+    const phone=frame.querySelector('.phone-shot');
+    if(phone.querySelector('.embedded-editor'))go(from,false);
+    const inside=frame.querySelector('.phone-shot').showEditor();
+    practice({stage:inside,initial:page,arg,selected(){},screen:name=>caption.textContent=name,close:()=>go(from,false),
+      navigate:name=>go(({VPN:'sub-1','Серверы':'sub-1','Маршруты':'routes','Настройки':'settings','Журнал':'logs','DNS':'dns','Оформление':'../themes/'+variants[settings.skin||0][0]})[name])
+    },7,true);
   }
-  function bindPhone(phone,file){
-    const menu=(label,x,y,w,h,fn)=>phone.append(marker(label,x,y+24,w,h,fn,'real-point live-area'));
-    const visit=to=>()=>go(to);
-    const label=(title,x,y,w,h,value,fn)=>{
-      menu(title,x,y,w,h,fn);
-      if(value){const b=phone.lastChild;b.classList.add('live-value');b.textContent=value}
-    };
-    if(file==='warp-list')['Авто','WireGuard','AmneziaWG'].forEach((v,i)=>menu(v,156,126+i*41,159,38,()=>{
-      settings['Протокол']=v;go('warp',false);
-    }));
-    if(file==='warp'){
-      label('Протокол',186,78,98,25,settings['Протокол'],visit('warp-list'));
-      menu('Создать WARP / найти выход',136,270,205,34,()=>showSettings('WARP'));
-    }
-    phoneControls({phone,file,state,go,showSettings,caption,menu});
-    phoneWorkspace({phone,file,state,go,showSettings,caption,menu,names,variants});
-    if(file==='warp')
-      menu('Журнал',182,604,39,28,()=>go('logs'));
-  }
-  const switches={
-    'vpn-controls':[[210,98,'Скрывать VPN от приложений',false],[219,291,'Kill switch',false]],
-    'vpn-tun':[[218,174,'Совместимость IPv4',false],[228,327,'IPv6 в VPN',true],[218,467,'Локальные сети напрямую',false]],
-    behavior:[[228,124,'Предупреждение RuApp',true],[228,246,'Восстанавливать подключение',true],[228,372,'Смена сети',true],[228,486,'Проверять туннель после пробуждения',true]],
-    notification:[[228,406,'Счётчики в уведомлении',true]],
-    dns:[[217,222,'Отправлять DNS через прокси',false]],
-    warp:[[228,229,'Расширенный подбор сразу',true]],
-    'vk-streams':[[218,423,'Автопауза БС на любом Wi-Fi',false],[218,464,'Автопауза в доверенных сетях',false]],
-    'turn-more':[[218,498,'Автопауза БС на любом Wi-Fi',false],[218,540,'Автопауза в доверенных сетях',false]],
-    'side-off':[[230,314,'Единый экран подключения',true]],
-    side:[[225,315,'Единый экран подключения',true]],
-    panel:[[218,370,'Закрепить боковую панель',false],[232,406,'Показывать VPN',true],[232,442,'Показывать БС',true],[232,478,'Показывать группу маршрутов',true],[232,514,'Показывать Авто',true],[232,550,'Показывать помощника',true]],
-    'font-display':[[217,173,'Случайное оформление',false],[217,285,'Анимация запуска',false],[217,445,'Glitch интерфейса',false],[217,553,'Glitch дисплея',false]],
-  };
   let current;
   const frame=create('div','play-frame'),back=action('Назад',()=>{
     const inner=frame.querySelector('.sheet-inside .sim-title button');
-    if(inner)inner.click();else if(!frame.querySelector('.phone-shot')?.closeOverlay?.())go(history.pop(),false);
+    if(inner)inner.click();else if(!frame.querySelector('.phone-shot')?.closeOverlay?.())backPage();
   }),links=create('div','play-platform');
   links.append(back,action('Серверы',()=>go('sub-1')),action('Настройки',()=>go('settings')));
   const more=create('div','play-platform');
@@ -1367,53 +1292,11 @@ function realScreens(host,buttons,caption){
     if(history.length>80)history.shift();
     current=file;back.disabled=!history.length;
     const phone=create('div','phone-shot');
-    if(['eye','assistant','guard-report','web-hint','lock-hint','backup-screen'].includes(file))phone.classList.add('samsung-full');
-    if(handset({phone,file,state,go,showSettings,caption,variants,loadMix,showRoutePreview})){
-      phone.classList.add('interactive-phone');
-      frame.replaceChildren(phone);back.disabled=false;return;
-    }
-    phone.append(imageSource((file.startsWith('../')?file.slice(3):'steps/'+file)+'.webp',names[file]));
-    if(file.startsWith('../themes/')||file==='../classic2'){
-      const temp=create('div');
-      appearance({stage:temp,selected(){},theme(n,name){
-        settings['Тема']=name;settings.skin=n;
-      },controls(screen,group){
-        const point=(name,x,y,w,h,fn)=>screen.append(marker(name,x,y+24,w,h,fn,'real-point live-area'));
-        point('Назад',31,29,39,35,()=>go('settings'));
-        point('Режим интерфейса',128,group===2?163:204,190,42,()=>showSettings('Оформление'));
-        point(group===2?'Фон':'Оформление подключения',117,332,184,158,()=>go(group===2?'classic-pattern':'side'));
-        point('Настройки панели',109,505,166,101,()=>go('panel'));
-        point('Шрифт',225,504,34,65,()=>go('font-display'));
-      }},0);
-      const select=temp.querySelector('select');
-      const k=file==='../classic2'?6:variants.findIndex(v=>file==='../themes/'+v[0]);
-      if(select&&k>=0){select.value=String(k);select.dispatchEvent(new Event('change'))}
-      frame.replaceChildren(temp);return;
-    }
-
-    for(const [a,to] of graph.get(file)||[]){
-      if(file==='eye')continue;
-      if(file==='assistant')continue;
-      if(file==='vpn-start'&&to==='vpn-controls')continue;
-      if(['domain','rule','rule-exits','groups','fallback','warp-list','times','schedule','routes'].includes(file)&&a.y<605)continue;
-      const button=marker(a.label,a.x,a.y,a.w,a.h,()=>go(to),'real-point');
-      phone.append(button);
-    }
-    caption.textContent=names[file];
-    for(const [x,y,label,initial] of switches[file]||[]){
-      const button=marker(label,x,y,34,21,()=>{
-        settings[label]=!(settings[label]??initial);sync();
-      },'real-toggle');
-      function sync(){
-        const enabled=settings[label]??initial;
-        button.setAttribute('aria-pressed',String(enabled));
-        button.classList.toggle('changed',enabled!==initial);
-      }
-      sync();phone.append(button);
-    }
-    bindPhone(phone,file);
-    frame.replaceChildren(phone);
-    for(const b of buttons.children)b.setAttribute('aria-pressed',String(file===b.dataset.file));
+    const n=file==='../classic2'?6:variants.findIndex(v=>file==='../themes/'+v[0]);
+    if(n>=0){settings.skin=n;settings['Тема']=variants[n][1]}
+    phone.classList.add('interactive-phone');
+    handset({phone,file,state,go,showSettings,caption,variants,controls,loadMix,showRoutePreview,backPage});
+    frame.replaceChildren(phone);back.disabled=false;
   }
   for(const [file,title] of Object.entries(names)){
     const b=action(title,()=>{go(file);if(innerWidth<780)host.scrollIntoView({block:'center'})});
@@ -1422,6 +1305,10 @@ function realScreens(host,buttons,caption){
   frame.onkeydown=e=>{
     if(e.key==='Escape'&&!back.disabled){e.preventDefault();back.click()}
   };
+  if(settings['Случайное оформление каждый раз']){
+    settings.skin=Math.floor(Math.random()*variants.length);
+    settings['Тема']=variants[settings.skin][1];
+  }
   go('sub-1');
   if(openMixInPhone){loadMix();openMixInPhone=false}
 }
@@ -1537,7 +1424,7 @@ openPlayground=panel=>{
     };
     pages.onclick=e=>{if(e.target.closest('button')){mode(false);if(innerWidth<780)area.scrollIntoView({block:'start'})}};
     if(win)windowsScreens();else realScreens(screen,pages,caption);
-    note.textContent=(win?'Windows · Записи из руководства 1.1.2. ':'Android · Снимки приложения на Samsung. ')+'Нажмите подсвеченную область или выберите экран в списке. Подключения и настройки устройства не меняются.';
+    note.textContent=win?'Windows · Записи из руководства 1.1.2. Выберите экран и нажмите на нужный элемент.':'Android · Изменения действуют в этой вкладке. Подключение, установка и сетевые проверки имитируются. Используйте только тестовые данные.';
     mode(showFilm);
   }
   build(false);

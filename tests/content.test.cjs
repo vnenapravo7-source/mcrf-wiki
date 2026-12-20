@@ -12,7 +12,10 @@ const library = read('library.js');
 const {guides, questions, faqTopics, clips, windowsFilms} = vm.runInNewContext(
   library + '\n;({guides, questions, faqTopics, clips, windowsFilms})', {}, {timeout: 1500}
 );
-const routeKeys = Object.keys(require('vm').runInNewContext('('+read('route.js').match(/const aliases=(.*);/)[1]+')'));
+const routeSource=read('route.js');
+const routeKeys=['mix', ...Object.keys(vm.runInNewContext('('+routeSource.match(/const aliases=(.*);/)[1]+')')),
+  ...Object.keys(vm.runInNewContext('('+routeSource.match(/const recipes=(\{[\s\S]*?\n  \});/)[1]+')'))];
+assert.equal(new Set(routeKeys).size,routeKeys.length,'Duplicate routing fragment');
 
 function fileExists(file) {
   const resolved = path.resolve(root, file);

@@ -1,4 +1,4 @@
-// The selected group's rules stay editable through both the image and the text editor.
+// Shared state for the Android simulator and route editor.
 const baseRouteGroups=['VPN','БС','Авто VPN + БС'];
 const groupFields=['Применять автоматически','dayView','previewEnv','previewSample','mixGroup','Остальной трафик','Сервер входа','Сервер выхода','Подмена ответов для ru-app','bound',
   'Время','Дни','Сеть','Только в выбранной сети','Название профиля','Приоритет источников','Результат проверки БС','Автовыбор','Тип выбора','Автоопределение БС'];
@@ -54,265 +54,640 @@ function routeValues(kind){
     [...addresses.filter(ip),'192.0.2.0/24','198.51.100.0/24','203.0.113.0/24','10.0.0.0/8','192.168.0.0/16'];
 }
 
-// Coordinates refer to the 270 × 618 content area of each Samsung capture.
-function phoneControls({phone,file,state,go,showSettings,caption,menu}){
-  const settings=state.settings;
-  function place(el,name,x,y,w,h){
-    el.className='screen-field';
-    el.setAttribute('aria-label',name);
-    el.title=name;
-    Object.assign(el.style,{left:x/270*100+'%',top:y/618*100+'%',width:w/270*100+'%',height:h/618*100+'%'});
-    phone.append(el);
-    return el;
-  }
-  function select(key,x,y,w,items,initial=items[0],onSelect,h=26){
-    const el=place(document.createElement('select'),key,x,y,w,h);
-    for(const text of items)el.add(new Option(text,text));
-    const value=onSelect?initial:(settings[key]??initial);
-    if(!items.includes(value))el.add(new Option(value,value));
-    el.value=value;
-    el.onchange=()=>{
-      if(onSelect)onSelect(el.value);
-      else settings[key]=el.value;
-    };
-    return el;
-  }
-  function check(name,x,y,initial=false){
-    const el=place(document.createElement('input'),name,x,y,16,16);
-    el.type='checkbox';el.checked=settings[name]??initial;
-    el.onchange=()=>settings[name]=el.checked;
-  }
-  function page(title,x,y,w,h=32,arg){
-    menu(title,x,y,w,h,()=>showSettings(title,arg));
-  }
-  function jump(key,name,x,y,w,h=32){
-    menu(name,x,y,w,h,()=>go(key));
-  }
-  function slider(name,y,min,max,initial){
-    const range=place(document.createElement('input'),name,38,y,199,26);
-    range.type='range';range.min=min;range.max=max;
-    range.value=settings[name]??initial;
-    const value=place(document.createElement('output'),name+' · значение',199,y-18,39,20);
-    value.textContent=range.value;
-    range.oninput=()=>value.textContent=settings[name]=range.value;
-  }
-  if(file==='guard-report'){
-    page('Guard',133,136,211,31);
-    page('Маршруты',133,270,211,34);
-    jump('assistant','Закрыть',140,514,61);
-    page('Guard',211,514,62);
-  }
-  if(file==='web-hint'||file==='lock-hint'||file==='dns-help'){
-    const dns=file==='dns-help',y=dns?360:376;
-    jump(dns?'search':'assistant','Назад',69,y,80);
-    jump(file==='web-hint'||dns?'dns':'behavior','Открыть настройки',176,y,118);
-  }
-  if(file==='search'){
-    page('Помощник',125,78,208,38);
-    jump('dns','Настройки DNS',132,134,221,42);
-    jump('dns-help','Как выбрать DNS',132,192,221,42);
-    page('DNS',132,300,221,102);
-  }
-  if(file==='recover'){
-    jump('settings','Закрыть',146,368,60);
-    page('Восстановление',211,368,79);
-  }
-  if(file==='invite'){
-    menu('Обновить',79,334,101,32,()=>{caption.textContent='Демо · список подключений обновлён'});
-    menu('Отвязать',190,334,104,32,()=>{showSettings('Инвайт')});
-    jump('settings','Закрыть',215,435,58);
-  }
-  if(file==='pattern'){
-    const field=place(document.createElement('input'),'Символы в названии',26,305,216,36);
-    field.placeholder='БС, white';field.value=settings.pattern||'';field.maxLength=80;
-    menu('Сохранить',199,369,75,35,()=>{settings.pattern=field.value;settings['Символы в названии']=!!field.value;go('bs')});
-    jump('bs','Отмена',138,369,58);
-  }
-  if(file==='vk-streams'||file==='turn-more'||file==='turn-speed'||file==='vk-calls'){
-    if(file==='turn-speed')slider('CSQTT',330,9,126,126);
-    if(file==='vk-calls'){slider('CSQTT',455,9,126,126);check('Дополнять для всех TURN-подключений',34,84)}
-    if(file==='vk-streams'||file==='turn-more'){
-      const d=file==='turn-more'?76:0;
-      slider('QWDTT',141+d,9,162,18);
-      slider('WDTT',252+d,9,100,18);
-      page('БС',135,533+d/2,194);
-    }
-  }
-  if(file==='dns-where'){
-    select('DNS для подключения к серверам',133,106,108,['Системный','Cloudflare','Google']);
-    select('Протокол · DNS для подключения к серверам',133,147,108,['Системный','DoH','DoT']);
-    select('DNS по умолчанию',133,274,108,['Через VPN','Напрямую']);
-    jump('dns-extra','Расширенные настройки',135,360,219);
-  }
-  if(file==='dns-extra'){
-    for(const [i,name] of ['Фильтрация IPv6-ответов DNS','Виртуальные адреса · FakeIP','Собственные ответы DNS','Кэш DNS','Время ожидания DNS','Порядок IP-адресов в ответах'].entries()){
-      menu(name,135,81+i*76,224,55,()=>showSettings('Параметры DNS',name));
-    }
-    jump('dns-geo','Базы GeoIP и GeoSite',132,574,222);
-  }
-  if(file==='dns-geo'){
-    select('Источник баз GeoIP и GeoSite',122,287,116,['Loyalsoldier','v2fly']);
-    page('Геобазы',135,338,217,42);
-    for(const [i,name] of ['GeoIP','GeoSite'].entries()){
-      menu('Обновить '+name,135,446+i*60,201,40,()=>{
-        state.events.unshift('Демо · обновление '+name);caption.textContent=name+' · обновлено в демо';
-      });
-    }
-  }
-  if(file==='expert-more'){
-    select('Пауза перед отправкой пакетов',42,337,186,['100ms','250ms','500ms','1s'],'500ms',undefined,37);
-    page('VPN',141,478,197,47);
-  }
-  if(file==='deploy-form'){
-    ['3x-ui','SWG','oLcrtc'].forEach((value,i)=>menu(value,135,142+i*72,224,60,()=>{
-      settings['Тип установки']=value;showSettings('Автодеплой');
-    }));
-  }
-  if(file==='side'||file==='side-off'){
-    jump('settings','Назад',28,30,30);
-    jump('../themes/classic','Тема',118,114,175,40);
-    select('Режим интерфейса',59,187,154,['Простой','Экспертный'],'Экспертный');
-    select('Окно подключения',47,335,168,['Из боковой панели','MCRF']);
-    check('Сжать окно подключения',34,385,true);
-    select('Индикатор подключения',32,534,183,['Соединение','Диаграмма']);
-  }
-  if(file==='panel'){
-    ['VPN','VPN Proxy','WARP','TURN-потоки','OpenFlux','БС Bypass','TGWS Proxy'].forEach((name,i)=>check(name,24+(i%3)*70,20+Math.floor(i/3)*40,[0,2,3].includes(i)));
-    check('Расширенные настройки маршрутизации',24,156,true);
-    select('Масштаб боковой панели',41,263,183,['80%','90%','100%','110%','120%'],'100%');
-    jump('reorder','Порядок элементов',135,565,209);
-  }
-  const fonts=['Моноширинный','Узкий системный','Tiny5','Jura','Textur','Bellota','Montserrat Alternates','Matrix Sans Print'];
-  if(file==='font-display'||file==='font-chooser'){
-    if(file==='font-display'&&!settings['Шрифт интерфейса'])jump('font-chooser','Шрифт интерфейса',135,380,206,35);
-    if(file==='font-chooser')fonts.slice(0,7).forEach((name,i)=>menu(name,129,99+i*40,185,37,()=>{
-      settings['Шрифт интерфейса']=name;go('font-display');
-    }));
-    if(file==='font-display'&&settings['Шрифт интерфейса'])select('Шрифт интерфейса',32,362,202,fonts,'Jura',undefined,36);
-    select('Шрифт дисплея',32,468,202,fonts,'Jura',undefined,36);
-  }
-  if(file==='patterns'||file==='classic-pattern'||file==='reorder'){
-    const variants=['Без узора','Микросхемы','Сетевые узлы','Серверные стойки','Телеграм','Печатные платы'];
-    if(file==='patterns')variants.forEach((v,i)=>menu(v,137,208+i*41,198,37,()=>{settings['Фоновый узор']=v;go('classic-pattern')}));
-    else select('Фоновый узор',42,143+ (file==='reorder'?47:0),197,variants,'Сетевые узлы');
-    jump('panel','Конструктор интерфейса',134,file==='reorder'?561:520,219,47);
-    if(file==='reorder')jump('classic-pattern','Готово',234,22,35);
-  }
-  if(file==='notification'){
-    select('Приложение открыто',159,404,81,['1 с','3 с','5 с','10 с','30 с'],'3 с');
-    select('В фоне',159,441,81,['3 с','5 с','10 с','30 с','60 с'],'10 с');
-    page('Уведомления',122,347,195);
-  }
-  if(file==='dns'||file==='dns-after'){
-    const providers=['Системный','Cloudflare','Google'],protocols=['Системный','DoH','DoT'];
-    function pair(key,y,vpn=false){
-      select(key,134,y,107,providers,vpn?'Cloudflare':'Системный');
-      select('Протокол · '+key,134,y+42,107,protocols,vpn?'DoH':'Системный');
-    }
-    if(file==='dns')pair('DNS трафика VPN',94,true);
-    pair('DNS прямого выхода',file==='dns'?310:70);
-    pair('DNS для подключения к серверам',file==='dns'?471:230);
-    if(file==='dns-after'){
-      select('DNS по умолчанию',127,404,112,['Через VPN','Напрямую']);
-      menu('Расширенные настройки',135,486,212,31,()=>go('dns-extra'));
-    }
-  }
-  if(file==='vk'){
-    const group=document.createElement('div');
-    group.className='screen-radio';group.setAttribute('role','radiogroup');group.setAttribute('aria-label','Как входить в VK звонки');
-    for(const [i,name] of ['VK Teams','Аккаунт VK','Правила сервера'].entries()){
-      const el=place(document.createElement('input'),name,34+i*70,314,16,16);
-      el.type='radio';el.name='call-mode';el.value=name;
-      el.checked=(settings['Как входить в VK звонки']||'VK Teams')===name;
-      el.onchange=()=>settings['Как входить в VK звонки']=name;
-      group.append(el);
-    }
-    phone.append(group);
-    menu('Звонки и ручные хэши',135,420,210,35,()=>go('vk-calls'));
-  }
-  if(file==='warp'){
-    select('Страна выхода',38,155,201,['Любая за пределами РФ','Германия','Польша','Все страны']);
-    check('Все страны',166,125);
-    const all=phone.lastChild,country=phone.querySelector('select');
-    all.onchange=()=>{settings['Все страны']=all.checked;settings['Страна выхода']=country.value=all.checked?'Все страны':'Любая за пределами РФ'};
-    country.onchange=()=>{settings['Страна выхода']=country.value;settings['Все страны']=all.checked=country.value==='Все страны'};
-  }
-  if(file==='settings'||file==='backup-screen'){
-    const y=file==='settings'?552:465;
-    menu('Создать резервную копию',66,y,45,33,()=>{
-      const {groups,rules,settings,server,groupNames,groupData}=state;
-      state.backup=structuredClone({groups,rules,settings,server,groupNames,groupData});
-      caption.textContent='Демо · копия сохранена в этой вкладке';
-    });
-    menu('Открыть резервную копию',118,y,48,33,()=>showSettings('Бэкап'));
-    if(file!=='settings')jump('settings','К настройкам',43,29,60);
-  }
+// Android simulator. State is shared with the subscription and route editors.
+// No submitted value leaves this tab, including checks, proxy and SSH settings.
+// Names and record types from android-v2.1.1/app/src/main/assets/presets/catalogue.json.
+// Demonstrate a match without shipping the large binary rule sets.
+const demoPresetLists=[["AdAway — реклама и трекеры", "Домены"],
+  ["Чекеры IP", "Домены"],
+  ["Akamai", "IP-сети"],
+  ["Amazon AWS", "IP-сети"],
+  ["AppStore", "Домены"],
+  ["AppStore", "IP-сети"],
+  ["Cloudflare", "IP-сети"],
+  ["Cloudflare", "Домены"],
+  ["CloudFront", "IP-сети"],
+  ["CloudFront", "Домены"],
+  ["DDoS-Guard", "IP-сети"],
+  ["DigitalOcean", "IP-сети"],
+  ["DigitalOcean", "Домены"],
+  ["Discord", "Домены"],
+  ["Discord", "IP-сети"],
+  ["Facebook", "Домены"],
+  ["Facebook", "IP-сети"],
+  ["Fastly", "IP-сети"],
+  ["GitHub", "Домены"],
+  ["GitHub", "IP-сети"],
+  ["Google", "Домены"],
+  ["Google", "IP-сети"],
+  ["Google AI (Gemini)", "Домены"],
+  ["Google Meet", "Домены"],
+  ["Google Meet", "IP-сети"],
+  ["Google Play", "Домены"],
+  ["HDRezka", "Домены"],
+  ["Hetzner", "IP-сети"],
+  ["Hetzner", "Домены"],
+  ["Hetzner", "IP-сети"],
+  ["HODCA — всё", "Домены"],
+  ["HODCA — всё", "IP-сети"],
+  ["Instagram", "Домены"],
+  ["Instagram", "IP-сети"],
+  ["Megamori — облегчённый", "Домены"],
+  ["Megamori — полный", "Домены"],
+  ["OISD — небольшой", "Домены"],
+  ["OISD — полный", "Домены"],
+  ["OVH", "IP-сети"],
+  ["OVH", "Домены"],
+  ["Roblox", "Домены"],
+  ["Roblox", "IP-сети"],
+  ["Rutor / RuTracker", "Домены"],
+  ["Rutor / RuTracker", "IP-сети"],
+  ["SCity", "Домены"],
+  ["Spotify", "Домены"],
+  ["Spotify", "IP-сети"],
+  ["StevenBlack — реклама и трекеры", "Домены"],
+  ["Telegram", "Домены"],
+  ["Telegram", "IP-сети"],
+  ["TikTok", "Домены"],
+  ["WhatsApp", "Домены"],
+  ["WhatsApp", "IP-сети"],
+  ["X / Twitter", "Домены"],
+  ["X / Twitter", "IP-сети"],
+  ["YouTube", "Домены"],
+  ["YouTube", "IP-сети"],
+  ["Аниме", "Домены"],
+  ["Аниме", "IP-сети"],
+  ["РФ напрямую", "Исключение РФ"],
+  ["Популярные сервисы 7", "Домены"],
+  ["Популярные сервисы 7", "IP-сети"],
+  ["Для взрослых", "Домены"],
+  ["Для взрослых", "IP-сети"],
+  ["Нейросети", "Домены"],
+  ["Нейросети", "IP-сети"],
+  ["Новости", "Домены"],
+  ["Разное, 7", "Домены"],
+  ["Разное, 7", "IP-сети"]];
+const demoPresetGroups=[...new Set(demoPresetLists.map(([key])=>key))];
+function presetExample(key){
+  const known={YouTube:'youtube.com',GitHub:'github.com',Telegram:'web.telegram.org',Discord:'discord.com',Google:'google.com',WhatsApp:'whatsapp.com',Spotify:'spotify.com',Instagram:'instagram.com',Facebook:'facebook.com',TikTok:'tiktok.com','РФ напрямую':'yandex.ru','Чекеры IP':'ip.example.org'};
+  return known[key]||'list-'+(demoPresetGroups.indexOf(key)+1)+'.example.org';
 }
-
-// Bind live data to the same viewport as the captured Android screen.
-function phoneWorkspace({phone,file,state,go,showSettings,caption,menu,names,variants}){
-  const cfg=state.settings;
-  const jump=(id,x,y,w,h,title=names[id])=>menu(title,x,y,w,h,()=>go(id));
-  const open=(name,x,y,w,h,arg)=>menu(name,x,y,w,h,()=>showSettings(name,arg));
-  const mount=(name,cls)=>{
-    const box=document.createElement('section');
-    box.className='device-list '+cls;box.setAttribute('aria-label',name);
-    phone.append(box);return box;
+function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,devicePage,settings,edge,open,edit,event,say,refresh,variants,controls,backPage}){
+  let body;
+  const section=(host,title,fold=false)=>{
+    const panel=create(fold?'details':'section','device-card');
+    if(title)panel.append(create(fold?'summary':'strong','',title));
+    host.append(panel);return panel;
   };
-  function row(parent,text,fn,cls=''){
-    const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;
-    parent.append(b);return b;
+  const page=title=>body=devicePage(title);
+  const card=(title,fold)=>section(body,title,fold);
+  const txt=(host,text)=>{const label=create('small','',text);host.append(label);return label};
+  const button=(host,title,fn,primary=false)=>btn(host,title,title,fn,null,'sheet-button'+(primary?' primary':''));
+  const jump=(host,title,id)=>btn(host,title,title,open(id),'next','native-link');
+  const flag=(host,key,initial=false,change,label=key)=>{
+    const b=toggle(host,label,cfg[key]??initial,v=>{cfg[key]=v;change?.(v)});
+    b.setAttribute('aria-label',key);return b;
+  };
+  const pick=(host,key,opts,initial,change,label=key)=>{
+    const row=create('label','native-option',label);host.append(row);
+    return choice(row,key,opts,cfg[key]??initial,v=>{cfg[key]=v;change?.(v)});
+  };
+  const field=(host,key,initial='',type='text',min,max)=>{
+    const row=create('label','device-field',key);
+    const input=create(type==='multi'?'textarea':'input');
+    input.setAttribute('aria-label',key);input.autocomplete='off';input.spellcheck=false;
+    if(type!=='multi')input.type=type;
+    if(min!=null)input.min=min;if(max!=null)input.max=max;
+    input.value=cfg[key]??initial;
+    const hint=create('small','field-error');hint.hidden=true;
+    input.oninput=()=>{
+      const valid=input.validity.valid&&(type!=='number'||input.value!=='');
+      input.setAttribute('aria-invalid',!valid);hint.hidden=valid;
+      if(valid)cfg[key]=input.value;
+      else hint.textContent='Допустимо от '+input.min+' до '+input.max;
+    };
+    row.append(input,hint);host.append(row);return input;
+  };
+  const range=(host,key,initial,min,max,unit='')=>{
+    const row=create('label','device-field'),out=create('span'),slider=create('input');
+    slider.type='range';slider.min=min;slider.max=max;slider.value=cfg[key]??initial;
+    slider.setAttribute('aria-label',key);
+    const refresh=()=>out.textContent=key+' · '+slider.value+unit;
+    slider.oninput=()=>{cfg[key]=Number(slider.value);refresh()};refresh();
+    row.append(out,slider);host.append(row);return slider;
+  };
+  const ask=(title,message,action,run)=>{
+    const {card,close}=modal('auto-sheet');
+    card.append(create('strong','',title));txt(card,message);
+    const foot=create('div','popup-foot');card.append(foot);
+    button(foot,'Отмена',close);button(foot,action,()=>{close();run()},true);
+  };
+  const focus=el=>requestAnimationFrame(()=>{
+    if(body?.isConnected&&el)body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top;
+  });
+  const reset=host=>{
+    const keys=[...host.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label'));
+    button(host,'Сбросить настройки группы',()=>ask('Сбросить настройки?','Изменятся только параметры этой группы.','Сбросить',()=>{
+      for(const key of keys)delete cfg[key];go(file,false);
+    }));
+  };
+  const report=(title,message)=>{
+    const {card,close}=modal('auto-sheet');
+    card.append(create('strong','',title));txt(card,message);button(card,'Закрыть',close);
+  };
+  const localServer=(name,protocol,engine)=>{
+    const s={name,protocol,engine};
+    const old=state.groups.find(g=>g.source==='Сервер'&&g.name===name);
+    if(old){old.servers=[s];old.hidden=false}
+    else state.groups.push({name,source:'Сервер',servers:[s]});
+    state.server=s;state.connected=false;event('Добавлено · '+name);
+  };
+  function dns(){
+    page('Настройки DNS');
+    const schemes={
+      Cloudflare:['UDP','DoT','DoH','DoH3'],Google:['UDP','DoT','DoH'],
+      Quad9:['UDP','DoT','DoH','DoH3','DoQ'],AdGuard:['UDP','DoT','DoH','DoQ'],
+      'Яндекс':['UDP','DoT','DoH'],'Comss.one':['UDP','DoT','DoH','DoH3','DoQ'],
+      'Свой':['UDP','DoT','DoH','DoH3','DoQ'],'Системный':['Системный','UDP']
+    };
+    function resolver(name,vpn){
+      const host=card(name);
+      const provider=pick(host,name,Object.keys(schemes),vpn?'Cloudflare':'Системный',update,'Провайдер DNS');
+      const key='Протокол · '+name;
+      const protocol=pick(host,key,[],null,null,'Протокол DNS');
+      const address=field(host,'Адрес · '+name);
+      address.placeholder='dns.example.org';
+      function update(){
+        const list=schemes[provider.value]||schemes['Системный'];
+        protocol.replaceChildren(...list.map(s=>new Option(s,s)));
+        protocol.value=list.includes(cfg[key])?cfg[key]:list.includes('DoH')?'DoH':list[0];
+        address.parentElement.hidden=provider.value!=='Свой';
+        cfg[key]=protocol.value;
+      }
+      update();
+      if(vpn)flag(host,'Отправлять DNS через прокси');
+      return host;
+    }
+    resolver('DNS трафика VPN',true);
+    const direct=resolver('DNS прямого выхода');
+    const local=resolver('DNS для подключения к серверам');
+    txt(local,'Определяет адрес сервера до подключения VPN.');
+    const defaults=card();
+    pick(defaults,'DNS по умолчанию',['Через VPN','Напрямую']);
+    const advanced=card();
+    const groups=[];
+    button(defaults,'Расширенные настройки',()=>focus(advanced));
+    function group(name){
+      const g=section(advanced,name,true);groups.push(g);return g;
+    }
+    const ipv6=group('Фильтрация IPv6-ответов DNS');
+    flag(ipv6,'Не выдавать IPv6-адреса через DNS VPN');flag(ipv6,'Не выдавать IPv6-адреса через прямой DNS');
+    const fake=group('Виртуальные адреса · FakeIP');
+    flag(fake,'Выдавать виртуальные IP-адреса');flag(fake,'FakeIP без IPv6');
+    const hosts=group('Собственные ответы DNS');
+    flag(hosts,'Учитывать системный hosts-файл');
+    field(hosts,'Предопределённые ответы','','multi').placeholder='192.0.2.1 example.org';
+    const cache=group('Кэш DNS');
+    flag(cache,'Кэш DNS',true);field(cache,'Ёмкость кэша',0,'number',0,65536);
+    flag(cache,'Оптимистичный кэш');field(cache,'Срок устаревшего ответа','30s');
+    field(group('Время ожидания DNS'),'Таймаут DNS','10s');
+    pick(group('Порядок IP-адресов в ответах'),'Разрешение доменов',['По умолчанию','Сначала IPv4','Сначала IPv6','Только IPv4','Только IPv6']);
+    groups.forEach(reset);txt(advanced,'Автосохранение · применяется при новом подключении');
+    const geo=card('Базы GeoIP и GeoSite');
+    pick(geo,'Источник баз GeoIP и GeoSite',['Loyalsoldier','v2fly'],null,null,'Источник');
+    const custom=section(geo,'Свои адреса',true);
+    for(const k of ['GeoIP','GeoSite']){
+      field(custom,'Адрес '+k).placeholder='https://example.invalid/'+k;
+      const label=txt(geo,'');
+      const status=()=>label.textContent=k+' · '+(cfg[k]?'обновлено в демо':'ещё не загружено');
+      button(geo,'Обновить '+k,()=>{cfg[k]=true;status();event(label.textContent)});status();
+    }
+    focus({'dns-geo':geo,'dns-after':direct,'dns-extra':advanced,'dns-where':local}[file]);
   }
-  if(file==='eye'){
-    jump('sub-1',35,601,58,32,'Главная');
-    jump('routes',100,601,59,32);
-    jump('logs',164,601,57,32);
-    jump('settings',233,601,64,32);
+  function vpn(){
+    page('VPN и прокси');
+    const settings=card();
+    flag(settings,'Скрывать VPN от приложений');
+    jump(settings,'Настройки DNS','dns');
+    flag(settings,'Kill switch');
+    txt(settings,'Блокирует трафик при разрыве туннеля. Для системной блокировки нужны настройки Android.');
+    jump(settings,'Подключение и работа в фоне','behavior');
+    const tun=card('Режим VPN');
+    flag(tun,'Совместимость IPv4');flag(tun,'IPv6 в VPN',true,on=>{mtu.min=on?1280:576;mtu.oninput()});
+    flag(tun,'Локальные сети напрямую');
+    field(section(tun,'Список локальных сетей',true),'Подсети','10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16\n169.254.0.0/16\nfc00::/7\nfe80::/10','multi');
+    flag(tun,'Прямые IP в обход VPN');
+    const mtu=field(tun,'MTU',1400,'number',cfg['IPv6 в VPN']===false?576:1280,9000);
+    field(tun,'Адрес IPv4','172.19.0.1/30');field(tun,'Адрес IPv6','fdfe:dcba:9876::1/126');
+    reset(tun);
+    const proxy=card('Локальный прокси');
+    flag(proxy,'HTTP и SOCKS5',true);flag(proxy,'Случайный порт');
+    field(proxy,'Порт прокси',10808,'number',1,65535);
+    flag(proxy,'Системный HTTP-прокси');field(proxy,'Исключения HTTP-прокси','','multi');
+    flag(proxy,'Раздача VPN другим устройствам');field(proxy,'Порт раздачи',10809,'number',1,65535);
+    field(proxy,'Порт DNS',0,'number',0,65535);
+    txt(proxy,'В демо порты не открываются.');reset(proxy);
+    jump(body,'Автоопределение БС','bs');
+    if(file==='vpn-tun')focus(tun);
   }
-  if(file==='backup-screen'){
-    menu('Share',165,465,42,30,()=>{caption.textContent=state.backup?'Копия доступна в демо. Файл не передаётся.':'Сначала создайте резервную копию'});
-    open('Сброс настроек',215,465,45,30);
+  function expert(){
+    page('Расширенные настройки');
+    const cert=card('Проверка защищённых соединений');
+    pick(cert,'Набор доверенных сертификатов',['system','mozilla']);
+    flag(cert,'Пропускать проверку TLS-сертификатов');
+    txt(cert,'Отключение проверки снижает защиту соединения.');reset(cert);
+    const mux=card('Объединение потоков · Multiplex');
+    flag(mux,'Объединять потоки по умолчанию');
+    pick(mux,'Протокол Multiplex',['smux','yamux','h2mux']);
+    field(mux,'Количество потоков',8,'number',1,1024);flag(mux,'Дополнять объединённые потоки данными');reset(mux);
+    const tls=card('Маскировка TLS');
+    flag(tls,'Разбивать начало TLS-соединения на части');
+    pick(tls,'Пауза перед отправкой пакетов',['100ms','250ms','500ms','1s'],'500ms');
+    pick(tls,'Маскировка TLS под браузер · uTLS',['По умолчанию','chrome','firefox','safari','edge','android','ios','random']);reset(tls);
+    const quic=card('QUIC');
+    for(const k of ['Таймаут простоя','Keep Alive','Окно потока','Окно соединения'])field(quic,k);
+    field(quic,'Максимум потоков',0,'number',0,65535);
+    field(quic,'Начальный размер пакета',0,'number',0,65535);
+    flag(quic,'Отключить определение MTU пути');reset(quic);
+    const time=card('Синхронизация времени · NTP');
+    flag(time,'Включить NTP');field(time,'Сервер NTP','time.cloudflare.com');
+    field(time,'Порт NTP',123,'number',1,65535);field(time,'Интервал NTP','30m');reset(time);
+    for(const [key,port] of [['Clash API',9090],['API',9091]]){
+      const panel=card(key,true);flag(panel,'Включить '+key);
+      field(panel,'Порт '+key,port,'number',1,65535);reset(panel);
+    }
+    jump(body,'Режим VPN','vpn-tun');jump(body,'Настройки DNS','dns');
+    if(file==='expert-more')focus(tls);
   }
-  if(file==='eye'){
-    const y=188;
-    open('VPN',251,y,30,37);
-    jump('add-link',251,y+31,31,24);
-    open('Проверка',251,y+57,31,25,state.groups[0]);
-    menu('Обновить подписки',251,y+83,31,24,()=>{
-      const subs=state.groups.filter(g=>g.source==='Подписка');
-      for(const g of subs)if(!g.servers.some(s=>s.name==='Лондон'))g.servers.push({name:'Лондон',protocol:'VLESS'});
-      caption.textContent='Демо · обновлено подписок — '+subs.length;state.events.unshift(caption.textContent);
+  function behavior(){
+    page('Подключение и работа в фоне');
+    flag(card(),'Предупреждение RuApp',true);
+    const panel=card('Запуск и смена сети');
+    for(const label of ['Восстанавливать подключение','Обновлять соединение при смене сети','Проверять туннель после пробуждения'])flag(panel,label,true);
+    const mobile=card('Режим нестабильной сети',true);
+    flag(mobile,'Режим нестабильной сети');
+    field(mobile,'Число неудачных проверок',3,'number',1,10);
+    field(mobile,'Интервал проверок, с',60,'number',1,300);
+    flag(mobile,'Лимитная сеть');flag(mobile,'Скрывать в недавних приложениях');
+    flag(mobile,'Автоматическое восстановление',true);reset(mobile);
+    const battery=card('Батарея');
+    flag(battery,'Экономить заряд',true);flag(battery,'Экономить мобильный трафик');flag(battery,'Экономить в роуминге',true);
+    flag(battery,'Разрешить работу в фоне',false,v=>say(v?'Демо · фоновая работа разрешена':'Демо · фон ограничен'));
+    txt(battery,'В приложении разрешение подтверждается в Android.');
+    const notify=card('Уведомления');
+    button(notify,'Уведомления MCRF',()=>report('Уведомления MCRF','На телефоне откроются настройки уведомлений Android.'));
+    flag(notify,'Счётчики в уведомлении',true);
+    pick(notify,'Приложение открыто',['1 с','3 с','5 с','10 с','30 с'],'3 с');
+    pick(notify,'В фоне',['3 с','5 с','10 с','30 с','60 с'],'10 с');
+    txt(notify,'Чем реже обновляются счётчики, тем меньше нагрузка в фоне.');
+    if(file==='notification')focus(notify);
+  }
+  function turn(){
+    page('VK TURN');
+    const login=card();
+    pick(login,'Капча',['Авто','Вручную']);
+    const account=section(login,'Аккаунт VK');
+    txt(account,cfg.noVK?'Нет активной сессии':'Сессия VK сохранена · демо');
+    button(account,cfg.noVK?'Войти в VK':'Сменить аккаунт',()=>ask('Вход в VK','Использовать демонстрационную сессию VK?','Продолжить',()=>{cfg.noVK=false;go(file,false)}));
+    if(!cfg.noVK)button(account,'Отвязать VK',()=>ask('Отвязать VK?','Сеанс в демо будет завершён.','Отвязать',()=>{cfg.noVK=true;go(file,false)}));
+    const key='Как входить в VK звонки';
+    login.append(create('span','',key));
+    const group=create('div','phone-radios');login.append(group);
+    const help=txt(login,'');
+    for(const [name,note] of [['VK Teams','Использовать VK Teams.'],['Аккаунт VK','Использовать сохранённую сессию VK.'],['Правила сервера','Способ входа берётся из настроек сервера.']]){
+      const row=create('label'),input=create('input');
+      input.type='radio';input.name='call-mode';input.value=name;input.checked=(cfg[key]||'VK Teams')===name;
+      input.onchange=()=>{cfg[key]=name;help.textContent=note};
+      if(input.checked)help.textContent=note;
+      row.append(input,name);group.append(row);
+    }
+    const calls=card('Звонки и ручные хэши');
+    pick(calls,'Подсеть TURN',['Автоматически · все IP','IPv4','IPv6']);
+    const hashes=section(calls,'Ручные хэши',true);
+    field(hashes,'Хэши звонков','','multi').placeholder='demo-call-01';
+    pick(calls,'Количество звонков',['1','2','4','6','8'],'6');
+    const result=txt(calls,cfg.calls||'');
+    button(calls,'Создать звонки VK',()=>{
+      if(cfg.noVK&&cfg[key]==='Аккаунт VK'){result.textContent='Сначала войдите в VK';return}
+      cfg.calls='Демо · звонков в списке: '+(cfg['Количество звонков']||'6');
+      result.textContent=cfg.calls;event(cfg.calls);
     });
-    jump('vk',251,y+110,31,26);jump('warp',251,y+137,31,25);
-    jump('assistant',251,y+162,31,24,'Помощник');
-    jump('auto',251,y+193,31,29);jump('groups',251,y+222,31,26);
-    jump('settings',120,25,196,26);
-      jump('panel',109,317,197,38);
-      for(const [i,name] of ['VPN','Прокси','WARP','VK TURN','Движки','БС','Telegram WS'].entries())open(name,76+i%2*87,123+Math.floor(i/2)*42,83,32);
+    flag(calls,'Дополнять для всех TURN-подключений');
+    const streams=card('Потоки по умолчанию');
+    txt(streams,'Значения применяются к подключениям без собственного ограничения потоков.');
+    range(streams,'CSQTT',126,9,126);range(streams,'CSQTT 2.5 · swg-panel',100,10,100);
+    const tail=range(streams,'QWDTT',18,9,162);range(streams,'WDTT',18,9,100);
+    reset(streams);
+    const wifi=card('БС и Wi-Fi');
+    flag(wifi,'Автопауза БС на любом Wi-Fi');flag(wifi,'Автопауза в доверенных сетях');
+    field(section(wifi,'Доверенные сети',true),'Названия сетей','','multi').placeholder='Дом\nРабота';
+    focus({'vk-calls':calls,'vk-streams':tail.parentElement,'turn-speed':streams,'turn-more':tail.parentElement}[file]);
   }
-  if(file==='assistant'){
-    jump('eye',235,70,30,32,'Закрыть');
-    jump('guard-report',136,122,216,47);
-    jump('web-hint',136,322,211,47);
-    jump('lock-hint',136,502,211,46);
-    open('Помощник',136,171,211,36);
-    open('VPN',136,264,210,47);
-    open('Движки',136,383,210,45);
-    open('Серверы',136,442,210,45);
-    for(const [i,page] of ['VPN','Журнал','Движки','Маршруты','DNS'].entries())open(page,54+40*i,549,33,30);
+  function warp(){
+    page('WARP');
+    const box=card(),protocols=['Автоматически','WireGuard','AmneziaWG'];
+    if(cfg['Протокол']==='Авто')cfg['Протокол']=protocols[0];
+    const proto=pick(box,'Протокол',protocols);
+    const all=flag(box,'Все страны',false,v=>{cfg['Страна выхода']=country.value=v?'Все страны':'Любая за пределами РФ'});
+    const country=pick(box,'Страна выхода',['Любая за пределами РФ','Германия','Польша','Нидерланды','США','Финляндия','Все страны'],null,v=>{
+      if((v==='Все страны')!==(all.getAttribute('aria-pressed')==='true')){
+        const keep=v;all.click();cfg['Страна выхода']=country.value=keep;
+      }
+    });
+    flag(box,'Расширенный подбор сразу');
+    const result=txt(box,cfg.warpResult||'Выход ещё не выбран.');
+    button(box,'Создать WARP / найти выход',()=>{
+      const mode=proto.selectedIndex===0?'WireGuard':proto.value;
+      const name='WARP · '+(country.selectedIndex===0||country.value==='Все страны'?'Германия':country.value);
+      localServer(name,mode,'WireGuard');result.textContent=cfg.warpResult=name+' · '+mode+' · демо';
+      list.hidden=false;
+    },true);
+    const list=jump(box,'Перейти к серверам','sub-1');list.hidden=!cfg.warpResult;
+    if(file==='warp-list')popupList('Протокол',protocols,proto.value,v=>{cfg['Протокол']=v;go('warp',false)});
   }
-  if(file==='reorder'){
-    jump('classic-pattern',26,22,32,32,'Закрыть');
-    const bar=mount('Порядок разделов','order-tabs');
-    const names=cfg.order??=['VPN','Логи','Маршруты','Настройки'];
-    let source=-1;
-    names.forEach((name,i)=>{
-      const set=()=>{
-        if(source<0){source=i;bar.children[i].setAttribute('aria-pressed',true);caption.textContent='Выберите новое место для «'+name+'»';return}
-        names.splice(i,0,...names.splice(source,1));go(file,false);
+  function popupList(name,list,value,change){
+    const sheet=modal('choice-sheet');
+    for(const v of list)btn(sheet.card,v,v,()=>{sheet.close();change(v)}).setAttribute('aria-pressed',v===value);
+    button(sheet.card,'Отмена',sheet.close);
+  }
+  function telegram(){
+    page('Telegram WS');
+    const box=card('TGWS Proxy');
+    flag(box,'TGWS Proxy',true);flag(box,'TG WS');
+    const port=field(box,'Локальный порт',1080,'number',1,65535);
+    const result=txt(box,'');
+    button(box,'Добавить в Telegram',()=>{
+      result.textContent=cfg['TGWS Proxy']===false||!cfg['TG WS']?'Включите TGWS Proxy и TG WS.':
+        !port.validity.valid||!port.value?'Проверьте порт.':'В Telegram появится запрос на добавление прокси. В демо переход не выполняется.';
+    },true);
+  }
+  function addInvite(){
+    settings();
+    const sheet=modal('auto-sheet'),host=sheet.card;
+    host.append(create('strong','','Инвайт'));
+    const group=state.groups.find(g=>g.source==='Инвайт');
+    if(group){
+      txt(host,'Инвайт-код привязан');
+      txt(host,'После отвязки подключения из приглашения исчезнут.');
+      button(host,'Обновить',()=>{refresh(group)});
+      button(host,'Отвязать',()=>ask('Отвязать инвайт?','Серверы этого инвайта будут удалены из демо.','Отвязать',()=>{
+        if(group.servers.includes(state.server)){state.server=null;state.connected=false}
+        state.groups=state.groups.filter(g=>g!==group);go('invite',false);
+      }));
+    }else{
+      const input=field(host,'Инвайт-код','DEMO');
+      const status=txt(host,'Используйте код DEMO. Личный код не нужен.');
+      button(host,'Привязать',()=>{
+        if(input.value.trim()!=='DEMO'){status.textContent='Код не найден. Введите DEMO.';return}
+        state.groups.push({name:'Инвайт',source:'Инвайт',servers:[{name:'Прага',protocol:'VLESS'}]});
+        event('Инвайт привязан');go('invite',false);
+      },true);
+    }
+    button(host,'Закрыть',()=>{sheet.close();backPage()});
+  }
+  function deploy(){
+    page('Автодеплой');
+    const drafts=cfg.deployments??=[];
+    function editor(type,draft){
+      const sheet=modal('auto-sheet'),host=sheet.card;
+      host.append(create('strong','',type));txt(host,'Только демонстрационные значения. SSH-соединение не создаётся.');
+      const input=(key,value)=>{
+        const title=create('label','device-field',key),el=create('input');el.value=value;
+        el.autocomplete='off';el.setAttribute('aria-label',key);title.append(el);host.append(title);return el;
       };
-      const b=row(bar,name,set);b.draggable=true;
-      b.ondragstart=()=>source=i;b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();set()};
-    });
+      const address=input('Сервер',draft?.address||'demo.example.org'),port=input('Порт SSH',draft?.port||'22');
+      cfg['Авторизация']=draft?.authorization||'Пароль сервера';cfg['Система']=draft?.system||'Debian';
+      pick(host,'Авторизация',['Пароль сервера','SSH-ключ']);pick(host,'Система',['Debian','Ubuntu']);
+      const methods=type==='3x-ui'?['VLESS · TCP','VLESS · gRPC']:type==='SWG Panel'?['WDTT','QWDTT','CSQTT']:['olcRTC','DICN'];
+      const method=choice(host,'Подключение',methods,draft?.method,()=>{});
+      const message=txt(host,'');
+      function save(installed){
+        if(!address.value.trim()||!/^\d+$/.test(port.value)||+port.value<1||+port.value>65535){message.textContent='Проверьте сервер и порт SSH.';return}
+        const item={authorization:cfg['Авторизация']||'Пароль сервера',system:cfg['Система']||'Debian',address:address.value.trim(),port:port.value,method:method.value,type,installed};
+        if(draft)Object.assign(draft,item);else drafts.push(item);
+        if(installed)event('Демо · создана панель '+type);
+        go('deploy',false);
+      }
+      button(host,'Сохранить черновик',()=>save(false));
+      button(host,'Установить в демо',()=>save(true),true);
+      if(draft)button(host,'Удалить',()=>ask('Удалить запись?','Изменится только список демо.','Удалить',()=>{drafts.splice(drafts.indexOf(draft),1);go('deploy',false)}));
+      button(host,'Отмена',sheet.close);
+    }
+    if(file==='deploy-form'){
+      body.previousElementSibling.querySelector('button').onclick=open('deploy');
+      body.append(create('strong','','Новая установка'));
+      for(const [title,subtitle] of [['3x-ui','VLESS · TCP и gRPC'],['SWG Panel','WDTT и CSQTT'],['olcRTC · DICN','Сервер или существующая панель']]){
+        const b=button(body,title,()=>editor(title));txt(b,subtitle);b.classList.add('stacked');
+      }
+    }else{
+      const list=card('Серверы и панели');
+      txt(list,'Панелей · '+drafts.filter(d=>d.installed).length);
+      jump(body,'Новая установка','deploy-form');
+      const pending=card('Черновики');
+      for(const d of drafts)button(d.installed?list:pending,d.type+' · '+d.address,()=>editor(d.type,d));
+      if(!pending.children[1])txt(pending,'Нет черновиков');
+    }
   }
+  function appearancePage(){
+    page('Оформление');
+    const skin=cfg.skin??0;
+    const setSkin=n=>{
+      cfg.skin=n;cfg['Тема']=variants[n][1];
+      go('../themes/'+variants[n][0],false);
+    };
+    const theme=card('Тема'),bar=create('div','popup-foot');theme.append(bar);
+    const titles=variants.map(v=>v[1]+' · '+v[2]);
+    choice(bar,'Тема',titles,titles[skin],v=>setSkin(titles.indexOf(v)));
+    btn(bar,'Сменить вариант темы',skin>5?'›':skin%2?'☀':'☾',()=>setSkin(skin>5?6+(skin-5)%3:skin^1));
+    pick(card(),'Режим интерфейса',['Простой','Экспертный'],'Экспертный');
+    const window=card('Оформление подключения');
+    flag(window,'Единый экран подключения',true);
+    const available=controls.filter(([key])=>key!=='blueprint'||![2,3].includes(skin));
+    pick(window,'Окно подключения',available.map(c=>c[1]),[2,3].includes(skin)?'Из боковой панели':'MCRF');
+    flag(window,'Сжать окно подключения',true);
+    pick(window,'Индикатор подключения',['Соединение','Диаграмма']);
+    const nav=card('Навигация');
+    pick(nav,'Расположение разделов',['Снизу','Сверху'],null,v=>surface.classList.toggle('top-tabs',v==='Сверху'));
+    pick(nav,'Оформление навигации',['Expanding Label','Иконки'],null,v=>surface.classList.toggle('short-tabs',v==='Иконки'));
+    flag(nav,'Включить свайпы разделов');jump(nav,'Порядок разделов','reorder');
+    const fonts=['Моноширинный','Узкий системный','Tiny5','Jura','Textur','Bellota','Montserrat Alternates','Matrix Sans Print'];
+    const type=card('Шрифт интерфейса');
+    const useFont=v=>{cfg['Шрифт интерфейса']=v;handsetStyle(surface,cfg)};
+    const dropdown=pick(type,'Шрифт интерфейса',fonts,'Jura',useFont,'Интерфейс');
+    flag(type,'Glitch интерфейса');
+    pick(type,'Шрифт виджетов',fonts,'Jura');
+    flag(type,'Glitch виджетов');range(type,'Скорость Glitch',100,25,200,'%');
+    const bg=card('Фоновый узор');
+    const patterns=['Без узора','Микросхемы','Сетевые узлы','Серверные стойки','Терминал','Печатные платы'];
+    const pattern=pick(bg,'Фоновый узор',patterns,'Сетевые узлы',v=>surface.dataset.pattern=patterns.indexOf(v),'Узор');
+    for(const [label,key,base] of [['Акцент','accentColor','#ceb3f3'],['Фон','bgColor','#211d2b']]){
+      const row=create('label','native-option',label),color=create('input');
+      color.type='color';color.value=cfg[key]||base;color.setAttribute('aria-label',label);
+      color.oninput=()=>{cfg[key]=color.value;handsetStyle(surface,cfg)};
+      row.append(color);bg.append(row);
+    }
+    button(bg,'Стандартные цвета',()=>{delete cfg.accentColor;delete cfg.bgColor;handsetStyle(surface,cfg)});
+    jump(body,'Конструктор интерфейса','panel');
+    const random=card('Случайное оформление');
+    flag(random,'Случайное оформление каждый раз');
+    button(random,'Применить случайное оформление',()=>setSkin((skin+1+Math.floor(Math.random()*(variants.length-1)))%variants.length));
+    flag(random,'Анимация запуска Swarm');
+    if(file==='../classic2')popupList('Classic 2.0',variants.slice(6).map(v=>v[2]),variants[skin][2],v=>setSkin(variants.findIndex(t=>t[2]===v)));
+    if(file==='font-chooser')popupList('Шрифт интерфейса',fonts,dropdown.value,v=>{useFont(v);go('font-display',false)});
+    if(file==='patterns')popupList('Фоновый узор',patterns,pattern.value,v=>{cfg['Фоновый узор']=v;go('classic-pattern',false)});
+    focus({'classic-pattern':bg,'font-display':type}[file]);
+  }
+  function panel(){
+    page('Конструктор интерфейса');
+    const visible=card('Отображение функционала');
+    const rows=create('div','feature-grid');visible.append(rows);
+    for(const key of ['VPN','VPN Proxy','WARP','TURN-потоки','OpenFlux','S3 Bypass','TGWS Proxy','Расширенные настройки маршрутизации']){
+      const label=create('label'),input=create('input');input.type='checkbox';
+      input.checked=cfg[key]??['VPN','WARP','TURN-потоки','Расширенные настройки маршрутизации'].includes(key);
+      input.onchange=()=>{cfg[key]=input.checked;go(file,false)};
+      label.append(input,key);rows.append(label);
+    }
+    if(cfg['TGWS Proxy'])jump(visible,'Telegram WS','tgws');
+    if(cfg['VPN Proxy'])jump(visible,'Настройки прокси','vpn-tun');
+    const tools=card('Настройки бокового меню');
+    pick(tools,'Масштаб боковой панели',['80%','90%','100%','110%','120%'],'100%',v=>surface.querySelector('.edge-tools')?.style.setProperty('--edge-zoom',parseInt(v)/100));
+    flag(tools,'Заменить боковую панель блоком управления',false,()=>go(file,false));
+    flag(tools,'Закрепить боковую панель',false,()=>go(file,false));
+    pick(tools,'Расположение панели',['Справа','Слева'],'Справа',v=>surface.classList.toggle('edge-left',v==='Слева'));
+    for(const [name,key] of [['VPN','VPN'],['БС','БС'],['Группа маршрутов','группу маршрутов'],['Авто','Авто'],['Помощник','помощника']])flag(tools,'Показывать '+key,true,()=>go(file,false),name);
+    jump(tools,'Порядок разделов','reorder');
+  }
+  function reorder(){
+    page('Порядок разделов');
+    const host=card();txt(host,'Перетащите раздел или используйте стрелки.');
+    const order=cfg.order??=['VPN','Маршруты','Логи','Настройки'];
+    let source;
+    const move=(i,j)=>{
+      if(!Number.isInteger(i)||i===j||j<0||j>=order.length)return;
+      order.splice(j,0,...order.splice(i,1));go(file,false);
+    };
+    order.forEach((v,i)=>{
+      const row=create('div','popup-foot');row.draggable=true;host.append(row);
+      row.append(create('span','',v));row.ondragstart=()=>source=i;row.ondragover=e=>e.preventDefault();row.ondrop=e=>{e.preventDefault();move(source,i)};
+      btn(row,'Поднять '+v,'↑',()=>move(i,i-1)).disabled=i===0;
+      btn(row,'Опустить '+v,'↓',()=>move(i,i+1)).disabled=i===order.length-1;
+    });
+    button(host,'Готово',backPage,true);
+  }
+  function help(){
+    settings();
+    const sheet=modal('support-window');
+    const header=create('div','popup-foot');sheet.card.append(header);
+    header.append(create('strong','','Помощник'));
+    btn(header,'Закрыть помощник','×',backPage);
+    body=create('section','device-page');sheet.card.append(body);
+    const guardLink=jump(body,'Guard','guard-report');
+    guardLink.append(create('small','','Сеть, IP и настройки подключения'));
+    const search=card(),q=create('input');
+    q.type='search';q.placeholder='Что найти?';q.setAttribute('aria-label','Поиск в помощнике');search.append(q);
+    const common=card('Частые проблемы',true);
+    common.open=true;
+    const feed=create('div','assistant-results');common.append(feed);
+    const list=[['VPN не подключается',63,'vpn-controls'],['VPN подключён, но сайты не открываются',89,'dns'],['Профиль сохранён, но просит движок',87,'updates'],['Не обновляется подписка',94,'sub-2'],['VPN отключается при блокировке экрана',90,'behavior']];
+    const detail=(name,id,page)=>{
+      const {card,close}=modal('auto-sheet');
+      card.append(create('strong','',name));
+      const answer=questions[id];
+      if(answer){
+        const template=document.createElement('template');
+        template.innerHTML=answer.content;
+        for(const node of template.content.childNodes)if(node.textContent.trim())txt(card,node.textContent.trim());
+      }
+      if(page)jump(card,'Открыть раздел',page);
+      button(card,'Назад',close);
+    };
+    q.oninput=()=>{
+      const keys=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      common.open=true;
+      common.querySelector('summary').textContent=keys.length?'Результаты':'Частые проблемы';
+      feed.replaceChildren();
+      if(!keys.length){for(const [name,id,page] of list)button(feed,name,()=>detail(name,id,page));return}
+      for(const [id,a] of Object.entries(questions)){
+        if(a.guide>=14||!keys.every(k=>(a.name+' '+a.content).toLowerCase().includes(k)))continue;
+        button(feed,a.name,()=>detail(a.name,id,list.find(r=>r[1]===+id)?.[2]));
+      }
+      if(feed.childElementCount===1)txt(feed,'Совпадений нет');
+    };
+    q.oninput();
+    const foot=create('div','support-tools');sheet.card.append(foot);
+    for(const [name,id,icon] of [['Журнал','logs','log'],['Проверки подключения','connection-checks','pulse'],['Подписки','sub-2','layers'],['Настройки DNS','dns','cloud']]){
+      btn(foot,name,'',open(id),icon);
+    }
+    btn(foot,'Помощник','',()=>edit('Помощник',q.value)(),'search','live-area');
+    if(file==='web-hint'||file==='lock-hint')detail(...list[file==='web-hint'?1:4]);
+  }
+  function guard(){
+    help();
+    const dialog=modal('support-window guard-window');
+    const head=create('strong','','Guard');dialog.card.append(head);
+    body=create('section','device-page');dialog.card.append(body);
+    const blocks=[];
+    const block=title=>{
+      const el=card(title,true);blocks.push(el);
+      el.ontoggle=()=>{if(el.open)for(const other of blocks)if(other!==el)other.open=false};
+      return el;
+    };
+    const status=block('Бан IP');
+    txt(status,'Проверка по спискам блокировок и доступности сервисов.');
+    const result=txt(status,'');
+    button(status,'Проверить бан IP',()=>ask('Проверить бан IP?','На телефоне адрес передаётся внешнему сервису. В демо доступен только пример.','Показать пример',()=>{
+      result.textContent='Пример · IP не найден в проверяемом списке. Доступность сети не проверялась.';
+    }));
+    const mask=block('Маскировка');
+    txt(mask,state.server?'Профиль · '+state.server.protocol:'Профиль не выбран');
+    jump(mask,'Настройки подключения','vpn-controls');
+    const routes=block('Маршрутизация');routes.open=true;
+    const active=state.rules.filter(r=>r.enabled!==false&&(!r.expires||r.expires>Date.now()));
+    txt(routes,'Движок подключения · '+demoEngine(state.server,cfg));
+    txt(routes,'Группа · '+(cfg['Группа маршрутов']||'VPN'));
+    txt(routes,'Правила · '+active.length+' из '+state.rules.length+' включено');
+    for(const r of active)txt(routes,[r.onlyApp,r.preset||r.name].filter(Boolean).join(' · ')+' → '+r.target+(r.exitNode&&r.target==='VPN'?' · '+r.exitNode:''));
+    txt(routes,'Остальной трафик · '+(cfg['Остальной трафик']||'VPN'));
+    txt(routes,'Сервер выхода · '+(cfg['Сервер выхода']&&cfg['Сервер выхода']!=='Не выбран'?cfg['Сервер выхода']:state.server?.name||'Не выбран'));
+    txt(routes,'Подмена ответов для RU-app · '+(cfg['Подмена ответов для ru-app']?'включена':'выключена'));
+    txt(routes,'DNS · '+(cfg['DNS трафика VPN']||'Cloudflare'));
+    jump(routes,'Открыть маршруты','routes');
+    const foot=create('div','popup-foot');dialog.card.append(foot);
+    button(foot,'Закрыть',()=>go('assistant',false));
+    button(foot,'Обновить',()=>{event('Guard · обновлено');go(file,false);say('Guard · данные демо обновлены')});
+  }
+  if(file.startsWith('../')||['side','side-off','font-display','font-chooser','patterns','classic-pattern'].includes(file))appearancePage();
+  else if(['vpn-controls','vpn-tun'].includes(file))vpn();
+  else if(['behavior','notification'].includes(file))behavior();
+  else if(['expert-top','expert-more'].includes(file))expert();
+  else if(file==='dns-help'){
+    settings();ask('Как выбрать DNS','Выберите провайдера и доступный протокол. Для проверки переподключите VPN в демо.','Открыть настройки',open('dns'));
+  }
+  else if(file.startsWith('dns'))dns();
+  else if(file==='vk'||file.startsWith('vk-')||file.startsWith('turn-'))turn();
+  else if(file==='warp'||file==='warp-list')warp();
+  else if(file==='invite')addInvite();
+  else if(file==='deploy'||file==='deploy-form')deploy();
+  else if(file==='tgws')telegram();
+  else if(file==='eye'||file==='panel')panel();
+  else if(file==='reorder')reorder();
+  else if(file==='assistant'||file==='web-hint'||file==='lock-hint')help();
+  else if(file==='guard-report')guard();
+  else if(file==='pattern'){
+    page('Символы в названии');
+    const box=card(),pattern=field(box,'Символы в названии',cfg.pattern||'');
+    pattern.placeholder='БС, white';
+    button(box,'Сохранить',()=>{cfg.pattern=pattern.value.trim();cfg['Символы в названии']=!!cfg.pattern;go('bs',false)},true);
+    button(box,'Отмена',backPage);
+  }else if(file==='recover'){
+    settings();
+    ask('Что-то зависло?','Остановить процессы MCRF? VPN, прокси и замеры отключатся.','Остановить процессы',()=>{
+      state.connected=false;cfg['TG WS']=false;event('Процессы остановлены');go('settings',false);
+    });
+  }else if(file==='search'||file==='backup-screen'){
+    settings();
+    if(file==='search'){
+      const input=surface.querySelector('input[type=search]');input.value='DNS';input.oninput();
+    }else requestAnimationFrame(()=>{const list=surface.querySelector('.preferences');list.scrollTop=list.scrollHeight});
+  }else throw Error('Нет экрана '+file);
 }
