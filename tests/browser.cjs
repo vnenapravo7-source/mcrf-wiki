@@ -283,7 +283,7 @@ async function check(p, base) {
   await p.waitForSelector('#preview[poster="start-windows.webp"]');
   await p.goto(base+'#topic-70');
   await p.waitForSelector('#topic-70[open] .viewer');
-  await p.goto(base+'#routes');
+  await p.goto(base+'#routes-time');
   await p.locator('#priority').selectOption({index:1});
   await p.waitForSelector('#caseName:has-text("Напрямую")');
   await p.locator('#priority').selectOption({index:2});
@@ -326,6 +326,9 @@ async function check(p, base) {
   await android.click();await p.waitForTimeout(380);
   assert.equal(await p.evaluate(()=>document.querySelector('#group-os-0>div').scrollTop),0);
   await p.goto(base+'#routes');
+  await p.waitForSelector('#routeMesh button');
+  assert.equal(await p.locator('#routeTools').isVisible(),false);
+  await p.click('#routeSettings');
   for(const [index,domain,first,second] of [[0,'youtube.com','VPN','Напрямую'],[1,'yandex.ru','Напрямую','VPN'],[2,'web.telegram.org','Напрямую','VPN'],[3,'github.com','Напрямую','VPN']]){
     await p.selectOption('#cases',String(index));
     await p.selectOption('#priority',{index:0});
@@ -435,7 +438,7 @@ async function check(p, base) {
   await p.goto(base+'#app');
   await p.waitForSelector('.play-pages button');
   const androidScreens=await p.locator('.play-pages button').count();
-  assert(androidScreens>=75);
+  assert(androidScreens>=77);
   await p.evaluate(async()=>{
     for(const b of document.querySelectorAll('.play-pages button')){
       b.click();
@@ -647,11 +650,13 @@ async function check(p, base) {
     assert.deepEqual(await hopsOf('Telegram'),hops);
     assert.deepEqual(await hopsOf('github.com'),[11,6,8,9,10,9]);
   }
+  await p.click('#routeSettings');
   await p.selectOption('#restExit','VPN');
   assert.match(await mesh.locator('.mesh-sink').last().textContent(),/БС 2/);
   assert.deepEqual(await mesh.locator('.mesh-hops').last().evaluate(el=>[...el.children].map(c=>+c.dataset.hop)),[4,5]);
   await p.selectOption('#restExit','Напрямую');
   assert.equal(await mesh.locator('.mesh-hops').last().locator('button').count(),0);
+  await p.click('#closeRoute');
   await mesh.locator('[data-hop="5"]').first().click();
   assert.match(await mesh.textContent('#meshNote'),/БС 2/);
   await p.keyboard.press('Escape');
@@ -670,11 +675,13 @@ async function check(p, base) {
   await p.selectOption('#viaNet','Мобильная');
   assert.match(await p.textContent('#routeReason'),/Другая сеть/);
   await p.selectOption('#viaNet','Wi-Fi');
+  await p.click('#inspectPath');
+  await p.keyboard.press('Escape');
   await p.selectOption('#priority',{index:2});
   assert.match(await member('github.com').getAttribute('aria-label'),/Напрямую$/);
   await p.selectOption('#priority',{index:0});
-  await p.click('#inspectPath');
   await member('Telegram').click();
+  await p.click('#closeRoute');
   await p.selectOption('#mixBS','БС обнаружены');
   assert.match(await p.textContent('#mixInfo'),/→ БС 2/);
   await p.selectOption('#mixAuto','По порядку');
@@ -687,6 +694,11 @@ async function check(p, base) {
     await p.setViewportSize({width,height:840});
     await p.waitForTimeout(100);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.equal(await p.locator('#routeTools:visible,.case-study:visible,#routes .fine:visible').count(),0);
+    assert(await mesh.evaluate(el=>el.closest('#routes').getBoundingClientRect().bottom-el.getBoundingClientRect().bottom<45));
+    await p.click('#routeSettings');
+    assert(await p.locator('#routeSheet').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'dialog overflow '+width);
+    await p.click('#closeRoute');
     await mesh.evaluate(el=>{
       const vertical=el.clientWidth<=744;
       for(const src of el.querySelectorAll('.mesh-source')){
@@ -705,6 +717,13 @@ async function check(p, base) {
     }),[],'Overlapping mesh labels at '+width);
   }
   await p.setViewportSize({width:390,height:840});
+  await member('Telegram').click();
+  await p.click('#mixEdit');
+  await p.waitForSelector('#ruleEditor:visible');
+  await p.click('#ruleEditor button:not([type])');
+  assert.equal(await p.locator('#routeSheet').isVisible(),false);
+  assert.match(await member('Telegram').getAttribute('aria-label'),/VPN$/);
+  await p.click('#routeSettings');
   await p.click('#mixPhone');
   await p.waitForSelector('.native-rules');
   assert.equal(await p.locator('.native-rules select').count(),10);
@@ -714,7 +733,7 @@ async function check(p, base) {
   assert.match(await p.textContent('.native-rules [aria-label="Изменить Telegram"]'),/БС 1/);
   await p.selectOption('.native-rules [aria-label="Выход · Telegram"]','Напрямую');
   await p.click('.handset [aria-label="Проверить правила на схеме"]');
-  await p.waitForSelector('#mixPhone:visible');
+  await p.waitForSelector('#routeSettings:visible');
   assert.equal(await mesh.locator('.mesh-source:has(button)').count(),6);
   assert.match(await p.textContent('#caseName'),/^Telegram .*Напрямую$/);
   await member('YouTube').click();
@@ -727,8 +746,9 @@ async function check(p, base) {
   await p.click('.choice-sheet [aria-label="VPN"]');
   await phoneClick('Сохранить');
   await p.click('.handset [aria-label="Показать выбранный маршрут"]');
-  await p.waitForSelector('#mixPhone:visible');
+  await p.waitForSelector('#routeSettings:visible');
   assert.equal(await mesh.locator('.mesh-source:has(button)').count(),5);
+  await p.click('#routeSettings');
   await p.click('#mixPhone');
   await p.waitForSelector('.native-rules');
   await phoneClick('Расписание');
@@ -740,7 +760,8 @@ async function check(p, base) {
   await p.click('.phone-week [aria-label="Вс"]');
   assert.equal(await p.locator('.phone-axis i').count(),2);
   await p.click('.handset [aria-label="Проверить правила на схеме"]');
-  await p.waitForSelector('#mixPhone:visible');
+  await p.waitForSelector('#routeSettings:visible');
+  await p.click('#routeSettings');
   await p.selectOption('#atTimeChoices','01:00');
   assert.match(await member('Discord · discord.com').getAttribute('aria-label'),/VPN$/);
   await p.selectOption('#atDay','Сб');

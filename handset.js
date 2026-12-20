@@ -22,7 +22,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   const cfg=state.settings;
   const surface=create('div','handset');
   handsetStyle(surface,cfg);phone.append(surface);
-  const event=text=>{state.events.unshift(text);state.events.splice(30)};
+  const event=text=>demoJournal.record(state,text);
   const say=text=>{caption.textContent=text;event(text)};
   const open=id=>()=>go(id);
   const edit=(page,arg)=>()=>showSettings(page,arg);
@@ -42,6 +42,8 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6',
     cloud:'M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13 0 4 4 0 0 1 0 8Z',
     paste:'M8 5H5v16h14V5h-3M9 3h6v4H9Z',
+    fileLog:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h6',
+    binLog:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
     plus:'M4 12h16M12 4v16'
   };
   function glyph(id){
@@ -115,6 +117,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     if(!servers.includes(state.server))state.server=servers[0];
     const engine=demoEngine(state.server,cfg);
     if(!state.modules.includes(engine)){
+      event('Не установлен движок · '+engine);
       const {card,close}=modal('engine-needed');
       card.append(create('strong','','Требуется движок'),create('span','',engine+' · '+state.server.protocol));
       const foot=create('div','popup-foot');card.append(foot);
@@ -151,12 +154,13 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     if(manage)btn(line,(s.hidden?'Показать ':'Скрыть ')+s.name,'',()=>{s.hidden=!s.hidden;render()},'eye').setAttribute('aria-pressed',!s.hidden);
     btn(line,'Изменить '+s.name,'',change,'pen');
   }
+  const journalTabs=['logs','live-connections','traffic-stats'];
   const navOrder=cfg.order||['VPN','Маршруты','Логи','Настройки'];
   const routes={'VPN':'sub-1','Логи':'logs','Настройки':'settings','Маршруты':'routes'};
   const nav=create('nav','native-nav');
   function navigation(){
     for(const name of navOrder){
-      const on=routes[name]===file||name==='VPN'&&['manual','import-file','import-choices','add-link','sub-2'].includes(file)||name==='Настройки'&&!['sub-1','sub-2','logs','add-link','manual','import-file','import-choices'].includes(file)&&!routePages.includes(file)||name==='Маршруты'&&routePages.includes(file);
+      const on=routes[name]===file||name==='Логи'&&journalTabs.includes(file)||name==='VPN'&&['manual','import-file','import-choices','add-link','sub-2'].includes(file)||name==='Настройки'&&!['sub-1','sub-2',...journalTabs,'add-link','manual','import-file','import-choices'].includes(file)&&!routePages.includes(file)||name==='Маршруты'&&routePages.includes(file);
       const b=btn(nav,name,on?name:'',open(routes[name]),({VPN:'mark','Логи':'log','Настройки':'tune','Маршруты':'route'})[name]);
       b.setAttribute('aria-pressed',on);
     }
@@ -921,18 +925,6 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
       btn(card,'Готово','Готово',()=>{close();render()});
     }
   }
-  function logs(){
-    const heading=create('div','native-heading');heading.append(create('strong','','Логи'));
-    const search=create('input');search.type='search';search.placeholder='Поиск по журналу';search.setAttribute('aria-label',search.placeholder);
-    const feed=create('div','log-view');
-    function update(){
-      feed.replaceChildren();
-      for(const text of state.events.filter(text=>text.toLowerCase().includes(search.value.toLowerCase())))feed.append(create('p','',text));
-      if(!feed.children.length)feed.append(create('small','',search.value?'Нет совпадений':'Нет событий'));
-    }
-    btn(heading,'Очистить журнал','Очистить',()=>{state.events.length=0;update()});
-    search.oninput=update;update();surface.append(heading,search,feed);
-  }
   function edge(){
     const old=surface.querySelector('.edge-tools');
     const tab=surface.querySelector('.edge-tab');
@@ -966,7 +958,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   if(['settings','panelmenu','auto'].includes(file))settings();
   else if(enginePages.includes(file))engines();
   else if(networkPages.includes(file))detectionPage();
-  else if(file==='logs')logs();
+  else if(journalTabs.includes(file))demoJournal.mount({surface,state,btn,modal,go,file});
   else if(['schedule','times'].includes(file))schedulePage();
   else if(routePages.includes(file))routePage();
   else if(['sub-1','sub-2','add-link','manual','import-file','import-choices'].includes(file))main();

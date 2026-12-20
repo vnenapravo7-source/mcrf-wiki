@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=app18">
-  <link rel="stylesheet" href="demo.css?v=app18">
-  <link rel="stylesheet" href="motion.css?v=app18">
+  <link rel="stylesheet" href="wiki.css?v=app19">
+  <link rel="stylesheet" href="demo.css?v=app19">
+  <link rel="stylesheet" href="motion.css?v=app19">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -91,6 +91,7 @@
     <header>
       <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div>
       <label class="policy">Правила<select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select></label>
+      <button type="button" id="routeSettings" hidden title="Настройки схемы" aria-label="Настройки схемы" aria-haspopup="dialog" aria-controls="routeSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m5 0h10M3 18h10m5 0h3"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg></button>
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
     <section id="mix" aria-label="Примеры в одной группе">
@@ -100,12 +101,16 @@
       </div>
       <div id="routeMesh" role="group" aria-label="Одновременные маршруты" hidden></div>
       <button id="mixStart" hidden>Общая схема</button>
+    </section>
+    <dialog id="routeSheet" aria-label="Настройки схемы">
+      <div class="sheet-bar"><strong>Настройки схемы</strong><button type="button" id="closeRoute" aria-label="Закрыть настройки схемы" autofocus>×</button></div>
+    </dialog>
+    <div id="routeTools">
       <div id="mixOptions" hidden>
         <button id="inspectPath" aria-expanded="false">Путь по шагам</button>
         <button id="mixEdit">Изменить правило</button>
         <button id="mixPhone">В демо телефона</button>
       </div>
-    </section>
     <form id="trace">
       <label>Домен или IP<select id="destination"><option value="">Любой адрес</option><option selected>youtube.com</option><option>yandex.ru</option><option>web.telegram.org</option><option>github.com</option><option>google.com</option><option>vk.com</option><option>discord.com</option><option>wikipedia.org</option><option>twitch.tv</option><option>netflix.com</option><option>mail.ru</option><option>rutube.ru</option><option>example.org</option><option>192.0.2.10</option><option>198.51.100.25</option><option>203.0.113.8</option><option>mail.office.example</option><option>192.168.10.25</option><option value="other">Свой адрес…</option></select></label>
       <label>Приложение<select id="client"><option value="">Любое</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
@@ -153,6 +158,7 @@
     </div>
     <footer><a id="stepTitle"></a><p id="verdict" aria-live="polite"></p><button id="nextHop" hidden>Далее →</button></footer>
     <div class="flow-controls"><select id="cases" aria-label="Готовые примеры"><option value="">Готовые примеры</option></select><button id="restore">Сбросить</button></div>
+    </div>
   </div>
   <div class="case-study">
     <div class="explanation"><h3>Условия</h3><p id="caseDesc"></p><div id="conditions"></div>
@@ -162,7 +168,6 @@
     <div class="mock-route"><h3 id="deviceSrc"></h3><div id="ruleRows"></div><a href="#clip-rule">Как добавить правило ▷</a></div>
     <a class="phone-proof" href="#topic-7"><img src="steps/route-layout.webp" alt="Раздел маршрутов на Samsung. Открыть инструкцию"></a>
   </div>
-  <p class="fine">Доступные режимы зависят от профиля. Схема объясняет выбор маршрута и не меняет настройки телефона.</p>
 </section>
     </main>
   </div>
@@ -174,14 +179,15 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=app18"></script>
-  <script src="library.js?v=app18"></script>
-  <script src="motion.js?v=app18"></script>
-  <script src="phone-controls.js?v=app18"></script>
-  <script src="handset.js?v=app18"></script>
-  <script src="demo.js?v=app18"></script>
-  <script src="route-mesh.js?v=app18"></script>
-  <script src="route.js?v=app18"></script>
-  <script src="wiki.js?v=app18"></script>
+  <script src="downloads.js?v=app19"></script>
+  <script src="library.js?v=app19"></script>
+  <script src="motion.js?v=app19"></script>
+  <script src="phone-controls.js?v=app19"></script>
+  <script src="phone-journal.js?v=app19"></script>
+  <script src="handset.js?v=app19"></script>
+  <script src="demo.js?v=app19"></script>
+  <script src="route-mesh.js?v=app19"></script>
+  <script src="route.js?v=app19"></script>
+  <script src="wiki.js?v=app19"></script>
 </body>
 </html>

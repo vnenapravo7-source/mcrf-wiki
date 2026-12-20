@@ -626,26 +626,80 @@ function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,device
     const dialog=modal('support-window guard-window');
     const head=create('strong','','Guard');dialog.card.append(head);
     body=create('section','device-page');dialog.card.append(body);
-    const blocks=[];
-    const block=title=>{
-      const el=card(title,true);blocks.push(el);
-      el.ontoggle=()=>{if(el.open)for(const other of blocks)if(other!==el)other.open=false};
-      return el;
-    };
-    const status=block('Бан IP');
-    txt(status,'Проверка по спискам блокировок и доступности сервисов.');
-    const result=txt(status,'');
-    button(status,'Проверить бан IP',()=>ask('Проверить бан IP?','На телефоне адрес передаётся внешнему сервису. В демо доступен только пример.','Показать пример',()=>{
-      result.textContent='Пример · IP не найден в проверяемом списке. Доступность сети не проверялась.';
-    }));
-    const mask=block('Маскировка');
-    txt(mask,state.server?'Профиль · '+state.server.protocol:'Профиль не выбран');
+    const profile=state.server;
+    const prompt=profile?'Проверка по спискам блокировок и доступности через два сервиса.':'Выберите сервер для проверки.';
+    button(body,'Бан IP',()=>{
+      if(!profile){ask('Бан IP',prompt,'Выбрать сервер',open('sub-1'));return}
+      ask('Проверить бан IP?','На телефоне адрес будет передан внешним сервисам. В демо запросы не отправляются.','Показать пример',()=>{
+        result.textContent='Пример · IP не найден в проверяемых списках. Доступность сети не проверялась.';
+        event('Guard · пример проверки IP');
+      });
+    },true);
+    const result=txt(body,prompt);
+    const mask=card('Маскировка',true);
+    txt(mask,profile?'Профиль · '+profile.protocol:'Профиль не выбран');
+    if(profile){
+      if(profile.transport)txt(mask,'Транспорт · '+profile.transport);
+      if(profile.tls!=null)txt(mask,'TLS · '+(!profile.tls?'выключен':profile.reality?'REALITY':'включён'));
+      if(profile.tls)txt(mask,'SNI · '+(profile.sni?'задан':'не задан'));
+      if(profile.transport==='gRPC')txt(mask,'Имя сервиса · '+(profile.service?'задано':'не задано'));
+      if(profile.transport==='WebSocket')txt(mask,'Путь · '+(profile.path?'задан':'не задан'));
+    }
+    const statuses={OUTER_ONLY:'Виден только внешний TLS',INNER_VISIBLE:'Виден внутренний ClientHello',INCONCLUSIVE:'Недостаточно данных'};
+    const fresh=observation=>state.connected&&state.session===observation.session&&state.server===observation.profile&&performance.now()-observation.at<=900000;
+    const summary=txt(mask,'');
+    function report(){
+      const value=state.observation;
+      summary.textContent=!value?'Внешнего наблюдения пока нет.':fresh(value)?
+        'Демо · '+statuses[value.finding]+' · потоков '+value.count:'Наблюдение устарело. Повторите проверку.';
+    }
+    report();
+    button(mask,'Проверка TLS',()=>{
+      const {card:panel,close}=modal('guard-observation');
+      panel.append(create('strong','','Маскировка TLS'));
+      if(!state.connected){
+        txt(panel,'Сначала включите соединение в демо.');
+        button(panel,'Закрыть',close);return;
+      }
+      const request={session:state.session,profile,at:performance.now()};
+      const code=crypto.randomUUID();
+      txt(panel,'Пример для текущего сеанса. Код действует 15 минут. Введите сводку без адресов и пакетов или выберите готовый результат.');
+      const output=txt(panel,'');output.setAttribute('role','status');
+      button(panel,'Скопировать код',async()=>{
+        try{await navigator.clipboard.writeText(code);output.textContent='Код скопирован'}
+        catch{output.textContent=code}
+      });
+      const summaryLabel=create('label','device-field','Сводка наблюдения');
+      const input=create('textarea');input.maxLength=101;input.setAttribute('aria-label','Сводка наблюдения');
+      const examples=choice(panel,'Пример сводки',Object.values(statuses),statuses.OUTER_ONLY,fill);
+      function fill(){
+        const finding=Object.keys(statuses)[examples.selectedIndex];
+        input.value='MCRF-TLS1 '+code+' '+finding+' 3';output.textContent='';
+      }
+      fill();summaryLabel.append(input);panel.append(summaryLabel);
+      const foot=create('div','popup-foot');panel.append(foot);
+      button(foot,'Закрыть',close);
+      button(foot,'Принять сводку',()=>{
+        if(!fresh(request)){output.textContent='Сеанс изменился или код истёк. Откройте проверку заново.';return}
+        const parts=/^MCRF-TLS1 ([a-f0-9-]{36}) (OUTER_ONLY|INNER_VISIBLE|INCONCLUSIVE) ([1-9][0-9]{0,2})$/.exec(input.value.trim());
+        if(input.value.length>100||!parts||parts[1]!==code){output.textContent='Проверьте код, итог и число потоков от 1 до 999.';return}
+        state.observation={...request,finding:parts[2],count:Number(parts[3])};
+        event('Guard · сводка TLS · '+statuses[parts[2]]);close();report();
+      },true);
+    });
     jump(mask,'Настройки подключения','vpn-controls');
-    const routes=block('Маршрутизация');routes.open=true;
+    const routes=card('Маршрутизация',true);routes.open=true;
     const active=state.rules.filter(r=>r.enabled!==false&&(!r.expires||r.expires>Date.now()));
     txt(routes,'Движок подключения · '+demoEngine(state.server,cfg));
     txt(routes,'Группа · '+(cfg['Группа маршрутов']||'VPN'));
     txt(routes,'Правила · '+active.length+' из '+state.rules.length+' включено');
+    const apps=routeValues('Приложение');
+    const appTarget=name=>active.find(r=>r.kind==='Приложение'&&r.name===name)?.target||cfg[name];
+    const countApps=target=>apps.filter(name=>appTarget(name)===target).length;
+    txt(routes,'Маршрут приложений · VPN '+countApps('VPN')+' · напрямую '+countApps('Напрямую'));
+    txt(routes,'RU-app · выбрано '+countApps('RU-app'));
+    const auto=apps.filter(name=>cfg['Anubis '+name]);
+    txt(routes,'Правила запуска · Anubis · '+(auto.join(', ')||'приложения не выбраны'));
     for(const r of active)txt(routes,[r.onlyApp,r.preset||r.name].filter(Boolean).join(' · ')+' → '+r.target+(r.exitNode&&r.target==='VPN'?' · '+r.exitNode:''));
     txt(routes,'Остальной трафик · '+(cfg['Остальной трафик']||'VPN'));
     txt(routes,'Сервер выхода · '+(cfg['Сервер выхода']&&cfg['Сервер выхода']!=='Не выбран'?cfg['Сервер выхода']:state.server?.name||'Не выбран'));

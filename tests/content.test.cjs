@@ -38,7 +38,7 @@ test('Page assets exist and scripts parse in their published order', () => {
       scripts.push(file);
     }
   }
-  assert.deepEqual(scripts,['downloads.js','library.js','motion.js','phone-controls.js','handset.js','demo.js','route-mesh.js','route.js','wiki.js']);
+  assert.deepEqual(scripts,['downloads.js','library.js','motion.js','phone-controls.js','phone-journal.js','handset.js','demo.js','route-mesh.js','route.js','wiki.js']);
   for (const [,url] of html.matchAll(/url\((fonts\/[^)]+)\)/g)) fileExists(url);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML ID');

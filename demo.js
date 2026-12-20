@@ -52,8 +52,8 @@ const editEnd=sample('Действия с сервером',['*Редактир�
 const modulePath=[updateRow,moduleOpen,moduleEnd];
 const autoPath=[autoOpen,screenRef('auto','Автовыбор',134,133,230,37,'Сверху настройте выбор сервера и интервал.'),screenRef('auto','Автоопределение БС',136,302,229,40,'Ниже находится отдельный переключатель определения БС.')];
 const profileTurn=screenRef('vk','Правила сервера',207,349,77,41,'Для разных подключений выберите «Правила сервера» и задайте способ входа в каждом профиле.');
-const reportPath=[sample('Логи',['*Клиент','Соединения','Статистика'],'Откройте журнал клиента сразу после ошибки.'),
-  sample('События',['Все события','*Ошибки','Подробно'],'Найдите время ошибки. Проверьте соседние строки.'),
+const reportPath=[sample('Логи',['*Журнал','Соединения','Статистика'],'Откройте журнал клиента сразу после ошибки.'),
+  sample('События',['Все события','*Проблемы','Подробно'],'Найдите время ошибки. Проверьте соседние строки.'),
   sample('Отчёт',['Версия и протокол','Тип сети и время','*Копировать'],'Скройте имена, адреса серверов, ключи и ссылки перед отправкой.')];
 
 const groupStart=screenRef('routes','Группа маршрутов',93,125,115,40,'Выберите группу для нужного подключения.');
@@ -636,7 +636,11 @@ const related={
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',provided:[{name:'mail.office.example',target:'VPN',kind:'Домен',src:'Подписка',enabled:true}],servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
-    groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:['Sing-box','Xray','Пакет БС'],connected:false,settings:{primaryEngine:'Sing-box'},events:[],server:null};
+    groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:['Sing-box','Xray','Пакет БС'],
+    isOnline:false,session:null,observation:null,volumes:{},logPeriod:'60м',filter:'Все события',fullLogs:false,
+    get connected(){return this.isOnline},
+    set connected(value){demoJournal.connect(this,value)},
+    settings:{primaryEngine:'Sing-box'},events:[],server:null};
 }
 const trials=[trialState(),trialState()];
 function activeTimers(state){
@@ -669,7 +673,7 @@ function practice(ui,id,q){
   const start=ui.initial||({121:'Движки',122:'Прокси',123:'Бэкап',124:'Маршруты',125:'Временные правила',126:'Движки',127:'DNS',128:'Серверы',129:'Авто',130:'Прокси',131:'Маршруты',132:'Настройки',111:'Anubis',112:'Расписание',113:'Расписание',114:'Расписание',115:'Маршруты',116:'Правило',117:'WARP',118:'Уведомления',119:'Уведомления',120:'Приложения',95:'Импорт',96:'Серверы',97:'Правило',98:'Правило',99:'Расписание',100:'Расписание',101:'Маршруты',102:'Прокси',103:'Прокси',104:'Авто',105:'Серверы',106:'Android TV',107:'Приложения',108:'WARP',109:'Оформление',110:'Журнал',36:'Инвайт',65:'WARP',66:'Telegram WS',84:'Помощник',85:'Guard',86:'Импорт',87:'VPN',88:'Маршруты',89:'DNS',90:'Восстановление',91:'Бэкап',92:'БС',93:'Геобазы',94:'Серверы'})[q]||pages[id];
   const servers=()=>state.groups.flatMap(g=>g.servers);
   const engine=()=>demoEngine(state.server,state.settings);
-  function event(text){state.events.unshift(text);state.events.splice(30)}
+  function event(text){demoJournal.record(state,text)}
   function option(label,items){
     choice(label,items,state.settings[label]||items[0],value=>{state.settings[label]=value});
   }
@@ -1270,7 +1274,7 @@ function practice(ui,id,q){
       if(!state.events.length)note('Откройте VPN и попробуйте подключиться в демо.');
       const filter=field('Фильтр событий','');
       const log=create('div');body.append(log);
-      filter.oninput=()=>log.replaceChildren(...state.events.filter(x=>x.toLowerCase().includes(filter.value.toLowerCase())).map(x=>create('p','',x)));
+      filter.oninput=()=>log.replaceChildren(...state.events.map(row=>row.text).filter(x=>x.toLowerCase().includes(filter.value.toLowerCase())).map(x=>create('p','',x)));
       filter.oninput();button('Все события',()=>{filter.value='';filter.oninput()});jump('VPN');
     }else if(page==='Авто'){
       ['Автовыбор','Смена при отказе','Автоопределение БС'].forEach(k=>toggle(k));
@@ -1315,7 +1319,7 @@ let openMixInPhone=false;
 document.getElementById('mixPhone').onclick=()=>{openMixInPhone=true;location.hash='app'};
 function realScreens(host,buttons,caption){
   const names={
-    'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
+    'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','live-connections':'Соединения','traffic-stats':'Статистика','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
     'import-choices':'Способы добавления',manual:'Ввести вручную','import-file':'Импорт из файла',
     eye:'Глазик',assistant:'Помощник','guard-report':'Guard','web-hint':'Сайты и DNS','lock-hint':'Блокировка экрана',
     'vpn-start':'Соединение','vpn-controls':'Настройки VPN','vpn-tun':'Режим VPN',auto:'Авто',bs:'Белые списки',

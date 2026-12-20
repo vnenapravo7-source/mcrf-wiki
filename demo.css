@@ -555,3 +555,42 @@ dialog>button{background:var(--bg);flex:none}
 .handset .connection-editor .popup-foot:last-child button{padding-inline:2.5cqw}
 .handset .connection-editor .save-profile{background:var(--active);color:var(--bg1)}
 .handset .connection-editor .invalid-list:empty{display:none}
+
+.handset .journal-tabs{display:grid;grid-template-columns:1fr 1.16fr 1.1fr;background:var(--tile);border-radius:var(--radius-ui);padding:1cqw}
+.handset .journal-tabs button{font-size:3.65cqw;padding:1.5cqw}
+.handset .journal-tabs [aria-pressed=true]{color:var(--sheet);background:var(--active);border-radius:var(--radius-ui)}
+.handset .journal-page{min-height:0;display:flex;flex-direction:column;gap:2.5cqw;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.handset .journal-page>*{flex:none}
+.handset .journal-page :is(.log-actions,.log-options,.log-title,.log-entry small){display:flex;align-items:center;gap:1.6cqw}
+.handset .journal-page :is(select,input){border:1px solid var(--button);border-radius:calc(var(--radius-ui)*.65);height:12cqw;background:var(--tile);padding:1.6cqw 2.5cqw}
+.handset .journal-page option{background:var(--sheet);color:var(--ink)}
+.handset .journal-page .log-actions select{flex:1}
+.handset .journal-page .log-options select{width:24cqw}
+.handset .log-options button:last-child{margin-left:auto}
+.handset .log-options [aria-pressed]:before{display:grid;place-content:center;content:"";width:4cqw;height:4cqw;border:1.5px solid var(--active);border-radius:1cqw}
+.handset .log-options [aria-pressed=true]:before{content:"✓";background:var(--active);color:var(--sheet)}
+.handset .journal-page .log-table{flex:1;padding:1cqw 3cqw}
+.handset .journal-page .log-table>small{padding:4cqw 0}
+.handset .journal-page small:empty{display:none}
+.handset .log-entry{display:grid;gap:1.8cqw;justify-content:stretch;align-content:center;width:100%;padding:3cqw 1cqw;border-radius:0;text-align:left;overflow-wrap:anywhere;line-height:1.35}
+.handset .log-entry+.log-entry{border-top:1px solid var(--button)}
+.handset .log-entry small b{color:var(--active);border:1px solid currentColor;padding:.45cqw 1.4cqw;border-radius:3cqw}
+.handset .log-entry [data-level="Ошибка"],.handset .log-entry [data-level="Внимание"]{color:color-mix(in srgb,#ff7866 65%,var(--ink))}
+.handset .log-entry time{margin-left:auto}
+.handset .journal-page .log-title{justify-content:space-between;margin-bottom:2cqw}
+.handset .journal-page .log-title b{font-weight:500}
+.handset .journal-page .log-title span:first-child,.handset .log-title>span:only-of-type{color:var(--active)}
+.handset .journal-page .empty-chart{min-height:23cqw;display:grid;place-content:center}
+.handset .week-days,.handset .loss-checks{display:flex;gap:1cqw;align-items:stretch;height:27cqw}
+.handset .week-days div{flex:1;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:end;gap:1cqw}
+.handset .week-days i{width:56%;background:var(--active);border-radius:2cqw;min-height:1px}
+.handset .journal-page .log-view svg{display:block;width:100%;margin-block:2.5cqw;background:repeating-linear-gradient(0deg,var(--button) 0 1px,transparent 1px 25%);fill:none;stroke:var(--active);stroke-linejoin:round;stroke-width:2}
+.handset .log-view svg polyline+polyline,.handset .journal-page .log-title span+span{color:color-mix(in srgb,var(--ink) 35%,#51b5d1);stroke:currentColor}
+.handset .loss-checks{height:12cqw;gap:.55cqw;margin-top:3cqw}
+.handset .loss-checks i{width:2.15cqw;background:var(--active);border-radius:.7cqw}
+.handset .loss-checks i.missed{background:#ff7866}
+
+.handset .guard-observation :is(textarea,select),.handset .journal-copy textarea{width:100%;border:1px solid var(--button);border-radius:3cqw;background:var(--tile);padding:2cqw;min-height:12cqw}
+.handset :is(.journal-copy,.guard-observation) textarea{min-height:28cqw;resize:vertical;overflow-wrap:anywhere}
+.handset .guard-observation small:empty{display:none}
+.handset .guard-observation option{background:var(--sheet)}
