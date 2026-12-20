@@ -724,3 +724,65 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
  .mesh-hop[data-hop="8"]:nth-child(3) span{max-width:50px}
  #routeMesh .mesh-source button{font-size:11.5px}
 }
+
+/* One endpoint per concrete server and runtime. */
+#routeMesh .mesh-grid{grid-template-columns:clamp(196px,27%,312px) minmax(0,1fr) clamp(133px,16%,190px);row-gap:7px}
+#routeMesh .mesh-sink[data-server]{display:grid;align-content:center;justify-items:center;gap:2px;min-height:0;padding:7px 4px;line-height:1.16;font-size:clamp(13px,1.3cqw,16px);border-radius:14px;min-width:0}
+.mesh-sink .sink-label{display:flex;align-items:center;gap:4px;font-size:12px}
+#routeMesh .sink-label svg{width:15px;height:15px;display:inline}
+.mesh-sink strong{color:var(--fg);font-size:1.1em;max-width:100%;overflow-wrap:anywhere}
+.mesh-sink small{color:var(--accent);font-size:.91em;max-width:100%;overflow-wrap:anywhere}
+#routeMesh .mesh-hops{min-height:84px}
+#routeMesh .mesh-hops:nth-last-child(2){min-height:56px}
+#routeMesh .mesh-hop span{line-height:1.13}
+#routeMesh .mesh-hops.many{min-height:107px}
+#routeMesh .mesh-hops.many .mesh-hop span{overflow-wrap:anywhere;width:max-content;max-width:155%}
+@container(max-width:850px){
+ #routeMesh .mesh-grid{grid-template-columns:26% minmax(0,1fr) 113px}
+ #routeMesh .mesh-hops{min-height:88px}
+ #routeMesh .mesh-hops.many{min-height:132px}
+}
+@container(max-width:620px){
+ #routeMesh .mesh-grid{grid-template-columns:30% minmax(0,1fr) 86px;row-gap:6px}
+ #routeMesh .mesh-source button{font-size:12px}
+ #routeMesh .mesh-sink{font-size:12px;padding:7px 1px}
+ #routeMesh .mesh-sink[data-server]{font-size:12px;padding:5px 1px}
+ #routeMesh .mesh-sink strong{font-size:12px}
+ #routeMesh .mesh-sink .sink-label{font-size:10px}
+ #routeMesh .mesh-hops{min-height:83px}
+ #routeMesh .mesh-hops:not(.one){position:relative;padding-right:12%}
+ #routeMesh .mesh-hops:not(.one) .mesh-hop span{display:none}
+ #routeMesh .mesh-hops:not(.one)::after,#routeMesh .mesh-hops:not(.one)::before{position:absolute;left:0;width:98%;font-size:11.5px;line-height:1.2;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+ #routeMesh .mesh-hops:not(.one)::before{content:attr(data-before);bottom:calc(50% + 16px)}
+ #routeMesh .mesh-hops:not(.one)::after{content:attr(data-caption);top:calc(50% + 16px)}
+ #routeMesh .mesh-hops:not(.one):has(:nth-child(3)){min-height:108px}
+ #routeMesh .mesh-hops.many:has(:nth-child(5)){min-height:119px}
+ #routeMesh .mesh-hops.many{margin-left:2%;padding-right:3%;gap:0}
+ #routeMesh .mesh-hops.many svg{width:min(24px,100%);height:auto;aspect-ratio:1;padding:2px}
+ #routeMesh .mesh-hops.many:has(:nth-child(7)){min-height:158px}
+}
+@container(max-width:355px){
+ #routeMesh .mesh-source button{font-size:11.5px}
+ #routeMesh .mesh-grid{grid-template-columns:31% minmax(0,1fr) 71px}
+ #routeMesh .mesh-hop svg{width:22px;height:22px}
+ #routeMesh .mesh-hops:not(.one)::before,#routeMesh .mesh-hops:not(.one)::after{font-size:10.8px}
+ #routeMesh .mesh-hops:not(.one):has(:nth-child(3)){min-height:121px}
+}
+
+#routeMesh button.mesh-hop{padding:0;min-height:0;border:0;background:transparent;overflow:visible;line-height:1;font:inherit;cursor:pointer}
+#routeMesh button.mesh-hop svg{transition:background .18s,box-shadow .18s}
+#routeMesh button.mesh-hop:is(:focus-visible,[aria-expanded=true]) svg{background:var(--surface);box-shadow:0 0 0 3px var(--lane)}
+@media(hover:hover){#routeMesh button.mesh-hop:hover svg{box-shadow:0 0 0 2px var(--lane)}}
+.mesh-note{position:absolute;z-index:4;width:min(300px,100%);background:var(--surface);color:var(--fg);border:1px solid var(--rail);border-radius:14px;padding:13px 15px;box-shadow:0 8px 25px #0003;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.mesh-note strong{display:block;color:var(--accent);margin-bottom:5px}
+#meshPolicy:not([hidden]){display:flex;align-items:end;gap:12px;flex-wrap:wrap;order:-8;padding-block:12px 4px}
+#meshPolicy label{flex:1;display:grid;min-width:0;gap:5px;font-size:14px;color:var(--muted)}
+#meshPolicy select{width:100%;min-width:0}
+#network.combined #mixOptions{display:flex;flex-wrap:wrap}
+@container(max-width:600px){
+ #meshPolicy:not([hidden]){gap:6px}
+ #meshPolicy label{font-size:12px}
+ #meshPolicy select{font-size:12px;padding-inline:5px 22px}
+ #network.combined #mixOptions{display:grid}
+ #routeMesh button.mesh-hop::before{content:"";position:absolute;inset:-6px 0}
+}

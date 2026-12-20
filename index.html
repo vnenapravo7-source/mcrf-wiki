@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=net14">
-  <link rel="stylesheet" href="demo.css?v=net14">
-  <link rel="stylesheet" href="motion.css?v=net14">
+  <link rel="stylesheet" href="wiki.css?v=mesh16">
+  <link rel="stylesheet" href="demo.css?v=mesh16">
+  <link rel="stylesheet" href="motion.css?v=mesh16">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -94,11 +94,13 @@
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
     <section id="mix" aria-label="Примеры в одной группе">
+      <div id="meshPolicy" hidden>
+        <label>Автоопределение БС<select id="mixBS"><option>Обычная сеть</option><option value="БС обнаружены" selected>Есть БС</option><option value="">Выкл</option></select></label>
+        <label>Автовыбор сервера<select id="mixAuto"><option>По задержке</option><option>По порядку</option><option value="">Вручную</option></select></label>
+      </div>
       <div id="routeMesh" role="group" aria-label="Одновременные маршруты" hidden></div>
       <button id="mixStart" hidden>Общая схема</button>
       <div id="mixOptions" hidden>
-        <label>Автоопределение БС<select id="mixBS"><option>Обычная сеть</option><option selected>БС обнаружены</option><option value="">Выкл</option></select></label>
-        <label>Автовыбор<select id="mixAuto"><option>По задержке</option><option>По порядку</option><option value="">Вручную</option></select></label>
         <button id="inspectPath" aria-expanded="false">Путь по шагам</button>
         <button id="mixEdit">Изменить правило</button>
         <button id="mixPhone">В демо телефона</button>
@@ -131,8 +133,10 @@
       <label>Сервер входа<select name="entry"><option value="">Без входа</option><option>Рига</option><option>Варшава</option></select></label>
       <label>Anubis<select name="anubis"><option value="">Выкл</option><option>Chrome</option><option>Firefox</option><option>Telegram</option><option>Почта</option></select></label>
       <label>Сервер выхода<select name="exitNode"><option value="">Не задан</option><option>Берлин</option><option>Стокгольм</option></select></label>
+      <label>DNS правила<select name="dns"><option value="">По умолчанию</option><option>Cloudflare</option><option>Google</option></select></label>
       <label>Подмена ответа<select name="rewrite"><option value="">Выкл</option><option>Для RU-app</option></select></label>
       <small>Для настройки Anubis, серверов и подмены ответа выберите выход «VPN».</small>
+      <small id="fixedHint" hidden></small>
       <small>Пустые поля не ограничивают правило. Без условий оно действует на весь трафик.</small>
       <button>Сохранить</button><button type="button" id="dismissRule">Отмена</button>
     </form>
@@ -170,14 +174,14 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=net14"></script>
-  <script src="library.js?v=net14"></script>
-  <script src="motion.js?v=net14"></script>
-  <script src="phone-controls.js?v=net14"></script>
-  <script src="handset.js?v=net14"></script>
-  <script src="demo.js?v=net14"></script>
-  <script src="route-mesh.js?v=net14"></script>
-  <script src="route.js?v=net14"></script>
-  <script src="wiki.js?v=net14"></script>
+  <script src="downloads.js?v=mesh16"></script>
+  <script src="library.js?v=mesh16"></script>
+  <script src="motion.js?v=mesh16"></script>
+  <script src="phone-controls.js?v=mesh16"></script>
+  <script src="handset.js?v=mesh16"></script>
+  <script src="demo.js?v=mesh16"></script>
+  <script src="route-mesh.js?v=mesh16"></script>
+  <script src="route.js?v=mesh16"></script>
+  <script src="wiki.js?v=mesh16"></script>
 </body>
 </html>

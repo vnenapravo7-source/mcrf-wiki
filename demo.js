@@ -633,13 +633,13 @@ const related={
 };
 
 // The practice state lives only in this page. Never fetch user-entered addresses.
-function demoEngine(server){
-  return server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',AmneziaWG:'WireGuard',WARP:'WireGuard'})[server?.protocol]||'Sing-box';
+function demoEngine(server,settings){
+  return server?.engine||({QWDTT:'Пакет БС',CSQTT:'Пакет БС',WDTT:'WDTT',WireGuard:'WireGuard',AmneziaWG:'WireGuard',WARP:'WireGuard'})[server?.protocol]||settings?.primaryEngine||'Sing-box';
 }
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
-    groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:[],connected:false,settings:{},events:[],server:null};
+    groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:['Sing-box','Xray','Пакет БС'],connected:false,settings:{primaryEngine:'Sing-box'},events:[],server:null};
 }
 const trials=[trialState(),trialState()];
 function activeTimers(state){
@@ -647,10 +647,12 @@ function activeTimers(state){
 }
 function syncPhoneMix(){
   const state=trials[0];
+  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name});
   if(state.settings.mixGroup)previewGroup(state);
 }
 function previewGroup(state){
   const active=activeTimers(state);
+  routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name});
   routingExamples.preview([...active,...state.rules.filter(r=>!r.expires)],state.settings);
 }
 function showRoutePreview(state){
@@ -666,7 +668,7 @@ function practice(ui,id,q){
     'Интерфейс','VPN','Маршруты','Серверы','VK TURN','Zapret и ByeTube','Мастер настройки','Журнал','Пресеты VPN','Обновления','Автодеплой'];
   const start=ui.initial||({121:'Движки',122:'Прокси',123:'Бэкап',124:'Маршруты',125:'Временные правила',126:'Движки',127:'DNS',128:'Серверы',129:'Авто',130:'Прокси',131:'Маршруты',132:'Настройки',111:'Anubis',112:'Расписание',113:'Расписание',114:'Расписание',115:'Маршруты',116:'Правило',117:'WARP',118:'Уведомления',119:'Уведомления',120:'Приложения',95:'Импорт',96:'Серверы',97:'Правило',98:'Правило',99:'Расписание',100:'Расписание',101:'Маршруты',102:'Прокси',103:'Прокси',104:'Авто',105:'Серверы',106:'Android TV',107:'Приложения',108:'WARP',109:'Оформление',110:'Журнал',36:'Инвайт',65:'WARP',66:'Telegram WS',84:'Помощник',85:'Guard',86:'Импорт',87:'VPN',88:'Маршруты',89:'DNS',90:'Восстановление',91:'Бэкап',92:'БС',93:'Геобазы',94:'Серверы'})[q]||pages[id];
   const servers=()=>state.groups.flatMap(g=>g.servers);
-  const engine=()=>demoEngine(state.server);
+  const engine=()=>demoEngine(state.server,state.settings);
   function event(text){state.events.unshift(text);state.events.splice(30)}
   function option(label,items){
     choice(label,items,state.settings[label]||items[0],value=>{state.settings[label]=value});
@@ -1310,9 +1312,7 @@ function realScreens(host,buttons,caption){
     if(file==='warp')
       menu('Журнал',182,604,39,28,()=>go('logs'));
   }
-  const bsSwitch=[[218,115,'Автоопределение БС',false]];
   const switches={
-    'vpn-start':bsSwitch,bs:bsSwitch,
     'vpn-controls':[[210,98,'Скрывать VPN от приложений',false],[219,291,'Kill switch',false]],
     'vpn-tun':[[218,174,'Совместимость IPv4',false],[228,327,'IPv6 в VPN',true],[218,467,'Локальные сети напрямую',false]],
     behavior:[[228,124,'Предупреждение RuApp',true],[228,246,'Восстанавливать подключение',true],[228,372,'Смена сети',true],[228,486,'Проверять туннель после пробуждения',true]],

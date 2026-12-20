@@ -57,8 +57,6 @@ function routeValues(kind){
 // Coordinates refer to the 270 × 618 content area of each Samsung capture.
 function phoneControls({phone,file,state,go,showSettings,caption,menu}){
   const settings=state.settings;
-  const intervals=['1 мин','5 мин','10 мин'],modes=['Самый быстрый','Последовательно выбранные'];
-  const times=['10 мс','20 мс','50 мс','100 мс','200 мс'];
   function place(el,name,x,y,w,h){
     el.className='screen-field';
     el.setAttribute('aria-label',name);
@@ -170,14 +168,6 @@ function phoneControls({phone,file,state,go,showSettings,caption,menu}){
       settings['Тип установки']=value;showSettings('Автодеплой');
     }));
   }
-  if(file==='connection-checks'){
-    select('Интервал автовыбора',156,77,85,intervals);
-    select('Тип выбора',121,108,120,modes,undefined,null,38);
-    select('Отклонение',159,154,81,times,'50 мс');
-    const domains=['google.com','gstatic.com','youtube.com','example.org'];
-    domains.slice(0,3).forEach((name,i)=>select('Проверочный сайт '+(i+1),37,245+i*61,184,domains,name));
-    menu('Сохранить сайты',135,424,203,42,()=>go('vpn-start'));
-  }
   if(file==='side'||file==='side-off'){
     jump('settings','Назад',28,30,30);
     jump('../themes/classic','Тема',118,114,175,40);
@@ -207,15 +197,6 @@ function phoneControls({phone,file,state,go,showSettings,caption,menu}){
     else select('Фоновый узор',42,143+ (file==='reorder'?47:0),197,variants,'Сетевые узлы');
     jump('panel','Конструктор интерфейса',134,file==='reorder'?561:520,219,47);
     if(file==='reorder')jump('classic-pattern','Готово',234,22,35);
-  }
-  if(file==='bs'||file==='vpn-start'){
-    select('Интервал проверки сети',157,114,80,intervals);
-    check('По протоколам',34,184,true);check('Избранные серверы',34,236);check('Символы в названии',34,312);
-    page('БС',135,278,207);menu('Шаблоны',135,355,204,34,()=>go('patterns'));
-    select('Интервал автовыбора',156,479,85,intervals);
-    select('Тип выбора',121,508,120,modes,undefined,null,38);
-    select('Отклонение',159,550,81,times,'50 мс');
-    menu('Продолжить к настройкам VPN',126,455,209,27,()=>go('vpn-controls'));
   }
   if(file==='notification'){
     select('Приложение открыто',159,404,81,['1 с','3 с','5 с','10 с','30 с'],'3 с');
@@ -255,23 +236,6 @@ function phoneControls({phone,file,state,go,showSettings,caption,menu}){
     const all=phone.lastChild,country=phone.querySelector('select');
     all.onchange=()=>{settings['Все страны']=all.checked;settings['Страна выхода']=country.value=all.checked?'Все страны':'Любая за пределами РФ'};
     country.onchange=()=>{settings['Страна выхода']=country.value;settings['Все страны']=all.checked=country.value==='Все страны'};
-  }
-  if(file==='modules'||file==='extra-modules'){
-    const names=['WDTT','TLScore','PROTOCOLS','OLCRTC','DNSTT','VayDNS','SlipStream','SSTP','MasterDnsVPN','WarpScout'];
-    if(file==='modules'){
-      menu('Дополнительные движки',133,291,222,39,()=>go('extra-modules'));
-      page('Движки',135,124,225);
-      page('Модуль',135,344,222,45,'Пакет БС');
-    }
-    names.forEach((name,i)=>{
-      const y=file==='modules'?400+i*53:58+i*52;
-      if(y<575)menu(name,135,y,223,42,()=>showSettings('Модуль',name));
-    });
-  }
-  if(file==='updates'){
-    check('Бета-версии приложения и движков',21,176);
-    for(const [i,name] of ['Sing-box','Steer','Xray'].entries())
-      menu(name,55+i*80,343,75,111,()=>showSettings('Модуль',name));
   }
   if(file==='settings'||file==='backup-screen'){
     const y=file==='settings'?552:465;

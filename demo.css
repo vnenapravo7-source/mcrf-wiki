@@ -430,3 +430,21 @@ dialog>button{background:var(--bg);flex:none}
 .handset .profile-fields{display:grid;gap:2cqw;padding:3cqw;background:var(--button);border-radius:var(--radius-ui)}
 .handset .profile-fields label{min-width:0;flex:1}
 .handset .profile-fields .popup-foot{justify-content:space-evenly}
+
+.handset .device-heading button:first-child{margin:0 2cqw 0 0}
+.handset .device-heading strong{font-size:5.5cqw}
+.handset .device-page,.handset .device-card{display:flex;flex-direction:column;gap:3cqw}
+.handset .device-page{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:5cqw}
+.handset .device-page>*{flex:none}
+.handset .device-card{background:var(--tile);padding:4cqw;border-radius:var(--radius-ui)}
+.handset .device-card small{white-space:pre-line}
+.handset .device-page .primary{background:var(--active);color:var(--bg1)}
+.core-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6cqw}
+.core-item{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:2.5cqw;background:var(--tile);border:1px solid transparent;padding:3cqw 1cqw;border-radius:3cqw}
+.core-item[data-selected=true]{border-color:var(--active)}
+.handset .core-item small{text-align:center;font-size:3cqw}
+.handset .core-item button{margin-top:auto;padding:1cqw;font-size:3.3cqw}
+.handset .module-line{display:flex;align-items:center;border-bottom:1px solid var(--button);padding-bottom:2cqw}
+.handset .module-line button:first-child{display:grid;justify-content:start;flex:1;text-align:left;gap:1cqw}
+.handset .module-line button{padding:1cqw;min-width:11cqw}
+.handset .module-line svg{width:5.6cqw;height:5.6cqw}

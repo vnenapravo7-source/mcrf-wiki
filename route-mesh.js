@@ -1,3 +1,35 @@
+// Sample endpoints are local to the demo. No network request or live measurement.
+const demoRouting=(()=>{
+  const profiles=[
+    ['Берлин','VLESS'],['Берлин · WDTT','WDTT','WDTT'],['Стокгольм','Trojan'],
+    ['Рига','VLESS'],['Варшава','VLESS'],['Осло','VLESS'],['Вена','VLESS'],
+    ['БС 1','QWDTT','Пакет БС'],['БС 2','QWDTT','Пакет БС']
+  ];
+  const names=profiles.map(([key])=>key);
+  function endpoint(id,primary){
+    const row=profiles.find(([key])=>key===id);
+    return {id,name:id==='Берлин · WDTT'?'Берлин':id,protocol:row?.[1]||'',engine:row?.[2]||primary||'Sing-box'};
+  }
+  function decide(rule,settings){
+    const r=rule||{};
+    const fixed=!!r.exitNode;
+    const bs=fixed?'':r.bs||((r.manualBS??r.manual)?'':settings.bs);
+    const auto=fixed?'':r.autoNode||(r.manual?'':settings.auto);
+    const limited=bs==='БС обнаружены',group=limited?'БС':'VPN';
+    const pool=limited?[['БС 1',83],['БС 2',52]]:[['Вена',64],['Осло',38]];
+    const ordered=auto==='По порядку'||auto==='Последовательно выбранные';
+    const preferred=ordered?pool[0]:pool.reduce((a,b)=>a[1]<=b[1]?a:b);
+    const id=r.exitNode||(auto?preferred[0]:limited?'БС 1':settings.current||'Берлин');
+    const exit=endpoint(id,settings.primary);
+    const detect=bs?'Проверка сети выбрала группу «'+group+'».':'Проверка БС выключена для этого пути.';
+    const pick=auto?(ordered?'По порядку → '+preferred[0]+'.':
+      'По задержке. '+pool.map(([name,ms])=>name+' '+ms+' мс').join(' / ')+' → '+preferred[0]+'.'):
+      (fixed?'Сервер задан в правиле.':'Используется выбранный вручную сервер.');
+    return {bs,auto,group,ordered,exit,detect,pick};
+  }
+  return {names,endpoint,decide};
+})();
+
 'use strict';
 // A single SVG joins the responsive HTML controls. Measure actual endpoints
 // after wrapping and font changes, so links keep their anchors at any zoom.
@@ -25,7 +57,7 @@ function routeMesh(root,paths,choose){
       const a=source.getBoundingClientRect(),b=sink.getBoundingClientRect();
       const x=a.right-area.left,y=(a.top+a.bottom)/2-area.top;
       const end=b.left-area.left,final=(b.top+b.bottom)/2-area.top;
-      const bend=Math.min((end-x)*.35,area.width*(area.width<600?.085:.125));
+      const bend=Math.min((end-x)*.35,area.width*(area.width<600 ? .085 : .125));
       return [tone,'M'+x+' '+y+' H'+(end-bend)+' C'+(end-bend*.38)+' '+y+' '+(end-bend*.75)+' '+final+' '+end+' '+final];
     });
     const key=JSON.stringify(geometry);
@@ -48,36 +80,87 @@ function routeMesh(root,paths,choose){
       hops.push([2,d+(hit.from||'00:00')+'–'+(hit.to||'24:00')]);
     }
     if(hit.net!=='Любая')hops.push([3,hit.net]);
+    if(hit.expires)hops.push([2,'Временно']);
     if(outcome==='VPN'){
-      if(server.bs)hops.push([4,'Авто-БС · '+server.group]);
-      if(server.auto)hops.push([5,'Автовыбор · '+server.dest]);
-      if(hit.kind==='Приложение'&&server.auto)hops.push([8,'По имени']);
-      if(hit.entry)hops.push([6,hit.entry]);
+      if(server.bs)hops.push([4,server.group==='БС'?'Найдены БС':'Обычная сеть']);
+      if(server.auto)hops.push([5,server.ordered?'По порядку':'По задержке']);
+      if(hit.entry)hops.push([6,'Вход · '+hit.entry]);
       if(hit.anubis===req.app&&req.app)hops.push([7,'Anubis']);
-      if(hit.exitNode)hops.push([10,hit.exitNode]);
-      if(hit.rewrite)hops.push([11,'Подмена']);
     }
-    if(!hops.length)hops.push([hit.kind==='Приложение'?8:9,hit.kind==='Приложение'?'По приложению':hit.kind==='Домен'?'По домену':'По IP']);
+    const app=hit.kind==='Приложение';
+    if(app||hit.onlyApp)hops.push([8,app?'По приложению':hit.onlyApp]);
+    if(!app)hops.push([9,(hit.reverse?'Кроме · ':'')+(hit.bundle==='Фильтр'?'IP или домен':hit.kind==='Домен'?'По домену':'По IP')]);
+    if(outcome==='VPN'&&hit.exitNode)hops.push([10,server.exit.protocol||'Выход']);
+    if(outcome==='VPN'&&hit.separate&&hit.dns)hops.push([9,'DNS · '+hit.dns]);
+    if(outcome==='VPN'&&hit.rewrite)hops.push([11,'Подмена']);
     return hops;
   }
-  function render(rows,selected,direct,rest){
+  const note=el('div','mesh-note');
+  note.id='meshNote';note.hidden=true;note.setAttribute('role','status');
+  let anchor=null;
+  function dismiss(){
+    anchor?.setAttribute('aria-expanded','false');
+    anchor=null;note.hidden=true;
+  }
+  function explain(button,title,description){
+    if(anchor===button){dismiss();return}
+    dismiss();anchor=button;
+    button.setAttribute('aria-expanded','true');
+    note.replaceChildren(el('strong','',title),el('span','',description));
+    note.hidden=false;
+    const rect=button.getBoundingClientRect(),box=root.getBoundingClientRect();
+    const x=(rect.right+rect.left)/2-box.left-note.offsetWidth/2;
+    note.style.left=Math.max(0,Math.min(x,box.width-note.offsetWidth))+'px';
+    note.style.top=(rect.top-note.offsetHeight<110?rect.bottom+37:rect.top-note.offsetHeight-37)-box.top+'px';
+  }
+  document.addEventListener('pointerdown',e=>{if(anchor&&!anchor.contains(e.target))dismiss()});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
+  root.addEventListener('focusout',e=>{if(anchor===e.target)dismiss()});
+  function annotation(id,title,row,members){
+    const {hit,server}=row;
+    if(!hit)return [title,'Запрос переходит к настройке «Остальной трафик».'];
+    const names=members.map(r=>r.key).join(', ');
+    switch(id){
+      case 2:return [title,'Вне интервала MCRF пропустит правило и продолжит поиск совпадений.'];
+      case 3:return ['Сеть · '+title,'При смене типа сети это правило перестанет подходить.'];
+      case 4:return ['Автоопределение БС',server.detect+' Выбор конкретного сервера настраивается отдельно.'];
+      case 5:return ['Автовыбор сервера',server.pick+' Задержки в примере условные.'];
+      case 6:return [title,'Первый сервер принимает соединение. Сайт видит адрес следующего сервера — '+server.exit.name+'.'];
+      case 7:return ['Anubis','Открытие приложения запускает VPN. Куда пойдёт запрос, определяют правила маршрутизации.'];
+      case 8:return hit.onlyApp?['Приложение · '+hit.onlyApp,'Должны совпасть и приложение, и адрес. Запрос из другого приложения не подходит.']:['По приложению',names+'. Правило приложения имеет приоритет над правилами сайтов в этой группе.'];
+      case 9:return title.startsWith('DNS')?[title,'Для совпавших запросов назначен отдельный DNS. Он отвечает за поиск адреса сайта.']:['Проверка адреса',names+'. '+(hit.reverse?'Совпадения исключаются.':'Достаточно одного совпадения.')];
+      case 10:return ['Выход · '+server.exit.name,'Профиль закреплён в правиле. Движок — '+server.exit.engine+'. Автовыбор его не меняет.'];
+      case 11:return hit.src===title?['Источник · '+title,'В режиме «Только MCRF» это правило пропускается.']:['Подмена ответа','Настройка действует для приложений RU-app.'];
+    }
+    return [title,''];
+  }
+  function render(rows,selected,direct,rest,fallback){
+    dismiss();
     const focus=document.activeElement,restore=root.contains(focus)?focus.dataset.rule:null;
     const grouped=new Map();
     for(const data of rows){
       const {r,outcome}=data;
       const hops=stages(data,direct);
-      const bundle=r.kind==='Приложение'&&r.bundle||r.sample;
-      const signature=JSON.stringify([bundle,hops,outcome,!!r.enabled]);
-      if(!grouped.has(signature))grouped.set(signature,{hops,outcome,members:[]});
+      const bundle=r.bundle||r.sample;
+      const exit=outcome==='VPN'?data.server.exit:null;
+      const viaKey=JSON.stringify([outcome,exit?.id,exit?.engine]);
+      const signature=JSON.stringify([bundle,hops,viaKey,!!r.enabled]);
+      if(!grouped.has(signature))grouped.set(signature,{hops,outcome,viaKey,exit,row:data,members:[]});
       grouped.get(signature).members.push(r);
     }
     const grid=el('div','mesh-grid');links=[];
     let index=1;
-    function lane(outcome,groups,other=false){
+    function lane(outcome,groups,other=false,exit=null){
       const start=index,tone=tones[outcome];
       const sink=el('div','mesh-sink');
-      sink.dataset.target=tone;sink.append(glyph(tone==='vpn'?1:tone==='direct'?12:-1),el('span','',outcome));
-      for(const {members,hops} of groups){
+      sink.dataset.target=tone;
+      if(exit){
+        sink.dataset.server=exit.id;sink.dataset.engine=exit.engine;
+        const badge=el('span','sink-label','VPN');badge.prepend(glyph(1));
+        sink.append(badge,el('strong','',exit.name),el('small','',exit.engine));
+        sink.title=[exit.name,exit.protocol,exit.engine].filter(Boolean).join(' · ');
+      }else sink.append(glyph(tone==='direct'?12:-1),el('span','',outcome));
+      for(const {members,hops,row} of groups){
         const src=el('div','mesh-source');
         src.style.gridRow=index;src.dataset.target=tone;
         if(other)src.append(el('span','','Остальной трафик'));
@@ -92,9 +175,22 @@ function routeMesh(root,paths,choose){
         }
         const mid=el('div','mesh-hops');
         mid.style.gridRow=index++;mid.dataset.target=tone;
+        if(hops.length>3)mid.classList.add('many');
+        if(hops.length===1)mid.classList.add('one');
+        if(hops.length){
+          const cut=hops.length>2?Math.ceil(hops.length/2):0;
+          const captions=hops.map(([,text])=>text);
+          mid.dataset.before=captions.slice(0,cut).join(' → ');
+          mid.dataset.caption=captions.slice(cut).join(' → ');
+          mid.title=captions.join(' → ');
+        }
         for(const [id,title] of hops){
-          const hop=el('div','mesh-hop');
-          hop.dataset.hop=id;hop.append(glyph(id),el('span','',title));
+          const hop=el('button','mesh-hop');
+          hop.type='button';hop.dataset.hop=id;hop.append(glyph(id),el('span','',title));
+          const [name,description]=annotation(id,title,row,members);
+          hop.setAttribute('aria-label',name);hop.setAttribute('aria-controls',note.id);
+          hop.setAttribute('aria-expanded','false');
+          hop.onclick=()=>explain(hop,name,description);
           mid.append(hop);
         }
         grid.append(src,mid);
@@ -104,13 +200,18 @@ function routeMesh(root,paths,choose){
     }
     for(const outcome of ['Напрямую','VPN','Блок']){
       const groups=[...grouped.values()].filter(g=>g.outcome===outcome);
-      if(groups.length)lane(outcome,groups);
+      const outputs=new Map();
+      for(const row of groups){
+        if(!outputs.has(row.viaKey))outputs.set(row.viaKey,[]);
+        outputs.get(row.viaKey).push(row);
+      }
+      for(const bucket of outputs.values())lane(outcome,bucket,false,bucket[0].exit);
     }
-    lane(rest,[{members:[],hops:[]}],true);
-    root.replaceChildren(lines,grid);
+    lane(rest,[{members:[],hops:[]}],true,rest==='VPN'?fallback.exit:null);
+    root.replaceChildren(lines,grid,note);
     if(restore)grid.querySelector('[data-rule="'+restore+'"]')?.focus({preventScroll:true});
     draw();
   }
-  new ResizeObserver(draw).observe(root);
+  new ResizeObserver(()=>{dismiss();draw()}).observe(root);
   return {render,draw};
 }
