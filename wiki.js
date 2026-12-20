@@ -730,7 +730,7 @@ function navigate(fragment,fromLink=false){
   window.scrollTo({top:0,behavior:'instant'});
   if(page.id==='app')openPlayground($('#playground'));
   else $('#playground').replaceChildren();
-  if(!isRoute)$('#routeSheet').close();
+  if(!isRoute){$('#routeSheet').close();routingExamples.hideNote()}
   const routeTitle=isRoute?routingExamples.open(slug.slice(7)):null;
   if(page.id==='home'&&desktop!==(slug==='home-windows'))homeOS(slug==='home-windows',false);
   if(page===chapters){

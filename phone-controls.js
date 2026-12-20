@@ -195,13 +195,6 @@ function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,device
     const {card,close}=modal('auto-sheet');
     card.append(create('strong','',title));txt(card,message);button(card,'Закрыть',close);
   };
-  const localServer=(name,protocol,engine)=>{
-    const s={name,protocol,engine};
-    const old=state.groups.find(g=>g.source==='Сервер'&&g.name===name);
-    if(old){old.servers=[s];old.hidden=false}
-    else state.groups.push({name,source:'Сервер',servers:[s]});
-    state.server=s;state.connected=false;event('Добавлено · '+name);
-  };
   function dns(){
     page('Настройки DNS');
     const schemes={
@@ -388,22 +381,104 @@ function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,device
     const box=card(),protocols=['Автоматически','WireGuard','AmneziaWG'];
     if(cfg['Протокол']==='Авто')cfg['Протокол']=protocols[0];
     const proto=pick(box,'Протокол',protocols);
-    const all=flag(box,'Все страны',false,v=>{cfg['Страна выхода']=country.value=v?'Все страны':'Любая за пределами РФ'});
-    const country=pick(box,'Страна выхода',['Любая за пределами РФ','Германия','Польша','Нидерланды','США','Финляндия','Все страны'],null,v=>{
-      if((v==='Все страны')!==(all.getAttribute('aria-pressed')==='true')){
-        const keep=v;all.click();cfg['Страна выхода']=country.value=keep;
-      }
+    txt(box,'Автоматически — сначала AmneziaWG, затем WireGuard.');
+    const basic=['Любая за пределами РФ','РФ'];
+    // ISO 3166-1 alpha-2, using the browser's Russian locale for region labels.
+    const codes='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+    const labels=new Intl.DisplayNames('ru',{type:'region'});
+    const countries=[...basic,...codes.filter(c=>c!=='RU').map(c=>labels.of(c)).sort((a,b)=>a.localeCompare(b,'ru'))];
+    const selected=cfg['Страна выхода']||basic[0];
+    const country=pick(box,'Страна выхода',cfg['Все страны']||!basic.includes(selected)?countries:basic);
+    flag(box,'Все страны',!basic.includes(selected),on=>{
+      const previous=country.value;
+      const list=on?countries:basic;
+      country.replaceChildren(...list.map(s=>new Option(s,s)));
+      cfg['Страна выхода']=country.value=list.includes(previous)?previous:basic[0];
     });
     flag(box,'Расширенный подбор сразу');
-    const result=txt(box,cfg.warpResult||'Выход ещё не выбран.');
-    button(box,'Создать WARP / найти выход',()=>{
-      const mode=proto.selectedIndex===0?'WireGuard':proto.value;
-      const name='WARP · '+(country.selectedIndex===0||country.value==='Все страны'?'Германия':country.value);
-      localServer(name,mode,'WireGuard');result.textContent=cfg.warpResult=name+' · '+mode+' · демо';
-      list.hidden=false;
-    },true);
-    const list=jump(box,'Перейти к серверам','sub-1');list.hidden=!cfg.warpResult;
-    if(file==='warp-list')popupList('Протокол',protocols,proto.value,v=>{cfg['Протокол']=v;go('warp',false)});
+    txt(box,'Расширенный поиск проверяет больше адресов и портов и занимает больше времени.');
+    const profiles=state.groups.filter(g=>g.warp);
+    function run(old){
+      if(state.warpJob)return;
+      const region=country.selectedIndex===0?'Германия':country.value;
+      const mode=proto.selectedIndex===0?'AmneziaWG':proto.value;
+      const job={region,mode,old,progress:'Проверяем доступные порты…'};
+      state.warpJob=job;
+      state.warpRetry=null;
+      const interval=cfg['Расширенный подбор сразу']?1000:650;
+      function update(){
+        for(const screen of document.querySelectorAll('.play-frame .handset .warp-state')){
+          if(screen.getClientRects().length)screen.dispatchEvent(new Event('warpchange'));
+        }
+      }
+      setTimeout(()=>{
+        if(state.warpJob!==job)return;
+        job.progress='Проверяем туннель · '+mode;update();
+      },interval);
+      setTimeout(()=>{
+        if(state.warpJob!==job)return;
+        state.warpJob=null;
+        if(old&&!state.groups.includes(old)){state.warpStatus='Профиль удалён.';update();return}
+        let name='WARP · '+region;
+        const names=new Set(state.groups.filter(g=>g!==old).map(g=>g.name));
+        for(let i=2;names.has(name);i++)name='WARP · '+region+' ('+i+')';
+        const server={name,protocol:mode,engine:'WireGuard'};
+        if(old){
+          const selected=old.servers.includes(state.server);
+          old.name=name;old.servers=[server];old.hidden=false;
+          if(selected){state.connected=false;state.server=server}
+        }else{
+          state.groups.push({name,source:'Сервер',warp:true,servers:[server]});
+          state.connected=false;state.server=server;
+        }
+        state.warpStatus='Демо · '+name+' · '+mode;
+        event(state.warpStatus);update();
+      },interval*2);
+      sync();
+    }
+    function register(){
+      if(cfg.warpTerms){run();return}
+      const {card:panel,close}=modal('auto-sheet');
+      panel.append(create('strong','','Условия Cloudflare WARP'));
+      txt(panel,'При регистрации приложение передаёт Cloudflare новый публичный ключ. В демо регистрация имитируется, данные не отправляются.');
+      const link=create('a','','Условия');link.href='https://www.cloudflare.com/application/terms/';link.target='_blank';link.rel='noopener noreferrer';
+      panel.append(link);
+      button(panel,'Принять и зарегистрировать',()=>{cfg.warpTerms=true;close();run()},true);
+      button(panel,'Отмена',close);
+    }
+    button(box,'Создать WARP / найти выход',register,true);
+    if(!profiles.length)txt(box,'После проверки WARP появится в «Серверах».');
+    for(const g of profiles){
+      const label=txt(box,(g.servers.includes(state.server)?'Выбран · ':'')+g.name+' · '+g.servers[0].protocol);
+      label.className='warp-state-label';
+      button(box,'Подобрать / переподобрать выход',()=>run(g));
+      button(box,'Удалить этот профиль WARP',()=>ask('Удалить '+g.name+'?','Исчезнет только локальный профиль. Регистрация Cloudflare сохранится.','Удалить',()=>{
+        if(g.servers.includes(state.server)){state.connected=false;state.server=null}
+        state.groups=state.groups.filter(item=>item!==g);
+        state.warpStatus='Профиль удалён.';state.warpRetry=null;
+        event('Удалён профиль WARP');go('warp',false);
+      }));
+    }
+    const controls=[...box.querySelectorAll('button,select')];
+    const status=txt(box,'');status.className='warp-state';status.setAttribute('role','status');
+    const stop=button(box,'Отменить подбор',()=>{
+      if(!state.warpJob)return;
+      state.warpRetry={old:state.warpJob.old};
+      state.warpStatus=state.warpJob.old?'Подбор отменён. Старый профиль сохранён.':'Подбор отменён.';
+      state.warpJob=null;sync();
+    });
+    const retry=button(box,'Повторить поиск',()=>run(state.warpRetry?.old));
+    const list=jump(box,'Перейти к серверам','sub-1');
+    function sync(){
+      const busy=!!state.warpJob;
+      for(const field of controls)field.disabled=busy;
+      stop.hidden=!busy;retry.hidden=busy||!state.warpRetry;list.hidden=busy||!profiles.length;
+      status.textContent=state.warpJob?.progress||state.warpStatus||'Готов к подбору выхода.';
+      if(busy)focus(status);
+    }
+    status.addEventListener('warpchange',()=>{if(state.warpJob)sync();else go('warp',false)});
+    sync();
+    if(file==='warp-list'&&!state.warpJob)popupList('Протокол',protocols,proto.value,v=>{cfg['Протокол']=v;go('warp',false)});
   }
   function popupList(name,list,value,change){
     const sheet=modal('choice-sheet');
@@ -413,35 +488,77 @@ function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,device
   function telegram(){
     page('Telegram WS');
     const box=card('TGWS Proxy');
-    flag(box,'TGWS Proxy',true);flag(box,'TG WS');
-    const port=field(box,'Локальный порт',1080,'number',1,65535);
-    const result=txt(box,'');
-    button(box,'Добавить в Telegram',()=>{
-      result.textContent=cfg['TGWS Proxy']===false||!cfg['TG WS']?'Включите TGWS Proxy и TG WS.':
-        !port.validity.valid||!port.value?'Проверьте порт.':'В Telegram появится запрос на добавление прокси. В демо переход не выполняется.';
-    },true);
+    flag(box,'TGWS Proxy',false,v=>{if(!v)cfg['TG WS']=false;go(file,false)});
+    txt(box,'Локальный SOCKS для Telegram работает отдельно от VPN.');
+    if(!cfg['TGWS Proxy'])return;
+    const active=state.modules.includes('Telegram WS')&&cfg['TG WS'];
+    const status=txt(box,active?'WebSocket · 19071':'Выключен');
+    status.setAttribute('role','status');
+    const start=()=>{cfg['TG WS']=true;event('TG WS · включён');go(file,false)};
+    const row=create('div','tg-control');box.append(row);
+    const on=btn(row,'TG WS','TG WS',()=>{
+      if(active){cfg['TG WS']=false;event('TG WS · выключен');go(file,false);return}
+      if(!state.modules.includes('Telegram WS')){
+        ask('Telegram WS','Для запуска нужен дополнительный модуль Telegram WS. Установка в демо не затрагивает телефон.','Установить в демо',()=>{
+          state.modules.push('Telegram WS');event('Установлен Telegram WS');start();
+        });
+      }else start();
+    },null,'device-toggle');
+    on.setAttribute('aria-pressed',String(!!active));
+    btn(row,'Добавить в TG Proxy','',()=>{
+      if(!active){status.textContent='Сначала включите TG WS.';return}
+      const {card:panel,close}=modal('auto-sheet tg-confirm');
+      panel.append(create('strong','','Добавить прокси?'));
+      txt(panel,'SOCKS5 · 127.0.0.1 · порт 19071');
+      txt(panel,'Это пример окна Telegram. Настройки на телефоне останутся прежними.');
+      button(panel,'Подключить прокси',()=>{
+        cfg.telegramProxy=true;close();status.textContent='TG WS · прокси добавлен в демо.';event('TG WS · прокси добавлен');
+      },true);
+      button(panel,'Отмена',close);
+    },'telegramPlane');
+    if(cfg.telegramProxy)txt(box,'Прокси добавлен в демо Telegram.');
+    jump(box,'Соединения','live-connections');
   }
   function addInvite(){
     settings();
     const sheet=modal('auto-sheet'),host=sheet.card;
     host.append(create('strong','','Инвайт'));
     const group=state.groups.find(g=>g.source==='Инвайт');
+    const stamp=()=>new Date().toLocaleString('ru-RU');
     if(group){
       txt(host,'Инвайт-код привязан');
-      txt(host,'После отвязки подключения из приглашения исчезнут.');
-      button(host,'Обновить',()=>{refresh(group)});
-      button(host,'Отвязать',()=>ask('Отвязать инвайт?','Серверы этого инвайта будут удалены из демо.','Отвязать',()=>{
-        if(group.servers.includes(state.server)){state.server=null;state.connected=false}
-        state.groups=state.groups.filter(g=>g!==group);go('invite',false);
-      }));
-    }else{
-      const input=field(host,'Инвайт-код','DEMO');
-      const status=txt(host,'Используйте код DEMO. Личный код не нужен.');
-      button(host,'Привязать',()=>{
-        if(input.value.trim()!=='DEMO'){status.textContent='Код не найден. Введите DEMO.';return}
-        state.groups.push({name:'Инвайт',source:'Инвайт',servers:[{name:'Прага',protocol:'VLESS'}]});
-        event('Инвайт привязан');go('invite',false);
+      txt(host,group.onlyBS?'В примере доступна только группа БС. VPN-подписка не назначена.':'Доступны серверы VPN и БС.');
+      const missing=group.servers.some(s=>!state.modules.includes(demoEngine(s,cfg)));
+      if(missing)jump(host,'Обновления и движки','updates');
+      const sync=txt(host,'Последняя успешная синхронизация · '+group.syncTime);
+      const row=create('div','popup-foot');host.append(row);
+      button(row,'Обновить',()=>{
+        group.syncTime=stamp();sync.textContent='Обновлено · '+group.syncTime;event('Обновлена подписка по инвайту');
       },true);
+      button(row,'Отвязать',()=>ask('Отвязать инвайт?','Серверы этого инвайта будут удалены из демо.','Отвязать',()=>{
+        if(group.servers.includes(state.server)){state.server=null;state.connected=false}
+        state.groups=state.groups.filter(g=>g!==group);event('Инвайт отвязан');go('invite',false);
+      }));
+      txt(host,'Обновляется по общему расписанию подписок.');
+      jump(host,'Показать серверы','sub-1');
+    }else{
+      host.append(create('strong','','Привязать подписку'));
+      txt(host,'Используйте тестовый код. 123456 добавит серверы VPN и БС, 654321 — только БС.');
+      const input=create('input');
+      input.type='password';input.placeholder='6 цифр';input.inputMode='numeric';input.autocomplete='off';input.maxLength=6;
+      input.setAttribute('aria-label','Инвайт-код');host.append(input);
+      const status=txt(host,'');status.setAttribute('role','status');
+      function bind(){
+        if(!/^[0-9]{6}$/.test(input.value)){status.textContent='Нужно ввести шесть цифр.';return}
+        if(!['123456','654321'].includes(input.value)){status.textContent='В демо доступны только коды 123456 и 654321.';return}
+        const onlyBS=input.value==='654321';input.value='';
+        const servers=[{name:'Инвайт · БС',protocol:'QWDTT',bs:true}];
+        if(!onlyBS)servers.unshift({name:'Инвайт · Прага',protocol:'VLESS'});
+        state.groups.push({name:'Инвайт',source:'Инвайт',servers,onlyBS,syncTime:stamp()});
+        event('Инвайт привязан');go('invite',false);
+      }
+      input.onkeydown=e=>{if(e.key==='Enter')bind()};
+      button(host,'Привязать',bind,true);
     }
     button(host,'Закрыть',()=>{sheet.close();backPage()});
   }

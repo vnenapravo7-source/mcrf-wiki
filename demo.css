@@ -594,3 +594,21 @@ dialog>button{background:var(--bg);flex:none}
 .handset :is(.journal-copy,.guard-observation) textarea{min-height:28cqw;resize:vertical;overflow-wrap:anywhere}
 .handset .guard-observation small:empty{display:none}
 .handset .guard-observation option{background:var(--sheet)}
+
+.handset small:is(.warp-state,.warp-state-label){display:block;color:#14532d;background:#dcfce7;padding:3.3cqw;border-radius:3cqw;line-height:1.4}
+.handset .device-card :is(button,select):disabled{opacity:.55}
+.handset .auto-sheet a{color:var(--active)}
+
+.handset .tg-control{display:flex;align-items:center;gap:3cqw}
+.handset .tg-control button{background:var(--button);min-width:12cqw}
+.handset .tg-control [aria-pressed]{flex:1}
+.handset .tg-control [aria-pressed=true]{background:var(--active);color:var(--bg1)}
+.handset .auto-sheet input[aria-label="Инвайт-код"]{border:1px solid var(--dim);background:var(--tile);border-radius:3cqw;padding:3cqw;text-align:center;letter-spacing:1cqw}
+
+.stage .article-phone{width:100%;min-width:0}
+.stage .article-phone .play-frame{margin:0 auto 10px}
+.stage .article-phone .play-platform{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.stage .article-phone .play-platform button{flex:1}
+
+.handset .native-option:has(select[aria-label="Страна выхода"]){flex-direction:column;align-items:stretch;gap:1cqw}
+.handset .native-option select[aria-label="Страна выхода"]{width:100%;max-width:100%}

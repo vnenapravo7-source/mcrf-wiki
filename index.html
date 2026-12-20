@@ -20,9 +20,9 @@
   <link rel="preload" href="fonts/Matrix.ttf" as="font" type="font/ttf" crossorigin>
   <style>@font-face{font-display:swap;font-family:BalsamiqSans;src:url(fonts/BalsamiqSans.ttf)}@font-face{font-display:swap;font-family:Bellota;src:url(fonts/Bellota.ttf)}@font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter.ttf)}@font-face{font-display:swap;font-family:Jura;src:url(fonts/Jura.ttf)}@font-face{font-display:swap;font-family:Matrix;src:url(fonts/Matrix.ttf)}@font-face{font-display:swap;font-family:MontserratAlternates;src:url(fonts/MontserratAlternates.ttf)}@font-face{font-display:swap;font-family:Tektur;src:url(fonts/Tektur.ttf)}@font-face{font-display:swap;font-family:Tiny5;src:url(fonts/Tiny5.ttf)}
 </style>
-  <link rel="stylesheet" href="wiki.css?v=app19">
-  <link rel="stylesheet" href="demo.css?v=app19">
-  <link rel="stylesheet" href="motion.css?v=app19">
+  <link rel="stylesheet" href="wiki.css?v=app20">
+  <link rel="stylesheet" href="demo.css?v=app20">
+  <link rel="stylesheet" href="motion.css?v=app20">
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
@@ -87,11 +87,24 @@
       <section id="routes" class="view" hidden aria-labelledby="routes-title">
   <div class="route-heading"><h1 id="routes-title">Маршрутизация</h1></div>
 
+  <div id="routeIntro" hidden>
+    <p>Правила решают, что пойдёт через VPN, что откроется напрямую, а что будет заблокировано. Светящиеся линии показывают путь запроса. Нажмите на приложение, значок или выход, чтобы узнать, почему запрос пошёл этим путём.</p>
+    <details>
+      <summary>Как MCRF выбирает маршрут</summary>
+      <div class="route-guide">
+        <section><h2>Что отправить через VPN</h2><p>Можно выбрать целое приложение или отдельный адрес. Например, для банка включите «Напрямую». Для GitHub укажите и Chrome, и github.com. Тогда этот же сайт в Firefox под это правило не попадёт.</p></section>
+        <section><h2>Когда действует правило</h2><p>Условия можно сочетать. В примере Discord идёт через VPN по будням с 18:00 до 23:00 и только по Wi-Fi. Если в 20:00 переключиться на мобильную сеть, MCRF продолжит искать подходящее правило.</p></section>
+        <section><h2>Чьи правила применить</h2><p>Правила могут прийти вместе с подпиской или профилем сервера. «Сначала MCRF» даёт приоритет вашим правилам, «Сначала сервер» — полученным. Режимы «Только» исключают второй источник. Внутри группы сначала учитываются назначения для приложений.</p></section>
+        <section><h2>Как выбирается сервер</h2><p>Автоопределение белых списков (БС) решает, какая группа серверов подходит сети. Автовыбор ищет сервер внутри группы по задержке или по порядку. Можно включить оба механизма или закрепить конкретный выход.</p></section>
+        <section><h2>Запуск, адрес и выход</h2><p>Anubis может запустить VPN при открытии приложения. DNS находит IP по имени сайта. Если выбраны два сервера, первый принимает соединение, а второй обращается к сайту. Сайт видит адрес выхода.</p></section>
+        <section><h2>Если совпадений нет</h2><p>Смотрите ветку «Остальной трафик». «Напрямую» использует обычное соединение, VPN отправляет запрос через сервер, «Блок» останавливает запрос. Чтобы поменять условия примера, нажмите на любой узел и откройте «Настройки схемы».</p></section>
+      </div>
+    </details>
+  </div>
   <div id="network">
-    <header>
+    <header id="routeModes">
       <div class="path-tools"><button id="tunnel">Туннель</button><button id="direct">Напрямую</button></div>
       <label class="policy">Правила<select id="priority"><option>Сначала MCRF</option><option>Сначала сервер</option><option>Только MCRF</option><option>Только сервер</option></select></label>
-      <button type="button" id="routeSettings" hidden title="Настройки схемы" aria-label="Настройки схемы" aria-haspopup="dialog" aria-controls="routeSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m5 0h10M3 18h10m5 0h3"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg></button>
       <button id="pauseFlow">Ⅱ Пауза</button>
     </header>
     <section id="mix" aria-label="Примеры в одной группе">
@@ -103,7 +116,7 @@
       <button id="mixStart" hidden>Общая схема</button>
     </section>
     <dialog id="routeSheet" aria-label="Настройки схемы">
-      <div class="sheet-bar"><strong>Настройки схемы</strong><button type="button" id="closeRoute" aria-label="Закрыть настройки схемы" autofocus>×</button></div>
+      <div class="sheet-bar"><strong>Настройки схемы</strong><span id="routeShare"></span><button type="button" id="closeRoute" aria-label="Закрыть настройки схемы" autofocus>×</button></div>
     </dialog>
     <div id="routeTools">
       <div id="mixOptions" hidden>
@@ -179,15 +192,15 @@
   </dialog>
   <div id="link-status" role="status" class="sr"></div>
   <noscript>Для поиска и интерактивных инструкций включите JavaScript в браузере.</noscript>
-  <script src="downloads.js?v=app19"></script>
-  <script src="library.js?v=app19"></script>
-  <script src="motion.js?v=app19"></script>
-  <script src="phone-controls.js?v=app19"></script>
-  <script src="phone-journal.js?v=app19"></script>
-  <script src="handset.js?v=app19"></script>
-  <script src="demo.js?v=app19"></script>
-  <script src="route-mesh.js?v=app19"></script>
-  <script src="route.js?v=app19"></script>
-  <script src="wiki.js?v=app19"></script>
+  <script src="downloads.js?v=app20"></script>
+  <script src="library.js?v=app20"></script>
+  <script src="motion.js?v=app20"></script>
+  <script src="phone-controls.js?v=app20"></script>
+  <script src="phone-journal.js?v=app20"></script>
+  <script src="handset.js?v=app20"></script>
+  <script src="demo.js?v=app20"></script>
+  <script src="route-mesh.js?v=app20"></script>
+  <script src="route.js?v=app20"></script>
+  <script src="wiki.js?v=app20"></script>
 </body>
 </html>

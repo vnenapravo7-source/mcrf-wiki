@@ -239,9 +239,9 @@ const routingExamples=(()=>{
     return week.includes(value)?[value]:week;
   }
   // Both the whole network and the single-request inspector use the same matcher.
-  function resolve({app,site},used=new Set()){
-    const day=get('atDay').value,time=get('atTime').value,net=get('viaNet').value;
-    const order=[[0,1],[1,0],[0],[1]][priority.selectedIndex];
+  function resolve({app,site},used=new Set(),env={}){
+    const day=get('atDay').value,time=env.time??get('atTime').value,net=env.net??get('viaNet').value;
+    const order=[[0,1],[1,0],[0],[1]][env.priority??priority.selectedIndex];
     const rank=r=>order.indexOf(Number(r.src!=='MCRF'));
     const list=rules.slice().sort((a,b)=>Number(!!b.expires)-Number(!!a.expires)||(rank(a)<0?2:rank(a))-(rank(b)<0?2:rank(b))||Number(b.kind==='Приложение')-Number(a.kind==='Приложение'));
     let hit=null;
@@ -497,7 +497,7 @@ const routingExamples=(()=>{
     sheet.scrollTop=0;
     animate();
   }
-  get('routeSettings').onclick=openTools;
+
   get('closeRoute').onclick=()=>sheet.close();
   sheet.addEventListener('click',e=>{
     if(e.target!==sheet)return;
@@ -507,15 +507,50 @@ const routingExamples=(()=>{
   sheet.addEventListener('click',e=>{
     if(e.target.closest('#mixPhone,a[href]'))sheet.close();
   },true);
-  const mesh=routeMesh(get('routeMesh'),paths,i=>{
-    chooseSample(i);
+  const mesh=routeMesh(get('routeMesh'),paths,(i,editNow)=>{
+    if(i!=null)chooseSample(i);
     openTools();
+    if(editNow)get('mixEdit').click();
   });
+  // Compare one changed condition without altering the visitor's rules or selections.
+  function compareRoute(req,r,res,id){
+    if(direct)return;
+    const cases=[];
+    if((!id||id===3)&&r.net&&r.net!=='Любая'&&res.net){
+      const net=res.net==='Мобильная'?'Wi-Fi':'Мобильная';
+      cases.push([res.net,net,{net}]);
+    }
+    if((!id||id===2)&&r.from&&r.to&&r.from!==r.to&&res.time){
+      const time=res.hit===r?r.to:r.from;
+      if(time!==res.time)cases.push([res.time,time,{time}]);
+    }
+    if((!id||id===8||id===9)&&r.onlyApp){
+      const app=req.app==='Firefox'?'Chrome':'Firefox';
+      cases.push([req.app,app,{app}]);
+    }
+    if((!id||id===11)&&r.src!=='MCRF'){
+      const priority=get('priority').selectedIndex===2?1:2;
+      cases.push([get('priority').value,get('priority').options[priority].text,{priority}]);
+    }
+    if(!cases.length)return;
+    const [before,after,env]=cases[0];
+    const next=resolve({...req,...env},new Set(),env);
+    return {before,after,outcome:next.outcome,exit:serverFor(next.hit).exit};
+  }
   function updateMix(result){
     get('network').classList.toggle('combined',mixed);
-    get('routeSettings').hidden=!mixed;
-    if(mixed&&tools.parentNode!==sheet)sheet.append(tools);
-    if(!mixed&&tools.parentNode===sheet){sheet.close();sheet.after(tools)}
+    get('routeIntro').hidden=!mixed;
+    const modes=get('routeModes'),policy=get('meshPolicy');
+    const share=get('routes').querySelector('.share-link');
+    if(mixed&&tools.parentNode!==sheet){
+      sheet.append(modes,policy,tools);
+      if(share)get('routeShare').append(share);
+    }
+    if(!mixed&&tools.parentNode===sheet){
+      sheet.close();sheet.after(tools);
+      get('network').prepend(modes);get('mix').prepend(policy);
+      if(share)get('routes').querySelector('.route-heading').append(share);
+    }
     get('mixStart').hidden=mixed;
     get('meshPolicy').hidden=get('mixOptions').hidden=get('routeMesh').hidden=get('mixRules').hidden=get('inspectPath').hidden=!mixed;
     get('network').classList.toggle('details-open',get('inspectPath').getAttribute('aria-expanded')==='true');
@@ -528,7 +563,7 @@ const routingExamples=(()=>{
     for(const r of rules)if(r.sample==null)r.sample=nextSample++;
     mesh.render(rules.map(r=>{
       const req=requestFor(r),res=resolve(req);
-      return {r,req,...res,launch:canStart(req.app,res.hit),server:serverFor(res.hit)};
+      return {r,req,...res,compare:id=>compareRoute(req,r,res,id),launch:canStart(req.app,res.hit),server:serverFor(res.hit)};
     }),selectedSample,direct,direct?'Напрямую':workingSet.rest,serverFor(null));
     const hit=custom.hit;
     const chosen=rules.find(r=>r.sample===selectedSample);
@@ -864,5 +899,5 @@ const routingExamples=(()=>{
     motion();render();
     if(focus>=0&&mixed)openTools();
     return 'Маршрутизация';
-  }};
+  },hideNote:mesh.dismiss};
 })();

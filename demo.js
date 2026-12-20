@@ -637,7 +637,7 @@ function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
     url:'https://example.invalid/work',provided:[{name:'mail.office.example',target:'VPN',kind:'Домен',src:'Подписка',enabled:true}],servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
     groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:['Sing-box','Xray','Пакет БС'],
-    isOnline:false,session:null,observation:null,volumes:{},logPeriod:'60м',filter:'Все события',fullLogs:false,
+    warpJob:null,warpRetry:null,warpStatus:'',isOnline:false,session:null,observation:null,volumes:{},logPeriod:'60м',filter:'Все события',fullLogs:false,
     get connected(){return this.isOnline},
     set connected(value){demoJournal.connect(this,value)},
     settings:{primaryEngine:'Sing-box'},events:[],server:null};
@@ -717,7 +717,7 @@ function practice(ui,id,q){
   }
   function jump(name){button(name,()=>open(name),name===start)}
   function open(page,arg,replace=false){
-    if(ui.navigate&&['Серверы','Настройки','Журнал','DNS','Оформление'].includes(page)){
+    if(ui.navigate&&['Серверы','Настройки','Журнал','DNS','Оформление','Инвайт','WARP','Telegram WS'].includes(page)){
       ui.navigate(page);return;
     }
     if(replace)history.pop();
@@ -1317,7 +1317,7 @@ function practice(ui,id,q){
 }
 let openMixInPhone=false;
 document.getElementById('mixPhone').onclick=()=>{openMixInPhone=true;location.hash='app'};
-function realScreens(host,buttons,caption){
+function realScreens(host,buttons,caption,initialFile){
   const names={
     'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','live-connections':'Соединения','traffic-stats':'Статистика','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
     'import-choices':'Способы добавления',manual:'Ввести вручную','import-file':'Импорт из файла',
@@ -1342,7 +1342,7 @@ function realScreens(host,buttons,caption){
     if(phone.querySelector('.embedded-editor'))go(from,false);
     const inside=frame.querySelector('.phone-shot').showEditor();
     practice({stage:inside,initial:page,arg,selected(){},screen:name=>caption.textContent=name,close:()=>go(from,false),
-      navigate:name=>go(({VPN:'sub-1','Серверы':'sub-1','Маршруты':'routes','Настройки':'settings','Журнал':'logs','DNS':'dns','Оформление':'../themes/'+variants[settings.skin||0][0]})[name])
+      navigate:name=>go(({'Инвайт':'invite',WARP:'warp','Telegram WS':'tgws',VPN:'sub-1','Серверы':'sub-1','Маршруты':'routes','Настройки':'settings','Журнал':'logs','DNS':'dns','Оформление':'../themes/'+variants[settings.skin||0][0]})[name])
     },7,true);
   }
   let current;
@@ -1376,7 +1376,8 @@ function realScreens(host,buttons,caption){
     const body=frame.querySelector('.handset-routes');
     if(row&&body)body.scrollTop=row.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight*.42;
   }
-  more.append(action('Общая схема маршрутов',loadMix));host.replaceChildren(frame,links,more);
+  more.append(action('Общая схема маршрутов',loadMix));host.replaceChildren(frame,links);
+  if(!initialFile)host.append(more);
   function go(file,push=true){
     if(!names[file])return;
     caption.textContent=names[file];
@@ -1403,8 +1404,9 @@ function realScreens(host,buttons,caption){
     settings.skin=Math.floor(Math.random()*variants.length);
     settings['Тема']=variants[settings.skin][1];
   }
-  go('sub-1');
-  if(openMixInPhone){loadMix();openMixInPhone=false}
+  go(initialFile||'sub-1');
+  if(!initialFile&&openMixInPhone){loadMix();openMixInPhone=false}
+  return go;
 }
 openPlayground=panel=>{
   panel.syncPhoneMix=syncPhoneMix;
@@ -1590,7 +1592,19 @@ return function(panel,id,requested,selected,questionId,routeKey){
     if(!tour&&current)uiMotion.mark(toolbar,current);
     const old=box.querySelector('.demo-title');
     old?.remove();
-    if(mode==='practice'){seek=practice(ui,id,questionId);return}
+    if(mode==='practice'){
+      const shortcut={36:'invite',65:'warp',66:'tgws',84:'assistant',85:'guard-report',108:'warp',110:'logs',117:'warp'}[questionId];
+      const files=!questionId&&id===11?['invite','warp','tgws']:null;
+      if(shortcut||files){
+        const embedded=create('div','play-device article-phone');
+        const first=files?Math.max(0,keys.indexOf(active)):0;
+        stage.replaceChildren(embedded);
+        const go=realScreens(embedded,create('div'),create('p'),shortcut||files[first]);
+        if(files)selected(first);
+        seek=i=>{if(files?.[i]){go(files[i]);selected(i)}};
+      }else seek=practice(ui,id,questionId);
+      return;
+    }
     if(mode==='demo'){
       if(!hasDemo){show('practice');return}
       if(lab){
@@ -1653,8 +1667,8 @@ return function(panel,id,requested,selected,questionId,routeKey){
     },
     step(i){
       supplement=null;
-      if(selectedMode==='practice'){seek(i);return}
-      if(wFilm){if(selectedMode!=='video')show('video');seek(i)}
+      if(selectedMode==='practice')seek(i);
+      else if(wFilm){if(selectedMode!=='video')show('video');seek(i)}
       else if(id===11){
         active=keys[i];
         if(dropdown)dropdown.querySelector('select').value=active;

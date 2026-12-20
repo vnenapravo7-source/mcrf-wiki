@@ -66,7 +66,7 @@ const demoJournal=(()=>{
         }
         box.append(create('small','','Демонстрационные соединения'));
       }
-      if(state.settings['TG WS']&&state.settings['TGWS Proxy']!==false)card().append(create('small','','TG WS · ожидает соединения'));
+      if(state.settings['TG WS']&&state.settings['TGWS Proxy']!==false)card().append(create('small','',state.settings.telegramProxy?'TG WS · TCP-соединения: 1 · демо':'TG WS · ожидает соединения'));
       return;
     }
     if(file==='traffic-stats'){statistics(state,page,card,heading);return}

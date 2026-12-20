@@ -42,6 +42,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6',
     cloud:'M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13 0 4 4 0 0 1 0 8Z',
     paste:'M8 5H5v16h14V5h-3M9 3h6v4H9Z',
+    telegramPlane:'M3 11 21 4l-3 16-6-4-3 3v-5l8-7-10 6Z',
     fileLog:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h6',
     binLog:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
     plus:'M4 12h16M12 4v16'
@@ -380,7 +381,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     const coreNames=['Sing-box','Steer','Xray'];
     const extraNames=['Пакет БС','WDTT','TLScore','PROTOCOLS','OLCRTC','DNSTT','VayDNS','SlipStream','SSTP','MasterDnsVPN','WarpScout','OpenFlux','Telegram WS','WireGuard'];
     const installed=k=>state.modules.includes(k);
-    const busy=k=>state.connected&&demoEngine(state.server,cfg)===k;
+    const busy=k=>state.connected&&demoEngine(state.server,cfg)===k||k==='Telegram WS'&&cfg['TG WS'];
     function refreshView(){
       const pos=body.scrollTop;
       body.replaceChildren();

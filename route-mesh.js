@@ -27,7 +27,7 @@ const demoRouting=(()=>{
     const pick=auto?(ordered?'По порядку → '+preferred[0]+'.':
       'По задержке. '+pool.map(([name,ms])=>name+' '+ms+' мс').join(' / ')+' → '+preferred[0]+'.'):
       (fixed?'Сервер задан в правиле.':'Используется текущий сервер группы.');
-    return {bs,auto,group,ordered,exit,detect,pick};
+    return {bs,auto,group,ordered,exit,detect,pick,measurements:pool};
   }
   return {names,endpoint,decide};
 })();
@@ -126,54 +126,133 @@ function routeMesh(root,paths,choose){
     return hops;
   }
   const note=el('div','mesh-note');
-  note.id='meshNote';note.hidden=true;note.setAttribute('role','status');
+  note.id='meshNote';note.hidden=true;note.setAttribute('role','dialog');
+  note.setAttribute('aria-labelledby','meshNoteTitle');
+  note.setAttribute('popover','manual');
   let anchor=null;
-  function dismiss(){
-    anchor?.setAttribute('aria-expanded','false');
-    anchor=null;note.hidden=true;
+  function dismiss(restore=false){
+    if(!anchor)return;
+    const target=anchor;
+    anchor=null;
+    target.setAttribute('aria-expanded','false');
+    root.querySelectorAll('.explained').forEach(n=>n.classList.remove('explained'));
+    if(note.hidePopover)note.hidePopover();
+    note.hidden=true;
+    if(restore)target.focus({preventScroll:true});
   }
-  function explain(button,title,description){
-    if(anchor===button){dismiss();return}
-    dismiss();anchor=button;
-    button.setAttribute('aria-expanded','true');
-    note.replaceChildren(el('strong','',title),el('span','',description));
-    note.hidden=false;
-    const rect=button.getBoundingClientRect(),box=root.getBoundingClientRect();
-    const x=(rect.right+rect.left)/2-box.left-note.offsetWidth/2;
-    note.style.left=Math.max(0,Math.min(x,box.width-note.offsetWidth))+'px';
-    const above=rect.top-note.offsetHeight-12;
-    const top=above>=Math.max(72,box.top)?above:rect.bottom+12;
-    note.style.top=Math.max(0,top-box.top)+'px';
+  function position(){
+    if(!anchor)return;
+    const rect=anchor.getBoundingClientRect();
+    const w=document.documentElement.clientWidth,h=innerHeight;
+    if(rect.top>=h||rect.bottom<=0||!anchor.isConnected){dismiss();return}
+    const left=Math.max(10,Math.min((rect.right+rect.left-note.offsetWidth)/2,w-note.offsetWidth-10));
+    const gap=14,height=note.offsetHeight;
+    const y=rect.bottom+gap+height<h?rect.bottom+gap:rect.top-gap-height;
+    note.style.left=left+'px';
+    note.style.top=Math.max(10,Math.min(y,h-height-10))+'px';
   }
-  document.addEventListener('pointerdown',e=>{if(anchor&&!anchor.contains(e.target))dismiss()});
-  root.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
-  root.addEventListener('focusout',e=>{if(anchor===e.target)dismiss()});
+  function bind(button,caption,description,summary,sample,allowEdit=false,compare){
+    button.type='button';
+    button.setAttribute('aria-controls',note.id);
+    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-haspopup','dialog');
+    button.onclick=()=>{
+      if(anchor===button){dismiss(true);return}
+      dismiss();anchor=button;
+      button.setAttribute('aria-expanded','true');
+      button.closest('.mesh-track')?.classList.add('explained');
+      const heading=el('strong','',caption);heading.id='meshNoteTitle';
+      const close=el('button','mesh-close','×');close.type='button';
+      close.setAttribute('aria-label','Закрыть подсказку');close.onclick=()=>dismiss(true);
+      const actions=el('div','mesh-actions');
+      function action(label,edit){
+        const b=el('button','',label);b.type='button';
+        if(!edit)b.id='routeSettings';
+        b.onclick=()=>{dismiss(true);choose(sample,edit)};
+        actions.append(b);
+      }
+      if(allowEdit)action('Изменить правило',true);
+      action('Настройки схемы',false);
+      const result=el('div','mesh-result',summary);
+      result.dataset.target=button.closest('[data-target]')?.dataset.target||'vpn';
+      const alternative=compare?.();
+      if(alternative){
+        const {before,after,outcome,exit}=alternative;
+        const line=(name,value,tone)=>{
+          const item=el('div','mesh-comparison');
+          item.dataset.target=tone;
+          item.append(el('span','',name),el('span','','→'),el('span','',value));
+          return item;
+        };
+        result.replaceChildren(line(before,summary,result.dataset.target),line(after,destination(outcome,exit),tones[outcome]));
+      }
+      note.replaceChildren(heading,close,el('p','',description),result,actions);
+      note.hidden=false;
+      if(note.showPopover)note.showPopover();
+      position();close.focus({preventScroll:true});
+    };
+  }
+  document.addEventListener('pointerdown',e=>{if(anchor&&!note.contains(e.target)&&!anchor.contains(e.target))dismiss()});
+  document.addEventListener('focusin',e=>{if(anchor&&!note.contains(e.target)&&!anchor.contains(e.target))dismiss()});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&anchor){e.preventDefault();dismiss(true)}});
+  window.addEventListener('scroll',position,{passive:true,capture:true});
+  window.addEventListener('resize',position);
+  function nameOf(r){
+    return [r.onlyApp,(r.reverse?'Кроме ':'')+(r.preset||r.key||'')].filter(Boolean).join(' · ')||'Весь трафик';
+  }
+  function destination(outcome,exit){
+    return outcome==='VPN'?'VPN через «'+exit.name+'» · '+exit.engine:outcome==='Блок'?'Запрос заблокирован':'Без VPN, через обычную сеть';
+  }
+  function reasonFor(row){
+    const r=row.r;
+    const schedule=[r.days,(r.from||'00:00')+'–'+(r.to||'24:00')].filter(Boolean).join(' ');
+    const text={
+      'Источник исключён':'Сейчас правила из источника «'+r.src+'» не участвуют в выборе.',
+      'Другая сеть':'Для этого правила нужна сеть «'+r.net+'». В примере выбрана сеть «'+row.net+'».',
+      'Вне расписания':'Выбрано время '+row.time+'. Правило действует в интервале '+schedule+'.',
+      'Другой день недели':'Правило действует по расписанию «'+schedule+'». Выбран другой день.',
+      'Ночью действует день начала интервала':'После полуночи учитывается день, когда начался интервал.',
+      'Срок истёк':'Это временное правило уже закончилось.',
+      'Расписание отключено':'Автоматическое применение расписания сейчас выключено.',
+      'Отключено':'Это правило выключено.',
+      'Туннель выключен':'В режиме «Напрямую» MCRF пропускает все правила.'
+    };
+    return text[row.reason(r)]||'Запрос не подходит под условия этого правила.';
+  }
+  function origin(row,direct){
+    const {hit,r}=row;
+    if(direct)return 'Сейчас выбран режим «Напрямую». Включите туннель в настройках схемы, чтобы применить правила.';
+    if(!hit)return reasonFor(row)+' Других совпадений нет, поэтому запрос попал в «Остальной трафик».';
+    if(hit!==r)return 'Раньше в списке сработало правило «'+nameOf(hit)+'». Оно и определило выход для этого запроса.';
+    if(hit.kind==='Приложение')return hit.target==='Напрямую'?
+      'Для приложения «'+hit.key+'» задано исключение. Оно использует обычную сеть даже при включённом VPN. Остальные приложения следуют своим правилам.':
+      'Правило охватывает все адреса приложения «'+hit.key+'». Если открыть тот же сайт в браузере, MCRF проверит правила для браузера отдельно.';
+    if(hit.onlyApp&&hit.key)return 'Правило действует в '+hit.onlyApp+' '+(hit.reverse?'для всех адресов, кроме «':'только для адреса «')+hit.key+'». Если открыть тот же сайт в другом приложении, MCRF проверит другие правила.'+
+      (hit.days?' Время действия — '+hit.days.toLowerCase()+' с '+(hit.from||'00:00')+' до '+(hit.to||'24:00')+'.':'');
+    if(hit.preset)return 'Это готовый набор адресов «'+hit.preset+'». На схеме для него используется пример '+hit.key+'.';
+    if(!hit.key)return 'Адрес не указан. Правило подходит любому запросу, который проходит остальные условия.';
+    if(hit.reverse)return 'Адрес «'+hit.key+'» исключён. Здесь показан запрос к '+row.req.site+', на который правило распространяется.';
+    if(hit.kind!=='Домен')return hit.key==='192.0.2.0/24'?'Запись /24 охватывает адреса от 192.0.2.0 до 192.0.2.255. Например, запрос к 192.0.2.10 попадёт под это правило.':'MCRF сверяет IP назначения с адресом или диапазоном «'+hit.key+'». Адрес вне диапазона под это правило не попадает.';
+    return 'Правило действует для '+hit.key+' и его поддоменов, например www.'+hit.key+'. Для других сайтов MCRF проверит следующие правила.';
+  }
   function annotation(id,title,row,members){
-    const {hit,server,r}=row;
-    if(!hit){
-      const reason={
-        'Источник исключён':'Выбранный приоритет отключает правила из источника «'+r.src+'».',
-        'Другая сеть':'Правило действует в сети «'+r.net+'».',
-        'Вне расписания':'Время запроса вне интервала '+(r.from||'00:00')+'–'+(r.to||'24:00')+'.',
-        'Другой день недели':'Дни действия правила · '+r.days+'.',
-        'Отключено':'Правило выключено в списке маршрутов.'
-      }[title];
-      return [title,(reason?reason+' ':'')+'Других совпадений нет. Действует настройка «Остальной трафик».'];
-    }
+    const {hit,server}=row;
+    if(!hit)return [title,reasonFor(row)+' MCRF использует выход для остального трафика.'];
     const names=members.includes(hit)?members.map(r=>r.key).join(', '):hit.key;
     switch(id){
-      case 2:return [title,'Вне интервала MCRF пропустит правило и продолжит поиск совпадений.'];
-      case 3:return ['Сеть · '+title,'При смене типа сети это правило перестанет подходить.'];
-      case 4:return ['Автоопределение БС',server.detect+' Выбор конкретного сервера настраивается отдельно.'];
-      case 5:return ['Автовыбор сервера',server.pick+' Задержки в примере условные.'];
-      case 6:return [title,'Первый сервер принимает соединение. Сайт видит адрес следующего сервера — '+server.exit.name+'.'];
-      case 7:return ['Anubis','Открытие приложения запускает VPN. Куда пойдёт запрос, определяют правила маршрутизации.'];
-      case 8:return hit.onlyApp&&hit.key?['Приложение · '+hit.onlyApp,'Должны совпасть и приложение, и адрес. Запрос из другого приложения не подходит.']:hit.onlyApp?['Приложение · '+hit.onlyApp,'Правило действует для всех адресов этого приложения.']:['По приложению',names+'. Правило приложения имеет приоритет над правилами сайтов в этой группе.'];
-      case 9:return hit.preset&&title==='Пресет'?['Пресет · '+hit.preset,'На схеме проверяется пример адреса '+names+'. Полный список доступен в приложении.']:title.startsWith('DNS')?[title,'Для совпавших запросов назначен отдельный DNS. Он отвечает за поиск адреса сайта.']:['Проверка адреса',names+'. '+(hit.reverse?'Совпадения исключаются.':'Достаточно одного совпадения.')];
-      case 10:return ['Выход · '+server.exit.name,'Профиль закреплён в правиле. Движок — '+server.exit.engine+'. Автовыбор его не меняет.'];
-      case 11:return hit.src===title?['Источник · '+title,'В режиме «Только MCRF» это правило пропускается.']:['Подмена ответа','Настройка действует для приложений RU-app.'];
+      case 2:return title==='Временно'?['Временное правило','Оно действует до '+new Date(hit.expires).toLocaleTimeString('ru-RU')+'. Затем MCRF снова проверит обычные правила.']:
+        ['Когда действует правило','Расписание «'+title+'»'+(row.time?' подходит для выбранного времени.':' ограничивает время действия.')+' В другое время MCRF проверит следующие правила и, если совпадений нет, применит «Остальной трафик».'];
+      case 3:return ['Сеть · '+title,'Для этого правила выбрана сеть «'+hit.net+'». При переходе на '+(hit.net==='Мобильная'?'Wi-Fi':'мобильную сеть')+' оно перестанет действовать. Другие правила останутся в силе.'];
+      case 4:return ['Автоопределение белых списков',server.group==='БС'?'В примере сеть пускает только к части сайтов. MCRF переключается на группу БС. Сервер внутри неё выбирается отдельно.':'В примере сеть работает без ограничений белого списка. MCRF оставляет обычную группу VPN.'];
+      case 5:return ['Автовыбор сервера',server.ordered?'MCRF пробует серверы в заданном порядке. Первым подошёл «'+server.exit.name+'». Сервер с меньшей задержкой может стоять дальше.':'Сравниваем задержку в одной группе. '+server.measurements.map(([key,ms])=>key+' — '+ms+' мс').join(', ')+'. Меньше время ответа у «'+server.exit.name+'». Задержки взяты для примера.'];
+      case 6:return ['Вход через «'+hit.entry+'»','Телефон соединяется с первым сервером «'+hit.entry+'». Тот передаёт запрос серверу «'+server.exit.name+'», который уже обращается к сайту.'];
+      case 7:return ['Anubis · автоматический запуск','При открытии '+(members.length>1?members.map(r=>r.key).join(', '):hit.anubis)+' приложение MCRF может включить VPN. Для банковского приложения при этом всё ещё можно оставить прямой выход.'];
+      case 8:return hit.onlyApp?['Приложение · '+hit.onlyApp,origin(row,false)]:['Правило для приложения','Для '+names+' путь задан целиком. В этой группе MCRF сначала проверяет правило для приложения. Перечислять каждый сайт отдельно не нужно.'];
+      case 9:return title.startsWith('DNS')?[title,'Для этой ветки адрес сайта по его имени ищет '+hit.dns+'. Сервер, через который телефон затем соединится с сайтом, задаётся отдельно.']:['Проверка адреса',members.length>1?'В эту ветку объединены отдельные правила для '+names+'. Достаточно совпадения с одним из них.':origin(row,false)];
+      case 10:return ['Выход через «'+server.exit.name+'»','В правиле закреплён сервер. Автовыбор не заменит его. Подключение обслуживает '+server.exit.engine+(server.exit.protocol?' по протоколу '+server.exit.protocol:'')+'.'];
+      case 11:return hit.src===title?['Откуда взялось правило',title==='Подписка'?'Правило пришло вместе с подпиской. Оно может измениться при обновлении. В режиме «Только MCRF» учитываются только ваши правила.':'Правило задано в профиле сервера. Выберите «Только MCRF», чтобы проверить путь без полученных правил.']:['Подмена ответа','Для выбранных приложений RU-app используется подмена ответа. Сам маршрут запроса определяется отдельно.'];
     }
-    return [title,''];
+    return [title,'Посмотрите, какой выход выбран для этого запроса.'];
   }
   function render(rows,selected,direct,rest,fallback){
     dismiss();
@@ -193,7 +272,19 @@ function routeMesh(root,paths,choose){
     let index=1;
     function lane(outcome,groups,other=false,exit=null){
       const start=index,tone=tones[outcome];
-      const sink=el('div','mesh-sink');
+      const sink=el('button','mesh-sink');
+      const final=destination(outcome,exit);
+      const restExplanation=direct?'Сейчас туннель отключён. Все запросы идут через обычную сеть.':
+        'Сюда попадает любой запрос, для которого не нашлось подходящего правила. Можно выбрать VPN, прямой выход или блокировку.';
+      const endReason=outcome==='VPN'?'Сайт видит адрес сервера «'+exit.name+'». Соединение обслуживает '+exit.engine+'. Даже в одном городе могут работать разные серверы и движки.':
+        outcome==='Блок'?'MCRF останавливает запрос. Соединения с этим адресом не будет. Остальные сайты продолжат открываться по своим правилам.':
+        'Телефон обращается к сайту через своего интернет-провайдера. Сайт видит адрес вашей сети.';
+      const bindEnd=(target,set)=>{
+        const list=set.flatMap(g=>g.members.map(nameOf));
+        const who=other?'Остальной трафик':list.length>3?list.slice(0,3).join(', ')+' и ещё '+(list.length-3):list.join(', ');
+        bind(target,outcome==='VPN'?'VPN · '+exit.name:outcome,other?restExplanation+' '+endReason:endReason,who+' → '+final,set[0].members[0]?.sample);
+      };
+      bindEnd(sink,groups);
       sink.dataset.target=tone;
       if(exit){
         sink.dataset.server=exit.id;sink.dataset.engine=exit.engine;
@@ -206,9 +297,14 @@ function routeMesh(root,paths,choose){
         track.dataset.target=tone;
         const src=el('div','mesh-source');
         src.style.gridRow=index;src.dataset.target=tone;
-        if(other)src.append(el('span','','Остальной трафик'));
+        if(other){
+          const restButton=el('button','','Остальной трафик');
+          restButton.className='mesh-rest';
+          bind(restButton,'Если правило не нашлось',restExplanation,final);
+          src.append(restButton);
+        }
         for(const r of members){
-          const name=[r.onlyApp,(r.reverse?'Кроме ':'')+(r.preset||r.key||'')].filter(Boolean).join(' · ')||'Весь трафик';
+          const name=nameOf(r);
           const b=el('button','',name);
           if(r.onlyApp&&r.key){
             b.replaceChildren(el('small','',r.onlyApp),el('span','',(r.reverse?'Кроме ':'')+(r.preset||r.key)));
@@ -216,7 +312,8 @@ function routeMesh(root,paths,choose){
           b.type='button';b.dataset.rule=r.sample;
           b.setAttribute('aria-pressed',String(r.sample===selected));
           b.setAttribute('aria-label',name+' → '+outcome);
-          b.onclick=()=>choose(r.sample);
+          const data=rows.find(item=>item.r===r);
+          bind(b,name,origin(data,direct),final,r.sample,true,data.compare);
           src.append(b);
         }
         const mid=el('div','mesh-hops');
@@ -231,13 +328,12 @@ function routeMesh(root,paths,choose){
           const hop=el('button','mesh-hop');
           hop.type='button';hop.dataset.hop=id;hop.append(glyph(id),el('span','',id===8&&row.hit?.onlyApp?'Приложение':title));
           const [name,description]=annotation(id,title,row,members);
-          hop.setAttribute('aria-label',name);hop.setAttribute('aria-controls',note.id);
-          hop.setAttribute('aria-expanded','false');
-          hop.onclick=()=>explain(hop,name,description);
+          hop.setAttribute('aria-label',name);
+          bind(hop,name,description,final,members[0]?.sample,false,()=>row.compare?.(id));
           mid.append(hop);
         }
         const mobileSink=index===start+1?sink:sink.cloneNode(true);
-        if(mobileSink!==sink)mobileSink.classList.add('mobile-only');
+        if(mobileSink!==sink){mobileSink.classList.add('mobile-only');bindEnd(mobileSink,[{members}])}
         track.append(src,mid,mobileSink);
         grid.append(track);
         links.push({source:src,mid,sink,mobileSink,tone});
@@ -263,6 +359,6 @@ function routeMesh(root,paths,choose){
     if(restore)grid.querySelector('[data-rule="'+restore+'"]')?.focus({preventScroll:true});
     draw();
   }
-  new ResizeObserver(()=>{dismiss();draw()}).observe(root);
-  return {render,draw};
+  new ResizeObserver(()=>{position();draw()}).observe(root);
+  return {render,draw,dismiss};
 }

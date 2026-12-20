@@ -194,7 +194,7 @@ async function check(p, base) {
         actions++;
         await ready();
       }
-      check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img,.sim-app'),'unfinished demonstration');
+      check($('.finish,.appearance-lab,.viewer video,.viewer .media-frame img,.sim-app,.viewer .article-phone .handset .native-nav button'),'unfinished demonstration');
     }
     const routeTabs=all('#ruleEditor select');
     const chapters=Array.from({length:guides.length},(_,i)=>'topic-'+i);
@@ -325,10 +325,14 @@ async function check(p, base) {
   await android.click();await p.waitForTimeout(350);
   await android.click();await p.waitForTimeout(380);
   assert.equal(await p.evaluate(()=>document.querySelector('#group-os-0>div').scrollTop),0);
+  async function routeSettings(){
+    await p.click('#routeMesh .mesh-rest');
+    await p.click('#meshNote #routeSettings');
+  }
   await p.goto(base+'#routes');
   await p.waitForSelector('#routeMesh button');
   assert.equal(await p.locator('#routeTools').isVisible(),false);
-  await p.click('#routeSettings');
+  await routeSettings();
   for(const [index,domain,first,second] of [[0,'youtube.com','VPN','Напрямую'],[1,'yandex.ru','Напрямую','VPN'],[2,'web.telegram.org','Напрямую','VPN'],[3,'github.com','Напрямую','VPN']]){
     await p.selectOption('#cases',String(index));
     await p.selectOption('#priority',{index:0});
@@ -375,6 +379,20 @@ async function check(p, base) {
   for(let i=0;i<25;i++){
     await p.goto(base+'#topic-'+i);
     await p.click('[data-mode=practice]');
+    if(i===11){
+      const inArticle=p.locator('.viewer .article-phone');
+      await inArticle.locator('.handset').waitFor();
+      const steps=await p.locator('.instructions .step').all();
+      assert.equal(steps.length,3);
+      for(const [j,btn] of steps.entries()){
+        await btn.click();
+        await inArticle.locator('[aria-label="'+['Инвайт-код','Страна выхода','TGWS Proxy'][j]+'"]').waitFor();
+        assert.equal(await btn.getAttribute('aria-current'),'step');
+      }
+      await inArticle.locator('.native-nav [aria-label="Маршруты"]').click();
+      await inArticle.locator('.handset-routes').waitFor();
+      continue;
+    }
     await p.waitForSelector('.sim-app .sim-body button,.sim-app .sim-body select');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'practice overflow '+i);
     for(const btn of await p.locator('.instructions .step').all()){
@@ -468,7 +486,7 @@ async function check(p, base) {
   assert.equal(await dnsProtocol.locator('option[value="DoQ"]').count(),0);
   assert.notEqual(await dnsProtocol.inputValue(),'DoQ');
   await p.click('[data-file="invite"]');
-  await p.fill('.handset [aria-label="Инвайт-код"]','DEMO');
+  await p.fill('.handset [aria-label="Инвайт-код"]','123456');
   await p.click('.handset [aria-label="Привязать"]');
   await p.click('.handset [aria-label="Отвязать"]');
   await p.locator('.handset [aria-label="Отвязать"]').last().click();
@@ -489,9 +507,11 @@ async function check(p, base) {
   await p.click('.handset .power');
   assert.equal(await p.getAttribute('.handset .power','aria-pressed'),'false');
   await p.click('[data-file="warp"]');
+  await p.click('.handset [aria-label="Все страны"]');
   await p.selectOption('.handset [aria-label="Страна выхода"]','Польша');
   await p.selectOption('.handset [aria-label="Протокол"]','AmneziaWG');
   await p.click('.handset [aria-label="Создать WARP / найти выход"]');
+  await p.click('.handset [aria-label="Принять и зарегистрировать"]');
   await p.click('.handset [aria-label="Перейти к серверам"]');
   assert.match(await p.textContent('.network-list'),/WARP · Польша/);
   await p.click('[data-file="rule"]');
@@ -632,8 +652,8 @@ async function check(p, base) {
   await p.waitForSelector('#routeMesh button');
   const mesh=p.locator('#routeMesh');
   const member=name=>mesh.getByRole('button',{name:name+' →',exact:false});
-  assert.equal(await mesh.locator('.mesh-source:has(button)').count(),5);
-  assert.equal(await mesh.locator('.mesh-source button').count(),10);
+  assert.equal(await mesh.locator('.mesh-source:has([data-rule])').count(),5);
+  assert.equal(await mesh.locator('.mesh-source [data-rule]').count(),10);
   assert.equal(await mesh.locator('path.pulse').count(),6);
   assert.equal(await mesh.locator('.mesh-sink').last().textContent(),'Напрямую');
   assert.equal(await p.locator('#journey').isVisible(),false);
@@ -645,12 +665,12 @@ async function check(p, base) {
   assert.deepEqual(await hopsOf('github.com'),[11,6,8,9,10,9]);
   assert.equal(await mesh.locator('[data-server="Берлин · WDTT"]').getAttribute('data-engine'),'WDTT');
   assert.equal(await mesh.locator('[data-server="Берлин"]').getAttribute('data-engine'),'Steer');
+  await routeSettings();
   for(const [bs,mode,hops] of [['','По задержке',[5,7,8,9]],['БС обнаружены','',[4,7,8,9]],['','',[7,8,9]],['БС обнаружены','По задержке',[4,5,7,8,9]]]){
     await p.selectOption('#mixBS',bs);await p.selectOption('#mixAuto',mode);
     assert.deepEqual(await hopsOf('Telegram'),hops);
     assert.deepEqual(await hopsOf('github.com'),[11,6,8,9,10,9]);
   }
-  await p.click('#routeSettings');
   await p.selectOption('#restExit','VPN');
   assert.match(await mesh.locator('.mesh-sink').last().textContent(),/БС 2/);
   assert.deepEqual(await mesh.locator('.mesh-hops').last().evaluate(el=>[...el.children].map(c=>+c.dataset.hop)),[4,5]);
@@ -662,6 +682,7 @@ async function check(p, base) {
   await p.keyboard.press('Escape');
   assert.equal(await mesh.locator('#meshNote').isVisible(),false);
   await member('Discord · discord.com').click();
+  await p.click('#meshNote #routeSettings');
   await p.click('#inspectPath');
   assert.deepEqual(await stages(),[0,1,2,3,7,8,9,10,12]);
   await p.selectOption('#atTimeChoices','12:00');
@@ -676,27 +697,28 @@ async function check(p, base) {
   assert.match(await p.textContent('#routeReason'),/Другая сеть/);
   await p.selectOption('#viaNet','Wi-Fi');
   await p.click('#inspectPath');
-  await p.keyboard.press('Escape');
   await p.selectOption('#priority',{index:2});
   assert.match(await member('github.com').getAttribute('aria-label'),/Напрямую$/);
   await p.selectOption('#priority',{index:0});
-  await member('Telegram').click();
   await p.click('#closeRoute');
+  await member('Telegram').click();
+  await p.click('#meshNote #routeSettings');
   await p.selectOption('#mixBS','БС обнаружены');
   assert.match(await p.textContent('#mixInfo'),/→ БС 2/);
   await p.selectOption('#mixAuto','По порядку');
   assert.match(await p.textContent('#mixInfo'),/→ БС 1/);
   await p.click('#direct');
-  assert.equal(await mesh.locator('.mesh-source:has(button)[data-target=direct]').count(),5);
+  assert.equal(await mesh.locator('.mesh-source:has([data-rule])[data-target=direct]').count(),5);
   await p.click('#tunnel');
+  await p.click('#closeRoute');
   const prevSize=p.viewportSize();
   for(const width of [320,390,768,1024,1280,1600]){
     await p.setViewportSize({width,height:840});
     await p.waitForTimeout(100);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    assert.equal(await p.locator('#routeTools:visible,.case-study:visible,#routes .fine:visible').count(),0);
+    assert.equal(await p.locator('#routeTools:visible,#meshPolicy:visible,#routeModes:visible,#routes .share-link:visible,.case-study:visible,#routes .fine:visible').count(),0);
     assert(await mesh.evaluate(el=>el.closest('#routes').getBoundingClientRect().bottom-el.getBoundingClientRect().bottom<45));
-    await p.click('#routeSettings');
+    await routeSettings();
     assert(await p.locator('#routeSheet').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'dialog overflow '+width);
     await p.click('#closeRoute');
     await mesh.evaluate(el=>{
@@ -718,12 +740,12 @@ async function check(p, base) {
   }
   await p.setViewportSize({width:390,height:840});
   await member('Telegram').click();
-  await p.click('#mixEdit');
+  await p.click('#meshNote .mesh-actions button:first-child');
   await p.waitForSelector('#ruleEditor:visible');
   await p.click('#ruleEditor button:not([type])');
   assert.equal(await p.locator('#routeSheet').isVisible(),false);
   assert.match(await member('Telegram').getAttribute('aria-label'),/VPN$/);
-  await p.click('#routeSettings');
+  await routeSettings();
   await p.click('#mixPhone');
   await p.waitForSelector('.native-rules');
   assert.equal(await p.locator('.native-rules select').count(),10);
@@ -733,10 +755,11 @@ async function check(p, base) {
   assert.match(await p.textContent('.native-rules [aria-label="Изменить Telegram"]'),/БС 1/);
   await p.selectOption('.native-rules [aria-label="Выход · Telegram"]','Напрямую');
   await p.click('.handset [aria-label="Проверить правила на схеме"]');
-  await p.waitForSelector('#routeSettings:visible');
-  assert.equal(await mesh.locator('.mesh-source:has(button)').count(),6);
+  await p.waitForSelector('#routeMesh .mesh-rest:visible');
+  assert.equal(await mesh.locator('.mesh-source:has([data-rule])').count(),6);
   assert.match(await p.textContent('#caseName'),/^Telegram .*Напрямую$/);
   await member('YouTube').click();
+  await p.click('#meshNote #routeSettings');
   assert.match(await p.textContent('#mixInfo'),/→ БС 1/);
   await p.click('#mixPhone');
   await p.waitForSelector('.native-rules');
@@ -746,9 +769,9 @@ async function check(p, base) {
   await p.click('.choice-sheet [aria-label="VPN"]');
   await phoneClick('Сохранить');
   await p.click('.handset [aria-label="Показать выбранный маршрут"]');
-  await p.waitForSelector('#routeSettings:visible');
-  assert.equal(await mesh.locator('.mesh-source:has(button)').count(),5);
-  await p.click('#routeSettings');
+  await p.waitForSelector('#routeMesh .mesh-rest:visible');
+  assert.equal(await mesh.locator('.mesh-source:has([data-rule])').count(),5);
+  await routeSettings();
   await p.click('#mixPhone');
   await p.waitForSelector('.native-rules');
   await phoneClick('Расписание');
@@ -760,8 +783,8 @@ async function check(p, base) {
   await p.click('.phone-week [aria-label="Вс"]');
   assert.equal(await p.locator('.phone-axis i').count(),2);
   await p.click('.handset [aria-label="Проверить правила на схеме"]');
-  await p.waitForSelector('#routeSettings:visible');
-  await p.click('#routeSettings');
+  await p.waitForSelector('#routeMesh .mesh-rest:visible');
+  await routeSettings();
   await p.selectOption('#atTimeChoices','01:00');
   assert.match(await member('Discord · discord.com').getAttribute('aria-label'),/VPN$/);
   await p.selectOption('#atDay','Сб');

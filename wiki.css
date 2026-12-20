@@ -761,8 +761,7 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
  #network.combined #mixOptions{display:grid}
 }
 
-#network #routeSettings,#network #closeRoute{display:grid;place-items:center;min-height:40px;width:40px;padding:0;border-radius:var(--soft);background:var(--highlight);color:var(--accent);font-size:24px}
-#routeSettings svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+#network #closeRoute{display:grid;place-items:center;min-height:40px;width:40px;padding:0;border-radius:var(--soft);background:var(--highlight);color:var(--accent);font-size:24px}
 #network.combined{padding-bottom:18px}
 #routeSheet{margin:auto;padding:0 18px 18px;border:1px solid var(--rail);background:var(--bg);color:var(--fg);width:min(980px,96vw);max-width:96vw;max-height:88dvh;border-radius:22px;overscroll-behavior:contain}
 #routeSheet[open]{display:block}
@@ -772,3 +771,36 @@ html:has(#routeSheet[open]){overflow:hidden}
 #routeSheet #routeTools{display:flex;flex-direction:column;min-width:0}
 #routeSheet :is(#ruleEditor,#caseName){scroll-margin-top:70px}
 @media(max-width:600px){#routeSheet{padding-inline:12px}}
+
+#routeIntro{max-width:84ch;line-height:1.55;margin-bottom:18px}
+#routeIntro p{margin:0 0 .6em}
+#routeIntro>p{color:var(--fg)}
+#routeIntro summary{list-style:none;display:flex;align-items:center;gap:10px;width:fit-content;color:var(--accent);cursor:pointer;padding:6px 0}
+#routeIntro summary::-webkit-details-marker{display:none}
+#routeIntro summary:after{content:"";width:.46em;height:.46em;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translateY(-3px)}
+#routeIntro details[open] summary:after{transform:rotate(225deg)}
+.route-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px 35px;margin:12px 0 25px}
+.route-guide section{padding-top:13px;border-top:1px solid var(--rail)}
+#routeIntro .route-guide h2{color:var(--fg);font-size:1.05em;line-height:1.4;margin:0 0 6px}
+.route-guide p{font-size:.94em;color:var(--muted)}
+#network.combined{border-radius:20px;padding-top:6px}
+#routeSheet #routeShare{margin-left:auto}
+#routeSheet .sheet-bar{gap:6px}
+#routeSheet #routeModes{display:flex;gap:8px 18px;margin-block:6px}
+#routeSheet #meshPolicy{margin-bottom:14px}
+#routeMesh .mesh-sink{font-family:inherit;cursor:pointer;min-width:0;overflow-wrap:anywhere;width:100%}
+#routeMesh .mesh-sink[aria-expanded=true],#routeMesh .mesh-source button[aria-expanded=true],#routeMesh .explained .mesh-hop svg{border-color:var(--lane)}
+#routeMesh .mesh-note{position:fixed;inset:auto;margin:0;max-height:calc(100dvh - 20px);overflow:auto;width:min(365px,100vw - 20px);box-sizing:border-box;padding:17px 18px;color:var(--fg);background:var(--surface);font:inherit;font-size:15px;line-height:1.46;border:1px solid var(--rail);border-radius:19px;box-shadow:0 15px 65px #0005}
+#meshNote strong{display:block;padding-right:32px;line-height:1.35;font-size:1.12em}
+#meshNote p{margin:10px 0 12px}
+#meshNote .mesh-close{position:absolute;top:6px;right:6px;width:40px;height:40px;border:none;background:none;color:var(--muted);font:inherit;font-size:25px;padding:0}
+#meshNote .mesh-result{color:var(--lane);padding:10px 0 0;border-top:1px solid var(--rail)}
+#meshNote .mesh-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#meshNote .mesh-actions button{background:var(--highlight);color:var(--accent);border:0;border-radius:12px;font:inherit;font-size:14px;padding:9px 11px;min-height:40px}
+@media(max-width:540px){#routeSheet .share-link{font-size:0;padding:5px;gap:0}#routeSheet .sheet-bar strong{font-size:15px}}
+
+#meshNote .mesh-comparison{display:grid;grid-template-columns:minmax(0,1fr) 1em minmax(0,1.65fr);align-items:center;gap:6px;line-height:1.28;color:var(--lane)}
+#meshNote .mesh-comparison>span:first-child{color:var(--fg)}
+#meshNote .mesh-comparison+.mesh-comparison{margin-top:9px}
+#meshNote .mesh-actions button{flex:1 1 105px;line-height:1.25}
+#meshNote .mesh-actions button:first-child:not(:only-child){background:var(--accent);color:var(--bg)}
