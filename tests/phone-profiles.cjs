@@ -1,0 +1,104 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.BRAVE_PATH});
+  try{
+    const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(4500);
+    const base=pathToFileURL(path.resolve(__dirname,'..','index.html')).href;
+    await p.goto(base+'#app');
+    const phone=p.locator('.play-frame .handset');
+    const tab=id=>p.click('[data-file="'+id+'"]');
+    const editor=phone.locator('.connection-editor');
+    const field=(root,name)=>root.getByLabel(name,{exact:true});
+    const press=(root,name)=>root.getByRole('button',{name,exact:true}).click();
+    await tab('panelmenu');
+    const paste=phone.locator('.edge-tools [aria-label="Добавить подключения"]');
+    await paste.click({delay:620});
+    await press(phone,'Ввести вручную');
+    const protocols=await phone.locator('.options-list button').allTextContents();
+    assert.equal(protocols.pop(),'Отмена');
+    assert.equal(protocols.length,10);
+    for(const [index,protocol] of protocols.entries()){
+      if(index)await tab('manual');
+      await press(phone,protocol);
+      await field(editor,'Название').fill('Тест '+index);
+      if(!index){
+        const port=field(editor,'Порт');
+        await port.fill('65536');
+        await press(editor,'Сохранить сервер');
+        assert.match(await editor.textContent(),/от 1 до 65535/);
+        await port.fill('444');
+        await field(editor,'Транспорт').selectOption('gRPC');
+        await field(editor,'Имя gRPC').fill('example');
+      }
+      await press(editor,'Сохранить сервер');
+      const change=phone.locator('[aria-label="Изменить Тест '+index+'"]');
+      await change.click();
+      assert.equal(await field(editor,'Название').inputValue(),'Тест '+index);
+      if(!index){
+        assert.equal(await field(editor,'Порт').inputValue(),'444');
+        assert.equal(await field(editor,'Имя gRPC').inputValue(),'example');
+      }
+      await press(editor,'Удалить сервер');
+      await press(phone,'Подтвердить удаление');
+      assert.equal(await change.count(),0);
+    }
+    await tab('import-file');
+    await press(phone,'empty.txt');
+    assert.match(await phone.textContent(),/Подключения не найдены/);
+    await press(phone,'tunnel.conf');
+    await field(editor,'Адрес пира 1').waitFor();
+    await tab('sub-1');
+    const settings=()=>phone.locator('[aria-label="Настройки подписки Работа"]').click();
+    const sheet=phone.locator('.embedded-editor');
+    const pick=name=>sheet.locator('label').filter({hasText:name}).locator('select');
+    await settings();
+    const header=field(sheet,'Строка клиента');
+    await pick('User-Agent').selectOption('INCY');
+    assert.equal(await header.inputValue(),'INCY/4.0.3/android');
+    await pick('User-Agent').selectOption('Свой User-Agent');
+    await header.fill('Пример');
+    await press(sheet,'Сохранить');
+    assert.equal(await header.evaluate(el=>el.validity.valid),false);
+    await header.fill('Demo/2.1');
+    await press(sheet,'Сохранить');
+    await settings();
+    assert.equal(await pick('User-Agent').inputValue(),'Свой User-Agent');
+    assert.equal(await header.inputValue(),'Demo/2.1');
+    await pick('User-Agent').selectOption('Happ');
+    await pick(/^Обновление/).selectOption('Свой интервал');
+    const minutes=field(sheet,'Обновление, минут');
+    await minutes.fill('15');
+    await press(sheet,'Сохранить');
+    assert.equal(await minutes.evaluate(input=>input.validity.valid),false);
+    await minutes.fill('45');
+    await pick('Группа правил').selectOption('Правила этой подписки');
+    await press(sheet,'Сохранить');
+    await settings();
+    assert.equal(await pick('User-Agent').inputValue(),'Happ');
+    assert.equal(await minutes.inputValue(),'45');
+    await press(sheet,'Полученные правила');
+    await press(sheet,'Добавить правило');
+    await field(sheet,'Домен').fill('files.example.org');
+    await pick('Действие').selectOption('Напрямую');
+    await press(sheet,'Сохранить');
+    await press(sheet,'Общие настройки правил');
+    await press(sheet,'Обновить подписку');
+    await press(sheet,'Создавать обновлённую копию');
+    assert.match(await sheet.textContent(),/files.example.org/);
+    await press(sheet,'Применить копию');
+    assert.doesNotMatch(await sheet.textContent(),/files.example.org/);
+    assert.match(await sheet.textContent(),/docs.office.example/);
+    await press(sheet,'Проверить на схеме');
+    await p.waitForSelector('#ruleList');
+    assert.match(await p.textContent('#ruleList'),/docs.office.example/);
+    assert.deepEqual(errors,[]);
+    console.log('Long press, 10 manual protocols, validation, file examples, subscription conflict and routing passed');
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

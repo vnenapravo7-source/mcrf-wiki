@@ -435,7 +435,7 @@ async function check(p, base) {
   await p.goto(base+'#app');
   await p.waitForSelector('.play-pages button');
   const androidScreens=await p.locator('.play-pages button').count();
-  assert(androidScreens>=72);
+  assert(androidScreens>=75);
   await p.evaluate(async()=>{
     for(const b of document.querySelectorAll('.play-pages button')){
       b.click();
@@ -687,6 +687,17 @@ async function check(p, base) {
     await p.setViewportSize({width,height:840});
     await p.waitForTimeout(100);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await mesh.evaluate(el=>{
+      const vertical=el.clientWidth<=744;
+      for(const src of el.querySelectorAll('.mesh-source')){
+        const controls=[...src.children].map(c=>c.getBoundingClientRect());
+        for(let i=1;i<controls.length;i++)if(controls[i].top-controls[i-1].bottom<8)throw Error('Sources too close');
+        const mid=src.nextElementSibling;
+        if(!vertical)continue;
+        const boxes=[src,...mid.children,mid.nextElementSibling].map(n=>n.getBoundingClientRect());
+        for(let i=1;i<boxes.length;i++)if(boxes[i].top<boxes[i-1].bottom-1)throw Error('Expected downward route');
+      }
+    });
     assert.deepEqual(await mesh.evaluate(el=>{
       const labels=[...el.querySelectorAll('.mesh-hop span,.mesh-source button,.mesh-sink')];
       const rects=labels.map(l=>l.getBoundingClientRect());

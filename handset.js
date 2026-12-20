@@ -105,7 +105,8 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     render();say('Демо · задержка в мс');
   };
   const refresh=group=>{
-    if(!group.servers.some(s=>s.name==='Лондон'))group.servers.push({name:'Лондон',protocol:'VLESS'});
+    refreshSampleSubscription(group);
+    if(group.pending){showSettings('Правила подписки',group);return}
     render();say('Обновлено · '+group.name);
   };
   function switchConnection(){
@@ -136,7 +137,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   }
   function serverLine(parent,s,manage=false){
     const line=create('div','server-line');parent.append(line);
-    const change=edit('Редактор',s);
+    const change=()=>profile(s.protocol,s);
     const select=()=>{
       if(manage){change();return}
       if(state.server!==s){state.connected=false;state.server=s;event('Выбран '+s.name)}
@@ -155,7 +156,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   const nav=create('nav','native-nav');
   function navigation(){
     for(const name of navOrder){
-      const on=routes[name]===file||name==='Настройки'&&!['sub-1','sub-2','logs','add-link'].includes(file)&&!routePages.includes(file)||name==='Маршруты'&&routePages.includes(file);
+      const on=routes[name]===file||name==='VPN'&&['manual','import-file','import-choices','add-link','sub-2'].includes(file)||name==='Настройки'&&!['sub-1','sub-2','logs','add-link','manual','import-file','import-choices'].includes(file)&&!routePages.includes(file)||name==='Маршруты'&&routePages.includes(file);
       const b=btn(nav,name,on?name:'',open(routes[name]),({VPN:'mark','Логи':'log','Настройки':'tune','Маршруты':'route'})[name]);
       b.setAttribute('aria-pressed',on);
     }
@@ -181,7 +182,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     head.append(create('span','','Подключения · '+servers.length));
     btn(head,'Сортировка','',()=>popup('Сортировка',['По умолчанию','По названию','По задержке'].map(key=>[key,()=>{cfg.sort=key;render()}])),'sort');
     btn(head,'Все серверы','',()=>popup('Подключения',[
-      ['Добавить подключения',open('add-link'),'plus'],['QR-код',edit('QR-код')],['Подписки',open('sub-2'),'layers'],['Импорт',edit('Импорт'),'paste'],
+      ['Добавить подключения',open('add-link'),'plus'],['Ввести вручную',manualPicker,'pen'],['Импортировать из файла',filePicker,'paste'],['QR-код',edit('QR-код')],['Подписки',open('sub-2'),'layers'],['Импорт',edit('Импорт'),'paste'],
       ['Скрытые подключения',edit('Скрытые подключения'),'eye'],['Автовыбор',open('auto'),'pulse'],['Режим VPN / прокси',edit('VPN'),'tune']
     ]),'dots');list.append(head);
     if(manual.length){
@@ -200,7 +201,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
       if(cfg.sort==='По задержке')sorted.sort((a,b)=>(a.ms??Infinity)-(b.ms??Infinity));
       if(!g.collapsed)for(const s of sorted)if(!s.hidden)serverLine(list,s);
     }
-    if(!servers.length)btn(list,'Добавить подключения','Добавить подключения',open('add-link'),'plus');
+    if(!servers.length)importButton(list,'Добавить подключения');
     if(state.groups.some(g=>g.hidden))btn(list,'Скрытые подключения','Скрытые подключения',edit('Скрытые подключения'));
     btn(list,'Подписки','Подписки · '+subs.length,open('sub-2'),null,'all-subs');
     if(surface.dataset.power==='side')surface.classList.add('orbit-home');
@@ -211,7 +212,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     for(const group of subs){
       const line=create('div','sub-line');card.append(line);
       const b=btn(line,group.name,group.name,edit('Подписка',group));
-      b.append(create('small','','Серверов: '+group.servers.length));
+      b.append(create('small','','Серверов: '+group.servers.length+' · '+subscriptionPeriod(group)));
       btn(line,'Обновить '+group.name,'',()=>refresh(group),'replay');
       btn(line,'Действия с подпиской '+group.name,'',()=>groupMenu(group),'dots');
     }
@@ -223,6 +224,44 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     const foot=create('div','popup-foot');card.append(foot);
     btn(foot,'Закрыть','Закрыть',open('sub-1'));
     btn(foot,'Добавить','Добавить',open('add-link'));
+  }
+  function profile(protocol,server){
+    connectionEditor({state,server,protocol,modal,btn,toggle,choice,go,say});
+  }
+  function manualPicker(){
+    popup('Протокол подключения',manualProtocols.map(name=>[name,()=>profile(name)]));
+  }
+  function filePicker(){
+    const {card,close}=modal('options-list');
+    card.append(create('strong','','Импортировать из файла'),create('small','','Файлы примера. Доступ к устройству не требуется.'));
+    const status=create('small');status.setAttribute('role','status');
+    for(const [name,type] of [['profile.json','VLESS'],['tunnel.conf','WireGuard'],['servers.txt','Trojan'],['empty.txt',null]]){
+      btn(card,name,name,()=>{
+        if(!type){status.textContent='Подключения не найдены. Выберите другой файл.';return}
+        close();profile(type);
+      });
+    }
+    card.append(status);btn(card,'Отмена','Отмена',close);
+  }
+  function moreImports(){
+    popup('Добавить подключение',[
+      ['Сканировать QR-код',edit('QR-код')],
+      ['Ввести вручную',manualPicker],
+      ['Импортировать из файла',filePicker]
+    ]);
+  }
+  function importButton(host,label){
+    const button=btn(host,'Добавить подключения',label,open('add-link'),label?'plus':'paste');
+    button.setAttribute('aria-description','Удерживайте, чтобы выбрать другой способ добавления.');
+    button.oncontextmenu=e=>{e.preventDefault();if(!button.closest('[inert]'))moreImports()};
+    let timer;
+    function stop(){clearTimeout(timer)}
+    button.onpointerdown=e=>{
+      if(e.button!==0)return;
+      stop();
+      timer=setTimeout(()=>{if(button.isConnected&&!button.closest('[inert]'))moreImports()},520);
+    };
+    button.onpointerup=button.onpointercancel=button.onpointerleave=stop;
   }
   function add(){
     const {card}=modal('add-dialog');
@@ -236,7 +275,9 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
       field.value=type.value==='Ошибка формата'?'example.invalid':(type.value==='Подписка'?'https':type.value.toLowerCase())+'://example.invalid/demo';
       message.textContent='Данные остаются в этой вкладке.';
     };
-    const foot=create('div','popup-foot');card.append(field,type,message,foot);
+    const foot=create('div','popup-foot');card.append(field,type,message);
+    btn(card,'Другие способы добавления подключения','Другие способы добавления',moreImports,'next','native-link');
+    card.append(foot);
     btn(foot,'Отмена','Отмена',open('sub-2'));
     btn(foot,'Добавить','Добавить',()=>{
       const match=/^(https|vless|trojan|qwdtt|csqtt|wdtt|wireguard):\/\/example\.invalid\/([a-z0-9-]+)$/i.exec(field.value.trim());
@@ -904,9 +945,15 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
     if(cfg.OpenFlux)btn(tools,'OpenFlux','OF',open('extra-modules'));
     tools.style.setProperty('--edge-zoom',parseInt(cfg['Масштаб боковой панели']||100)/100);
     if(cfg.VPN!==false&&cfg['Показывать VPN']!==false)btn(tools,'VPN',state.connected?'●':'○',switchConnection);
-    btn(tools,'Добавить подключения','',open('add-link'),'paste');
-    btn(tools,'Проверить пинг','',()=>{for(const g of visible)ping(g)},'pulse');
-    btn(tools,'Обновить подписки','',()=>{for(const g of subs)refresh(g)},'replay');
+    importButton(tools,'');
+    btn(tools,'Проверить пинг','',()=>{if(servers.length)ping({servers});else say('Сначала добавьте сервер')},'pulse');
+    btn(tools,'Обновить подписки','',()=>{
+      if(!subs.length){say('Нет подписок для обновления');return}
+      for(const g of subs)refreshSampleSubscription(g);
+      const pending=subs.find(g=>g.pending);
+      if(pending)showSettings('Правила подписки',pending);
+      else{render();say('Обновлено подписок · '+subs.length)}
+    },'replay');
     if(cfg['TURN-потоки']!==false&&cfg['Показывать БС']!==false)btn(tools,'VK TURN','VK',open('vk'));
     if(cfg.WARP!==false&&!cfg['hidden WARP'])btn(tools,'WARP','',open('warp'),'cloud');
     if(cfg['TGWS Proxy'])btn(tools,'Telegram WS','TG',open('tgws'));
@@ -922,7 +969,7 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   else if(file==='logs')logs();
   else if(['schedule','times'].includes(file))schedulePage();
   else if(routePages.includes(file))routePage();
-  else if(['sub-1','sub-2','add-link'].includes(file))main();
+  else if(['sub-1','sub-2','add-link','manual','import-file','import-choices'].includes(file))main();
   else settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,devicePage,settings,edge,open,edit,event,say,refresh,variants,controls,backPage});
   navigation();
   btn(surface,'Боковая панель','',edge,'back','edge-tab');
@@ -948,5 +995,8 @@ function handset({phone,file,state,go,showSettings,caption,variants,controls,loa
   if(['rule','domain','rule-exits'].includes(file))ruleDialog();
   if(file==='sub-2')subscriptions();
   if(file==='add-link')add();
+  if(file==='manual')manualPicker();
+  if(file==='import-file')filePicker();
+  if(file==='import-choices')moreImports();
   return true;
 }

@@ -666,10 +666,13 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 .mesh-lines .pulse{stroke-width:3;opacity:1;stroke-dasharray:13 229;--shift:-242px}
 [data-motion=on] .mesh-lines .pulse{animation:stream 2s linear infinite}
 [data-motion=on] #routeMesh.still .pulse{animation-play-state:paused}
-.mesh-grid{display:grid;grid-template-columns:clamp(210px,29%,332px) minmax(0,1fr) clamp(96px,12%,135px);align-items:center;row-gap:5px}
-.mesh-source{grid-column:1;justify-self:start;margin-right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding:4px 0;gap:3px;position:relative}
-.mesh-source::after{content:'';position:absolute;right:-7px;top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--lane)}
-#routeMesh .mesh-source button,.mesh-source>span{display:block;color:var(--fg);font-size:clamp(14px,1.42cqw,17px);padding:8px;line-height:1.22;text-align:left;background:var(--surface);border-radius:10px;border:1px solid var(--rail);overflow-wrap:anywhere;transition:background .18s ease-out,border-color .18s ease-out}
+.mesh-grid{display:grid;align-items:center}
+.mesh-track{display:contents}
+.mesh-source{grid-column:1;display:grid;align-items:center;gap:9px;min-width:0;margin-right:28px;padding-block:6px;position:relative}
+.mesh-source button,.mesh-source>span{position:relative;min-width:0}
+.mesh-source button::after,.mesh-source>span::after{content:'';position:absolute;right:-4px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--lane)}
+.mesh-source button small{display:block;color:var(--muted);font-size:.87em;margin-bottom:3px}
+#routeMesh .mesh-source button,.mesh-source>span{display:block;color:var(--fg);font-size:clamp(14px,1.42cqw,17px);padding:9px 13px;min-height:40px;line-height:1.22;text-align:left;background:var(--surface);border-radius:12px;border:1px solid var(--rail);overflow-wrap:anywhere;transition:background .18s ease-out,border-color .18s ease-out}
 #routeMesh .mesh-source button[aria-pressed=true]{border-color:var(--lane);background:color-mix(in srgb,var(--lane) 16%,var(--surface));color:var(--lane)}
 @media(hover:hover) and (pointer:fine){#routeMesh .mesh-source button:hover{border-color:var(--lane)}}
 .mesh-source>span{border:none;background:none;padding-left:0;color:var(--muted)}
@@ -680,49 +683,17 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 .mesh-hop:nth-child(even) span{top:auto;bottom:calc(100% + 3px)}
 .mesh-sink{grid-column:3;text-align:center;display:grid;justify-items:center;align-content:center;gap:5px;background:color-mix(in srgb,var(--lane) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--lane) 50%,transparent);border-radius:20px;min-height:76px;color:var(--lane);font-size:clamp(14px,1.45cqw,17px);padding:12px 0}
 .mesh-sink svg{background:none;border:none;width:30px;height:30px;padding:0}
-.mesh-sink:last-child{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--bg);border-radius:14px}
-.mesh-sink:last-child svg{display:none}
-.mesh-hops:nth-last-child(2){min-height:53px}
+.mesh-track:last-child .mesh-sink:not([data-server]){display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--bg);border-radius:14px}
+.mesh-track:last-child .mesh-sink:not([data-server]) svg{display:none}
+
 #network.combined:not(.details-open) :is(.canvas,footer){display:none}
 #network.combined:not(.details-open)~.case-study{display:none}
 #network.combined #caseName{font-size:clamp(17px,2vw,24px)}
 #network.combined #mixOptions{margin-top:12px}
 #network.combined #inspectPath{background:none;color:var(--accent);border:1px solid var(--rail);min-height:44px;padding:10px;font-size:14px;border-radius:var(--soft)}
-@container(max-width:850px){
- .mesh-grid{grid-template-columns:24% 1fr 94px}
- .mesh-hops{min-height:89px}
- #routeMesh .mesh-source button{padding:7px 5px}
-}
 @container(max-width:600px){
- .mesh-grid{grid-template-columns:29% 1fr 70px}
- #routeMesh .mesh-source button,.mesh-source>span,.mesh-sink{font-size:12px}
- .mesh-source{display:grid;gap:2px;padding:2px 0;min-width:0}
- #routeMesh .mesh-source button{border-radius:7px;min-height:29px;padding:4px 3px}
- .mesh-hop svg{width:26px;height:26px;padding:4px}
- .mesh-hop span{font-size:11px;width:max-content;max-width:max(68px,100%);overflow-wrap:anywhere}
- .mesh-hop:only-child span{max-width:100%}
- .mesh-hop:nth-child(3) span{right:0;text-align:right}
- .mesh-hop:first-child:not(:only-child) span{left:0;text-align:left}
- .mesh-hop:first-child:nth-last-child(3) span{max-width:165%}
- .mesh-hop:nth-child(3) span{max-width:175%}
- .mesh-sink{border-radius:14px;min-height:58px;padding-block:9px}
- .mesh-sink svg{width:24px;height:24px}
- .mesh-hops{min-height:84px;padding-right:12%;gap:1px;margin-left:4%}
- .mesh-hops:has(:nth-child(3)){min-height:108px}
  #network.combined #mixOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  #network.combined #mixOptions #mixPhone{grid-column:1/-1}
-}
-
-@container(max-width:410px){
- .mesh-grid{grid-template-columns:31% 1fr 65px}
- .mesh-hop svg{width:24px;height:24px}
- .mesh-hops{padding-right:14%;gap:0}
- .mesh-hop span{font-size:11px}
- .mesh-hop:first-child:nth-last-child(3) span{max-width:170%;left:-6px}
- .mesh-hop:nth-child(3) span{right:1px;max-width:170%}
- .mesh-hop[data-hop="10"]:nth-child(3) span{top:calc(100% + 17px);max-width:72px}
- .mesh-hop[data-hop="8"]:nth-child(3) span{max-width:50px}
- #routeMesh .mesh-source button{font-size:11.5px}
 }
 
 /* One endpoint per concrete server and runtime. */
@@ -733,40 +704,44 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
 .mesh-sink strong{color:var(--fg);font-size:1.1em;max-width:100%;overflow-wrap:anywhere}
 .mesh-sink small{color:var(--accent);font-size:.91em;max-width:100%;overflow-wrap:anywhere}
 #routeMesh .mesh-hops{min-height:84px}
-#routeMesh .mesh-hops:nth-last-child(2){min-height:56px}
+#routeMesh .mesh-track:last-child .mesh-hops:empty{min-height:56px}
 #routeMesh .mesh-hop span{line-height:1.13}
 #routeMesh .mesh-hops.many{min-height:107px}
 #routeMesh .mesh-hops.many .mesh-hop span{overflow-wrap:anywhere;width:max-content;max-width:155%}
-@container(max-width:850px){
- #routeMesh .mesh-grid{grid-template-columns:26% minmax(0,1fr) 113px}
- #routeMesh .mesh-hops{min-height:88px}
- #routeMesh .mesh-hops.many{min-height:132px}
+#routeMesh .mesh-track .mobile-only{display:none}
+#routeMesh{container:mesh / inline-size}
+#routeMesh .mesh-grid{--vertical:0;row-gap:14px}
+#routeMesh .mesh-track:not(:last-child) .mesh-hops{min-height:98px}
+#routeMesh .mesh-track .mesh-hops.many{min-height:129px}
+#routeMesh .mesh-hop span{overflow-wrap:anywhere}
+#journey.vertical button span{inset:50% auto auto calc(100% + 15px);transform:translateY(-50%);width:var(--caption);max-width:var(--caption);text-align:left;font-size:15px;line-height:1.26}
+#journey.vertical+#fallbackLane{display:flex;flex-direction:column;align-items:flex-start;gap:40px;padding:13px 10px 6px;border-top:1px solid var(--rail);font-size:15px}
+#journey.vertical+#fallbackLane #restEnd{gap:14px}
+#journey.vertical+#fallbackLane #restEnd svg{width:36px;height:30px}
+@container mesh (max-width:744px){
+ #routeMesh .mesh-track:last-child .mesh-sink:not([data-server]) svg{display:block}
+ #routeMesh .mesh-grid{--vertical:1;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:22px 14px;padding-block:6px}
+ #routeMesh .mesh-track{display:flex;flex-direction:column;min-width:0;border-top:1px solid var(--rail);padding-top:12px}
+ #routeMesh .mesh-source{margin:0;padding:0 0 0 17px;gap:9px}
+ #routeMesh .mesh-source button,#routeMesh .mesh-source>span{font-size:14px;min-height:42px;padding:8px 10px;text-align:left;border-radius:11px}
+ #routeMesh .mesh-source>span{display:flex;align-items:center}
+ #routeMesh .mesh-source :is(button,span)::after{left:-4px;right:auto}
+ #routeMesh .mesh-grid .mesh-track .mesh-hops{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-evenly;margin:0;padding:17px 0 23px;gap:0}
+ #routeMesh .mesh-grid .mesh-track .mesh-hops button{display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:8px;min-height:44px;flex:0 0 auto;padding:4px 0}
+ #routeMesh .mesh-track .mesh-hop svg{width:32px;height:32px;flex:none;padding:6px}
+ #routeMesh .mesh-grid .mesh-track .mesh-hop span{position:static;width:auto;max-width:none;min-width:0;overflow-wrap:anywhere;font-size:13px;text-align:left;line-height:1.24}
+ #routeMesh .mesh-track .mesh-sink,#routeMesh .mesh-track .mesh-sink[data-server]{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:73px;padding:8px 4px;gap:4px;border-radius:14px;font-size:14px}
+ #routeMesh .mesh-track .mesh-sink>svg{width:23px;height:23px}
+ #routeMesh .mesh-sink .sink-label{font-size:11px}
+ #routeMesh .mesh-track .mesh-sink strong{font-size:15px}
+ #routeMesh .mesh-track .mesh-sink small{font-size:13px}
 }
-@container(max-width:620px){
- #routeMesh .mesh-grid{grid-template-columns:30% minmax(0,1fr) 86px;row-gap:6px}
- #routeMesh .mesh-source button{font-size:12px}
- #routeMesh .mesh-sink{font-size:12px;padding:7px 1px}
- #routeMesh .mesh-sink[data-server]{font-size:12px;padding:5px 1px}
- #routeMesh .mesh-sink strong{font-size:12px}
- #routeMesh .mesh-sink .sink-label{font-size:10px}
- #routeMesh .mesh-hops{min-height:83px}
- #routeMesh .mesh-hops:not(.one){position:relative;padding-right:12%}
- #routeMesh .mesh-hops:not(.one) .mesh-hop span{display:none}
- #routeMesh .mesh-hops:not(.one)::after,#routeMesh .mesh-hops:not(.one)::before{position:absolute;left:0;width:98%;font-size:11.5px;line-height:1.2;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
- #routeMesh .mesh-hops:not(.one)::before{content:attr(data-before);bottom:calc(50% + 16px)}
- #routeMesh .mesh-hops:not(.one)::after{content:attr(data-caption);top:calc(50% + 16px)}
- #routeMesh .mesh-hops:not(.one):has(:nth-child(3)){min-height:108px}
- #routeMesh .mesh-hops.many:has(:nth-child(5)){min-height:119px}
- #routeMesh .mesh-hops.many{margin-left:2%;padding-right:3%;gap:0}
- #routeMesh .mesh-hops.many svg{width:min(24px,100%);height:auto;aspect-ratio:1;padding:2px}
- #routeMesh .mesh-hops.many:has(:nth-child(7)){min-height:158px}
+@container mesh (max-width:310px){
+ #routeMesh .mesh-grid{grid-template-columns:minmax(0,1fr)}
+ #routeMesh .mesh-grid .mesh-track .mesh-hop span,#routeMesh .mesh-source button{font-size:15px}
 }
-@container(max-width:355px){
- #routeMesh .mesh-source button{font-size:11.5px}
- #routeMesh .mesh-grid{grid-template-columns:31% minmax(0,1fr) 71px}
- #routeMesh .mesh-hop svg{width:22px;height:22px}
- #routeMesh .mesh-hops:not(.one)::before,#routeMesh .mesh-hops:not(.one)::after{font-size:10.8px}
- #routeMesh .mesh-hops:not(.one):has(:nth-child(3)){min-height:121px}
+@container mesh (min-width:530px) and (max-width:744px){
+ #routeMesh .mesh-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 #routeMesh button.mesh-hop{padding:0;min-height:0;border:0;background:transparent;overflow:visible;line-height:1;font:inherit;cursor:pointer}
@@ -784,9 +759,4 @@ html[data-motion=on] .rail-items a[aria-current]{animation:side-in 220ms var(--q
  #meshPolicy label{font-size:12px}
  #meshPolicy select{font-size:12px;padding-inline:5px 22px}
  #network.combined #mixOptions{display:grid}
- #routeMesh button.mesh-hop::before{content:"";position:absolute;inset:-6px 0}
-}
-
-@media(max-width:640px){
- #routeMesh .mesh-hops:has(> :nth-child(2):last-child){min-height:110px}
 }

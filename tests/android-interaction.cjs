@@ -52,7 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    tested+=data.count;
  }
  console.log({screens:files.length, tested});
- assert(files.length>=72);
+ assert(files.length>=75);
  assert.deepEqual([...new Set(errors)],[]);
  assert.deepEqual(issues,[]);
  }finally{await browser.close()}

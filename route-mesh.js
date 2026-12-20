@@ -55,18 +55,41 @@ function routeMesh(root,paths,choose){
   function draw(){
     const area=root.getBoundingClientRect();
     if(!area.width)return;
-    const geometry=links.map(({source,sink,tone})=>{
-      const a=source.getBoundingClientRect(),b=sink.getBoundingClientRect();
+    if(!links.length)return;
+    const vertical=getComputedStyle(root.querySelector('.mesh-grid')).getPropertyValue('--vertical').trim()==='1';
+    const geometry=[];
+    for(const {source,mid,sink,mobileSink,tone} of links){
+      const a=source.getBoundingClientRect();
+      const b=(vertical?mobileSink:sink).getBoundingClientRect();
+      const ports=[...source.children].map(c=>c.getBoundingClientRect());
       const x=a.right-area.left,y=(a.top+a.bottom)/2-area.top;
-      const end=b.left-area.left,final=(b.top+b.bottom)/2-area.top;
-      const bend=Math.min((end-x)*.35,area.width*(area.width<600 ? .085 : .125));
-      return [tone,'M'+x+' '+y+' H'+(end-bend)+' C'+(end-bend*.38)+' '+y+' '+(end-bend*.75)+' '+final+' '+end+' '+final];
-    });
+      if(vertical){
+        const stub=mid.getBoundingClientRect().left-area.left+16;
+        const join=a.bottom-area.top+12;
+        const end=(b.left+b.right)/2-area.left,final=b.top-area.top;
+        const start=a.left-area.left+6;
+        for(const port of ports){
+          const sx=port.left-area.left,sy=port.top+port.height/2-area.top;
+          geometry.push([tone,`M${sx} ${sy} Q${start} ${sy} ${start} ${sy+9} V${join-9} Q${start} ${join} ${stub} ${join}`,true]);
+        }
+        geometry.push([tone,`M${stub} ${join} V${final-22} C${stub} ${final-5} ${end} ${final-21} ${end} ${final}`]);
+      }else{
+        const end=b.left-area.left,final=(b.top+b.bottom)/2-area.top;
+        const bend=Math.min((end-x)*.35,area.width*.115);
+        const join=x+24;
+        for(const port of ports){
+          const sx=port.right-area.left,sy=port.top+port.height/2-area.top;
+          geometry.push([tone,`M${sx} ${sy} C${join-9} ${sy} ${join-18} ${y} ${join} ${y}`,true]);
+        }
+        geometry.push([tone,`M${join} ${y} H${end-bend} C${end-bend*.38} ${y} ${end-bend*.75} ${final} ${end} ${final}`]);
+      }
+    }
     const key=JSON.stringify(geometry);
     if(key===previous)return;
     previous=key;lines.replaceChildren();
-    for(const [i,[tone,d]] of geometry.entries()){
+    for(const [i,[tone,d,branch]] of geometry.entries()){
       const line=document.createElementNS(ns,'path');line.setAttribute('d',d);line.dataset.target=tone;
+      if(branch){lines.append(line);continue}
       const pulse=line.cloneNode();pulse.classList.add('pulse');
       pulse.style.animationDelay=(-i*.43)+'s';
       lines.append(line,pulse);
@@ -118,7 +141,9 @@ function routeMesh(root,paths,choose){
     const rect=button.getBoundingClientRect(),box=root.getBoundingClientRect();
     const x=(rect.right+rect.left)/2-box.left-note.offsetWidth/2;
     note.style.left=Math.max(0,Math.min(x,box.width-note.offsetWidth))+'px';
-    note.style.top=(rect.top-note.offsetHeight<110?rect.bottom+37:rect.top-note.offsetHeight-37)-box.top+'px';
+    const above=rect.top-note.offsetHeight-12;
+    const top=above>=Math.max(72,box.top)?above:rect.bottom+12;
+    note.style.top=Math.max(0,top-box.top)+'px';
   }
   document.addEventListener('pointerdown',e=>{if(anchor&&!anchor.contains(e.target))dismiss()});
   root.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
@@ -177,12 +202,17 @@ function routeMesh(root,paths,choose){
         sink.title=[exit.name,exit.protocol,exit.engine].filter(Boolean).join(' · ');
       }else sink.append(glyph(tone==='direct'?12:-1),el('span','',outcome));
       for(const {members,hops,row} of groups){
+        const track=el('div','mesh-track');
+        track.dataset.target=tone;
         const src=el('div','mesh-source');
         src.style.gridRow=index;src.dataset.target=tone;
         if(other)src.append(el('span','','Остальной трафик'));
         for(const r of members){
           const name=[r.onlyApp,(r.reverse?'Кроме ':'')+(r.preset||r.key||'')].filter(Boolean).join(' · ')||'Весь трафик';
           const b=el('button','',name);
+          if(r.onlyApp&&r.key){
+            b.replaceChildren(el('small','',r.onlyApp),el('span','',(r.reverse?'Кроме ':'')+(r.preset||r.key)));
+          }
           b.type='button';b.dataset.rule=r.sample;
           b.setAttribute('aria-pressed',String(r.sample===selected));
           b.setAttribute('aria-label',name+' → '+outcome);
@@ -194,25 +224,25 @@ function routeMesh(root,paths,choose){
         if(hops.length>3)mid.classList.add('many');
         if(hops.length===1)mid.classList.add('one');
         if(hops.length){
-          const cut=hops.length>2?Math.ceil(hops.length/2):0;
           const captions=hops.map(([,text])=>text);
-          mid.dataset.before=captions.slice(0,cut).join(' → ');
-          mid.dataset.caption=captions.slice(cut).join(' → ');
           mid.title=captions.join(' → ');
         }
         for(const [id,title] of hops){
           const hop=el('button','mesh-hop');
-          hop.type='button';hop.dataset.hop=id;hop.append(glyph(id),el('span','',title));
+          hop.type='button';hop.dataset.hop=id;hop.append(glyph(id),el('span','',id===8&&row.hit?.onlyApp?'Приложение':title));
           const [name,description]=annotation(id,title,row,members);
           hop.setAttribute('aria-label',name);hop.setAttribute('aria-controls',note.id);
           hop.setAttribute('aria-expanded','false');
           hop.onclick=()=>explain(hop,name,description);
           mid.append(hop);
         }
-        grid.append(src,mid);
-        links.push({source:src,sink,tone});
+        const mobileSink=index===start+1?sink:sink.cloneNode(true);
+        if(mobileSink!==sink)mobileSink.classList.add('mobile-only');
+        track.append(src,mid,mobileSink);
+        grid.append(track);
+        links.push({source:src,mid,sink,mobileSink,tone});
       }
-      sink.style.gridRow=start+' / '+index;grid.append(sink);
+      sink.style.gridRow=start+' / '+index;
     }
     for(const outcome of ['Напрямую','VPN','Блок']){
       const groups=[...grouped.values()].filter(g=>g.outcome===outcome);

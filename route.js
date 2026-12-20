@@ -632,12 +632,21 @@ const routingExamples=(()=>{
       node.hidden=branch&&j>fork&&j<nodes.length-1;
       return !node.hidden;
     });
+    const vertical=width<745;
+    map.classList.toggle('vertical',vertical);
     const cols=width>=745?visible.length:Math.min(visible.length,Math.max(3,Math.floor(width/65)));
     const tracks=Math.ceil(visible.length/cols);
     const space=width/cols,scale=Math.min(48,space*.64);
-    const pitch=width<745?118:146;
-    const height=tracks*pitch+8;
+    const pitch=vertical?54:146;
+    const height=(vertical?visible.length:tracks)*pitch+8;
     const pts=visible.map((node,j)=>{
+      if(vertical){
+        const x=28,y=4+pitch*(j+.5);
+        node.classList.remove('above');node.dataset.edge='';
+        node.style.setProperty('--caption',(width-77)+'px');
+        Object.assign(node.style,{width:'39px',height:'39px',left:x+'px',top:y+'px'});
+        return {x,y};
+      }
       const row=Math.floor(j/cols),col=row%2?cols-1-j%cols:j%cols;
       const x=(col+.5)*space,y=4+pitch*(row+.5);
       node.classList.toggle('above',col%2===0);
@@ -672,7 +681,8 @@ const routingExamples=(()=>{
     let d='M'+pts[0].x+' '+pts[0].y;
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i];
-      if(a.y===b.y)d+=' H'+b.x;
+      if(vertical)d+=' V'+b.y;
+      else if(a.y===b.y)d+=' H'+b.x;
       else{
         const bend=a.x<width/2?-space*.48:space*.48;
         d+=' C'+(a.x+bend)+' '+(a.y+24)+' '+(b.x+bend)+' '+(b.y-24)+' '+b.x+' '+b.y;
@@ -680,9 +690,11 @@ const routingExamples=(()=>{
     }
     const x0=lane.firstElementChild.offsetWidth+8,x1=end.offsetLeft-8;
     const kind='rest '+(rest==='VPN'?'vpn':rest==='Блок'?'stop':'bypass');
-    line('M'+x0+' '+mid+' H'+x1,kind);
+    const startY=height+lane.firstElementChild.offsetTop+lane.firstElementChild.offsetHeight+6;
+    const endY=height+end.offsetTop-7;
+    line(vertical?'M28 '+startY+' V'+endY:'M'+x0+' '+mid+' H'+x1,kind);
     const arrow=wire.firstChild.cloneNode();
-    arrow.setAttribute('d','M'+(x1-5)+' '+(mid-5)+'l5 5 -5 5');
+    arrow.setAttribute('d',vertical?'M23 '+(endY-5)+'l5 5 5 -5':'M'+(x1-5)+' '+(mid-5)+'l5 5 -5 5');
     wire.append(arrow);
     line(d,map.classList.contains('outside')?'bypass':'vpn');
   }

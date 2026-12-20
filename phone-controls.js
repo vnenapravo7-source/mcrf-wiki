@@ -691,3 +691,163 @@ function settingsPages({cfg,state,file,surface,go,btn,modal,choice,toggle,device
     }else requestAnimationFrame(()=>{const list=surface.querySelector('.preferences');list.scrollTop=list.scrollHeight});
   }else throw Error('Нет экрана '+file);
 }
+
+// The playground only mutates in-memory sample profiles. No clipboard, files,
+// camera or network. Protocols and conditional fields follow ManualConnection.kt.
+const manualProtocols=['VLESS','VMess','Trojan','Shadowsocks','Hysteria2','TUIC','AnyTLS','SOCKS5','HTTP','WireGuard'];
+function connectionEditor({state,server,protocol,modal,btn,toggle,choice,go,say}){
+  const creating=!server;
+  const draft={protocol,...server};
+  const {card,close}=modal('connection-editor');
+  card.setAttribute('aria-label','Редактор подключения');
+  const head=create('div','popup-foot');card.append(head);
+  head.append(create('strong','',(creating?'Добавить':'Изменить')+' · '+protocol));
+  btn(head,'Закрыть редактор','×',close);
+  card.append(create('small','','Используйте вымышленные данные. Профиль останется только в этой вкладке.'));
+  const controls={};
+  function block(title){
+    const group=create('section','edit-section');
+    group.append(create('strong','',title));card.append(group);return group;
+  }
+  function field(group,k,label,value,type='text'){
+    const row=create('label','device-field',label);
+    const input=create('input');input.autocomplete='off';input.spellcheck=false;input.type=type;
+    input.setAttribute('aria-label',label);
+    input.value=draft[k]??value;
+    input.oninput=()=>{input.setCustomValidity('');error.textContent=''};
+    row.append(input);group.append(row);controls[k]=input;
+    return input;
+  }
+  function pick(group,k,label,values,selected=values[0]){
+    const row=create('label','device-field',label);group.append(row);
+    controls[k]=choice(row,label,values,draft[k]??selected,()=>{});
+  }
+  const main=block('Подключение');
+  const wg=['WireGuard','AmneziaWG'].includes(protocol);
+  const credentials=['VLESS','VMess','TUIC'].includes(protocol);
+  const auth=['SOCKS5','HTTP'].includes(protocol);
+  const requiredTls=['Trojan','Hysteria2','TUIC','AnyTLS'].includes(protocol);
+  const optionalTls=['VLESS','VMess','HTTP'].includes(protocol);
+  const qwdtt=['QWDTT','WDTT','CSQTT'].includes(protocol);
+  field(main,'name','Название',protocol+' · Демо');
+  field(main,'address',wg?'Адрес пира 1':'Адрес сервера','node.example.invalid');
+  const port=field(main,'port',wg?'Порт пира 1':protocol==='QWDTT'?'Порт WG / DTLS':'Порт',wg?51820:protocol==='SOCKS5'?1080:443,'number');
+  port.min=1;port.max=65535;
+  const access=block(wg?'WireGuard':'Доступ');
+  if(wg){
+    field(access,'privateKey','Приватный ключ WireGuard','demo-private','password');
+    field(access,'local','Адреса внутри туннеля','192.0.2.2/32');
+    field(access,'peer','Публичный ключ пира 1','demo-public');
+    field(access,'allowed','Разрешённые IP','0.0.0.0/0, ::/0');
+  }
+  if(credentials)field(access,'uuid','UUID','00000000-0000-4000-8000-000000000001');
+  if(auth)field(access,'login','Логин','');
+  if(requiredTls||auth||protocol==='Shadowsocks')field(access,'password','Пароль',auth?'':'demo','password');
+  if(protocol==='Shadowsocks')pick(access,'method','Шифр Shadowsocks',['aes-128-gcm','aes-256-gcm','chacha20-ietf-poly1305']);
+  if(protocol==='VMess')pick(access,'security','Шифрование',['auto','aes-128-gcm','chacha20-poly1305','none']);
+  if(protocol==='VLESS')pick(access,'flow','Flow',['Без Flow','xtls-rprx-vision']);
+  if(qwdtt){
+    const count=field(access,'streams','Потоки · сервер','','number');count.min=1;
+    if(protocol==='QWDTT')field(access,'rawPort','Порт RAW',443,'number');
+  }
+  if(requiredTls||optionalTls){
+    const tls=block('TLS');
+    draft.tls=requiredTls||draft.tls!==false;
+    if(optionalTls)toggle(tls,'Использовать TLS',draft.tls,on=>{draft.tls=on;details.hidden=!on});
+    const details=create('div','edit-fields');tls.append(details);details.hidden=!draft.tls;
+    field(details,'sni','Домен TLS / SNI','node.example.invalid');
+    if(protocol==='VLESS'){
+      toggle(details,'REALITY',!!draft.reality,on=>{draft.reality=on;options.hidden=!on});
+      const options=create('div','edit-fields');details.append(options);options.hidden=!draft.reality;
+      field(options,'publicKey','Публичный ключ REALITY','demo-public');
+      field(options,'shortId','Short ID','00112233');
+    }
+  }
+  const extras=block('Параметры');
+  if(['VLESS','VMess','Trojan'].includes(protocol)){
+    pick(extras,'engine','Движок',['Sing-box','Xray','Steer'],state.settings.primaryEngine);
+    pick(extras,'transport','Транспорт',['TCP','WebSocket','gRPC']);
+    const path=field(extras,'path','Путь транспорта','/demo');
+    const service=field(extras,'service','Имя gRPC','demo');
+    const sync=()=>{
+      path.parentElement.hidden=controls.transport.value!=='WebSocket';
+      service.parentElement.hidden=controls.transport.value!=='gRPC';
+    };
+    controls.transport.onchange=sync;sync();
+  }
+  pick(extras,'policy','Источник правил',['Правила MCRF','Правила сервера']);
+  toggle(extras,'Отнести к БС',!!draft.bs,v=>draft.bs=v);
+  const error=create('small','invalid-list');error.setAttribute('role','status');card.append(error);
+  function invalid(key,reason){
+    error.textContent=reason;
+    const input=controls[key];input.setCustomValidity(reason);input.focus();input.reportValidity();
+  }
+  const actions=create('div','popup-foot');card.append(actions);
+  const owner=state.groups.find(g=>g.servers.includes(server));
+  if(owner?.source==='Сервер')btn(actions,'Удалить сервер','Удалить',()=>{
+    const ask=modal('confirm-server');
+    ask.card.append(create('strong','','Удалить «'+server.name+'»?'));
+    btn(ask.card,'Отмена','Отмена',ask.close);
+    btn(ask.card,'Подтвердить удаление','Удалить',()=>{
+      owner.servers=owner.servers.filter(s=>s!==server);
+      if(!owner.servers.length)state.groups=state.groups.filter(g=>g!==owner);
+      if(state.server===server){state.server=null;state.connected=false}
+      go('sub-1',false);say('Сервер удалён');
+    });
+  });
+  btn(actions,'Отмена','Отмена',close);
+  btn(actions,'Сохранить сервер',creating?'Добавить':'Сохранить',()=>{
+    for(const [key,input] of Object.entries(controls)){
+      if(input.closest('[hidden]'))continue;
+      draft[key]=input.type==='password'?input.value:input.value.trim();
+    }
+    if(!draft.name)return invalid('name','Укажите название.');
+    if(!draft.address||/[\s/?#@\\]/.test(draft.address)||draft.address.includes(':')&&!/^\[?[\da-f]*:[\da-f:]*:[\da-f:]*\]?$/i.test(draft.address))return invalid('address','Введите домен или IP без схемы, пути и порта.');
+    for(const key of ['port','rawPort'])if(controls[key]&&(!/^\d+$/.test(draft[key])||+draft[key]<1||+draft[key]>65535))return invalid(key,'Порт от 1 до 65535.');
+    if(credentials&&!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(draft.uuid))return invalid('uuid','Укажите полный UUID подключения.');
+    if(auth&&!draft.login&&draft.password)return invalid('login','Укажите логин для доступа с паролем.');
+    if((requiredTls||protocol==='Shadowsocks')&&!draft.password)return invalid('password','Укажите пароль подключения.');
+    if(wg)for(const key of ['privateKey','local','peer'])if(!draft[key])return invalid(key,'Заполните поле WireGuard.');
+    if(qwdtt&&draft.streams&&(!Number.isInteger(+draft.streams)||+draft.streams<1))return invalid('streams','Укажите целое число больше нуля.');
+    if(creating){
+      state.groups.push({name:draft.name,source:'Сервер',servers:[draft]});
+      state.server=draft;state.connected=false;
+    }else{
+      Object.assign(server,draft);
+      if(owner?.source==='Сервер')owner.name=draft.name;
+      if(state.server===server)state.connected=false;
+    }
+    go('sub-1',false);say((creating?'Добавлен сервер · ':'Изменён сервер · ')+draft.name);
+  },null,'save-profile');
+}
+
+// Android 2.1.1 SubscriptionSchedule, SubscriptionClientProfiles and SubscriptionPolicyUi.
+const refreshIntervals=['Вручную','Раз в час','Раз в 3 часа','Раз в 6 часов','Раз в 12 часов','Раз в день','Раз в 3 дня','Раз в неделю'];
+const refreshMinutes=[0,60,180,360,720,1440,4320,10080];
+const clientHeaders=new Map([
+  ['MCRF · по умолчанию','MCRF/0.1-port'],['Happ','Happ'],['INCY','INCY/4.0.3/android'],
+  ['Mihomo · Clash Meta','clash.meta'],['Clash','clash'],['v2rayNG · Android','v2rayNG'],
+  ['v2rayN · Windows','v2rayN'],['Hiddify','Hiddify'],['NekoBox','NekoBox']
+]);
+const updateActions=['Спрашивать','Заменять','Сохранять мои правки','Создавать обновлённую копию'];
+function subscriptionPeriod(g){
+  if(g.minutes==null||g.minutes==='')return 'Общий интервал';
+  const n=Number(g.minutes);
+  return refreshIntervals[refreshMinutes.indexOf(n)]||('Раз в '+n+' мин');
+}
+
+function refreshSampleSubscription(group,action=group.updateAction||updateActions[0]){
+  if(!group.servers.some(s=>s.name==='Лондон'))group.servers.push({name:'Лондон',protocol:'VLESS'});
+  if(!group.provided)return;
+  const incoming=[
+    {name:'mail.office.example',target:'VPN',kind:'Домен',src:'Подписка',enabled:true},
+    {name:'docs.office.example',target:'VPN',kind:'Домен',src:'Подписка',enabled:true}
+  ];
+  if(!group.edited||action===updateActions[1]){
+    group.provided=incoming;group.edited=false;delete group.pending;
+  }else if(action===updateActions[0])group.pending=true;
+  else{
+    if(action===updateActions[3])group.copy=incoming;
+    delete group.pending;
+  }
+}

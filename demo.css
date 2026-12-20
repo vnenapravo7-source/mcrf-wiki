@@ -538,7 +538,20 @@ dialog>button{background:var(--bg);flex:none}
 .play-frame .phone-shot .handset .embedded-editor .sheet-inside .sim-app{grid-template-rows:minmax(0,1fr);--bg:var(--sheet);--fg:var(--ink);--surface:var(--tile);--accent:var(--active);--alt:var(--active);--muted:var(--dim);--line:var(--button);border-radius:var(--radius-ui);color-scheme:inherit}
 .play-frame .handset .sheet-inside .sim-body :is(input,select){background:var(--button);color:var(--ink);border-color:var(--line);color-scheme:inherit}
 .play-frame .handset .sheet-inside .sim-title{font-size:5cqw;justify-content:start;padding:2cqw 0 3cqw}
+.play-frame .handset .sheet-inside .sim-body label :is(input,select){display:block;margin:7px 0 2px;outline-offset:0}
 .play-frame .handset .sheet-inside .sim-body label{margin-block:1.6cqw}
 .play-frame .handset .sheet-inside .sim-body button{justify-content:flex-start;background:var(--button);padding:3cqw 4cqw;border-radius:3cqw}
 .play-frame .handset .sheet-inside .sim-body button.hinted{background:var(--active);color:var(--bg1)}
 .play-frame .handset .sheet-inside .sim-body button[aria-pressed]::after{margin-left:auto}
+
+.handset .connection-editor{padding:3cqw 4cqw 0;max-height:91%;gap:3.5cqw;overscroll-behavior:contain}
+.handset .connection-editor .popup-foot strong{margin-right:auto;overflow-wrap:anywhere}
+.handset .connection-editor :is(.edit-section,.edit-fields){display:grid;min-width:0;gap:3cqw}
+.handset .connection-editor .edit-section{padding:3.5cqw;background:var(--tile);border-radius:var(--radius-ui)}
+.handset .connection-editor .edit-section strong{color:var(--active);font-size:4.2cqw}
+.handset .connection-editor :is(input,select){min-width:0;width:100%}
+.handset .connection-editor [hidden]{display:none}
+.handset .connection-editor .popup-foot:last-child{position:sticky;bottom:0;background:var(--sheet);padding:2cqw 0 4cqw;z-index:1}
+.handset .connection-editor .popup-foot:last-child button{padding-inline:2.5cqw}
+.handset .connection-editor .save-profile{background:var(--active);color:var(--bg1)}
+.handset .connection-editor .invalid-list:empty{display:none}

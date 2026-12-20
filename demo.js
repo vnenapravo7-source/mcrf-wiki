@@ -635,7 +635,7 @@ const related={
 // The practice state lives only in this page. Never fetch user-entered addresses.
 function trialState(){
   return {groups:[{name:'Работа',source:'Подписка',agent:'MCRF',hwid:false,interval:'Вручную',
-    url:'https://example.invalid/work',servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
+    url:'https://example.invalid/work',provided:[{name:'mail.office.example',target:'VPN',kind:'Домен',src:'Подписка',enabled:true}],servers:[{name:'Берлин',protocol:'VLESS'},{name:'Стокгольм',protocol:'Trojan'}]}],
     groupNames:[...baseRouteGroups],groupData:new Map(),rules:[{name:'youtube.com',target:'VPN'}],modules:['Sing-box','Xray','Пакет БС'],connected:false,settings:{primaryEngine:'Sing-box'},events:[],server:null};
 }
 const trials=[trialState(),trialState()];
@@ -650,7 +650,10 @@ function syncPhoneMix(){
 function previewGroup(state){
   const active=activeTimers(state);
   routingExamples.device({primaryEngine:state.settings.primaryEngine,current:state.server?.name,servers:state.groups.flatMap(g=>g.servers)});
-  routingExamples.preview([...active,...state.rules.filter(r=>!r.expires)],state.settings);
+  const current=state.groups.find(g=>g.servers.includes(state.server));
+  const own=current?.policy==='Правила этой подписки'||(current?.policy!=='Правила MCRF'&&state.server?.policy==='Правила сервера');
+  const received=own&&current?.provided&&!state.settings.mixGroup?current.provided:null;
+  routingExamples.preview(received||[...active,...state.rules.filter(r=>!r.expires)],state.settings);
 }
 function showRoutePreview(state){
   previewGroup(state);
@@ -701,7 +704,7 @@ function practice(ui,id,q){
   function choice(label,items,value,changed){
     const wrap=create('label','',label),input=create('select');
     items.forEach(item=>input.add(new Option(item,item)));
-    input.value=value;input.onchange=()=>changed(input.value);wrap.append(input);body.append(wrap);
+    input.value=value;input.onchange=()=>changed(input.value);wrap.append(input);body.append(wrap);return input;
   }
   function toggle(label,store=state.settings,key=label){
     const b=button(label,()=>{store[key]=!store[key];sync();event(label+(store[key]?' · вкл':' · выкл'))});
@@ -710,7 +713,7 @@ function practice(ui,id,q){
   }
   function jump(name){button(name,()=>open(name),name===start)}
   function open(page,arg,replace=false){
-    if(ui.navigate&&['Серверы','Настройки','Журнал','DNS','Оформление'].includes(page)&&history.length){
+    if(ui.navigate&&['Серверы','Настройки','Журнал','DNS','Оформление'].includes(page)){
       ui.navigate(page);return;
     }
     if(replace)history.pop();
@@ -839,19 +842,62 @@ function practice(ui,id,q){
         address.setCustomValidity('Используйте https://example.invalid/demo');address.reportValidity();return false;
       };
       address.oninput=()=>address.setCustomValidity('');
-      choice('Обновление',['Вручную','Ежедневно'],arg.interval,v=>draft.interval=v);
-      choice('User-Agent',['MCRF','Другой клиент'],arg.agent,v=>draft.agent=v);
+      const custom='Свой User-Agent', presets=[...clientHeaders.keys()];
+      const agent=clientHeaders.has(arg.agent)||arg.agent===custom?arg.agent:presets[0];
+      const profile=choice('User-Agent',[...presets,custom],agent,v=>{
+        header.setCustomValidity('');
+        if(v===custom){header.focus();header.select()}
+        else header.value=clientHeaders.get(v);
+      });
+      const header=field('Строка клиента',clientHeaders.get(agent)??arg.customAgent??'');
+      header.maxLength=512;
+      header.oninput=()=>{
+        header.setCustomValidity('');
+        profile.value=presets.find(key=>clientHeaders.get(key)===header.value)??custom;
+      };
       toggle('Разрешить отдавать HWID',draft,'hwid');
-      choice('Группа правил',['По настройкам подключения','Правила MCRF','Правила этой подписки'],arg.policy||'По настройкам подключения',v=>draft.policy=v);
+      const intervalOptions=['Общий интервал',...refreshIntervals,'Свой интервал'];
+      const period=subscriptionPeriod(arg);
+      const schedule=choice('Обновление',intervalOptions,intervalOptions.includes(period)?period:'Свой интервал',v=>{
+        if(v!=='Свой интервал')minutes.value=v==='Общий интервал'?'':refreshMinutes[refreshIntervals.indexOf(v)];
+        minutes.parentElement.hidden=v!=='Свой интервал';
+        minutes.setCustomValidity('');
+      });
+      const minutes=field('Обновление, минут',arg.minutes??'');
+      minutes.type='number';minutes.min=0;minutes.step=1;minutes.placeholder='0 или от 30 минут';
+      minutes.parentElement.hidden=schedule.value!=='Свой интервал';
+      minutes.oninput=()=>minutes.setCustomValidity('');
+      const policies=['По настройкам подключения','Правила MCRF'];
+      if(arg.provided)policies.push('Правила этой подписки');
+      choice('Группа правил',policies,arg.policy||policies[0],v=>draft.policy=v);
+      if(arg.provided){
+        choice('При обновлении правил с моими правками',updateActions,arg.updateAction||updateActions[0],v=>draft.updateAction=v);
+        button('Полученные правила',()=>open('Правила подписки',arg));
+      }
       button('Сохранить',()=>{
         if(!check())return;
+        if(!/^[\x20-\x7E]{1,512}$/.test(header.value)){
+          header.setCustomValidity('Введите от 1 до 512 печатных символов ASCII.');
+          header.reportValidity();return;
+        }
+        draft.agent=profile.value;
+        draft.customAgent=profile.value===custom?header.value:'';
+        const n=Number(minutes.value);
+        if(schedule.value==='Свой интервал'&&(!minutes.value||!Number.isSafeInteger(n)||n!==0&&n<30)){
+          minutes.setCustomValidity('Укажите 0 для ручного обновления или целое число от 30 минут.');
+          minutes.reportValidity();return;
+        }
+        draft.minutes=minutes.value===''?null:n;
+        draft.interval=subscriptionPeriod(draft);
         Object.assign(arg,draft,{name:name.value.trim()||arg.name,url:address.value});
         event('Сохранена подписка '+arg.name);open('Серверы',null,true)
       },true);
       button('Обновить подписку',()=>{
         if(!check())return;
-        if(!arg.servers.some(s=>s.name==='Лондон'))arg.servers.push({name:'Лондон',protocol:'VLESS'});
-        event('Обновлена подписка '+arg.name);open('Серверы',null,true)
+        refreshSampleSubscription(arg);
+        event('Обновлена подписка '+arg.name);
+        if(arg.pending||arg.copy)open('Правила подписки',arg,true);
+        else open('Серверы',null,true)
       });
       button('Проверить пинг',()=>open('Проверка',arg));
       button('Смоделировать App not supported',()=>open('App not supported',arg));
@@ -931,8 +977,51 @@ function practice(ui,id,q){
       button('Проверить на схеме',()=>showRoutePreview(state));
       jump('Маршруты');
     }else if(page==='Полученные правила'){
-      note('Выберите подписку, чтобы изменить источник правил.');
-      state.groups.filter(g=>g.source==='Подписка').forEach(g=>button(g.name,()=>open('Подписка',g),true));
+      const providers=state.groups.filter(g=>g.source==='Подписка'&&g.provided);
+      if(!providers.length)note('Нет подписок с правилами.');
+      providers.forEach(g=>button('Подписка · '+g.name,()=>open('Правила подписки',g),true));
+    }else if(page==='Правила подписки'){
+      if(!arg?.provided||!state.groups.includes(arg)){note('Подписка недоступна.');return}
+      button('Общие настройки правил',()=>open('Подписка',arg));
+      if(arg.pending){
+        note('Провайдер обновил правила. В вашей версии есть правки.');
+        for(const action of updateActions.slice(1))button(action,()=>{
+          refreshSampleSubscription(arg,action);open(page,arg,true);
+        });
+      }
+      if(arg.copy){
+        note('Обновлённая копия · '+arg.copy.map(r=>r.name).join(', '));
+        button('Применить копию',()=>{arg.provided=arg.copy;delete arg.copy;arg.edited=false;open(page,arg,true)});
+        button('Удалить копию',()=>{delete arg.copy;open(page,arg,true)});
+      }
+      for(const rule of arg.provided){
+        const row=create('div','sim-server');
+        row.append(action(rule.name+' · '+rule.target,()=>open('Условие подписки',{arg,rule})));
+        const copy=action(rule.enabled?'Вкл':'Выкл',()=>{rule.enabled=!rule.enabled;arg.edited=true;open(page,arg,true)});
+        copy.setAttribute('aria-pressed',rule.enabled);row.append(copy);body.append(row);
+      }
+      button('Добавить правило',()=>open('Условие подписки',{arg}));
+      button('Проверить на схеме',()=>{
+        routingExamples.preview(arg.provided,{...state.settings,mixGroup:false});
+        location.hash='routes';
+      });
+    }else if(page==='Условие подписки'){
+      const group=arg.arg,rule=arg.rule;
+      const input=field('Домен',rule?.name||'example.org');
+      let target=rule?.target||'VPN';
+      choice('Действие',['VPN','Напрямую','Блок'],target,v=>target=v);
+      input.oninput=()=>input.setCustomValidity('');
+      const finish=()=>{group.edited=true;history.pop();open('Правила подписки',group,true)};
+      button('Сохранить',()=>{
+        const name=input.value.toLowerCase().trim();
+        if(!/^[a-zа-яё0-9-]+(?:[.][a-zа-яё0-9-]+)+$/i.test(name)){
+          input.setCustomValidity('Введите домен без схемы и пути.');input.reportValidity();return;
+        }
+        if(rule)Object.assign(rule,{name,target});
+        else group.provided.push({name,kind:'Домен',target,src:'Подписка',enabled:true});
+        finish();
+      },true);
+      if(rule)button('Удалить правило',()=>{group.provided.splice(group.provided.indexOf(rule),1);finish()});
     }else if(page==='Правило'){
       let kind=arg?.kind||'Домен';
       choice('Тип условия',['Домен','IP / CIDR','Приложение'],kind,v=>{
@@ -1227,6 +1316,7 @@ document.getElementById('mixPhone').onclick=()=>{openMixInPhone=true;location.ha
 function realScreens(host,buttons,caption){
   const names={
     'sub-1':'Серверы','sub-2':'Подписки',logs:'Логи','add-link':'Добавить ссылку',panelmenu:'Боковая панель',
+    'import-choices':'Способы добавления',manual:'Ввести вручную','import-file':'Импорт из файла',
     eye:'Глазик',assistant:'Помощник','guard-report':'Guard','web-hint':'Сайты и DNS','lock-hint':'Блокировка экрана',
     'vpn-start':'Соединение','vpn-controls':'Настройки VPN','vpn-tun':'Режим VPN',auto:'Авто',bs:'Белые списки',
     tgws:'Telegram WS',pattern:'Название сервера',patterns:'Шаблоны','classic-pattern':'Шаблоны Classic',vk:'VK TURN','vk-calls':'Звонки VK','vk-streams':'Потоки VK','turn-speed':'Потоки TURN','turn-more':'Параметры TURN',
