@@ -394,3 +394,39 @@ dialog>button{background:var(--bg);flex:none}
 .handset .assign-apps button[aria-pressed=true]::after{content:'✓';background:var(--active);color:var(--bg1);text-align:center}
 .handset .assign-apps button:last-child{position:sticky;bottom:0;background:var(--tile)}
 .handset .live-area{z-index:auto}
+
+.handset .phone-popup:is(.rule-sheet,.auto-sheet){max-height:91%;gap:2.5cqw;font-size:3.85cqw}
+.handset .choice-sheet{width:77%;padding:3cqw;gap:1cqw}
+.handset .choice-sheet button{justify-content:start;padding:3.5cqw}
+.handset .choice-sheet button[aria-pressed=true],.handset .phone-modes [aria-pressed=true],.handset .phone-app-list [aria-pressed=true]{background:var(--button);color:var(--active)}
+.handset .native-option,.handset .mobile-switch{display:flex;justify-content:space-between;align-items:center;gap:3cqw;text-align:left;width:100%;padding:2cqw 0}
+.handset .native-option select{width:47%;border:0;border-bottom:1px solid var(--dim);border-radius:0;background:transparent;padding:2cqw 0}
+.handset .native-option option{background:var(--sheet);color:var(--ink)}
+.handset .mobile-switch:after{content:'';flex:none;width:11cqw;height:6.4cqw;border-radius:4cqw;background:radial-gradient(circle at 3.2cqw 50%,var(--ink) 2.45cqw,transparent 2.6cqw),var(--button)}
+.handset .mobile-switch[aria-pressed=true]:after{background:radial-gradient(circle at 7.8cqw 50%,var(--active) 2.65cqw,transparent 2.8cqw),var(--button)}
+.handset .sheet-button,.handset .phone-advanced{background:var(--button);padding:3cqw;border-radius:3cqw}
+.handset .auto-sheet .finish{position:sticky;bottom:0;justify-self:end;background:var(--active);color:var(--bg1)}
+.handset .phone-modes,.handset .phone-app-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1cqw}
+.handset .phone-modes button{flex-direction:column}
+.handset .rule-sheet .popup-foot>*{flex:1}
+.handset .rule-sheet .phone-advanced label{display:block;margin-top:3cqw}
+.handset .rule-sheet .phone-advanced summary{cursor:pointer;font-size:inherit;color:var(--ink)}
+.handset .rule-sheet .invalid-list:empty{display:none}
+.handset .phone-condition textarea{margin-top:1cqw}
+.handset .rule-sheet .phone-app-list{max-height:55cqw;overflow:auto}
+.handset .rule-sheet .phone-app-list button{border:1px solid var(--button)}
+.handset .rule-sheet .phone-app-list button[aria-pressed=true]{border-color:var(--active)}
+
+.handset .rule-sheet .popup-foot select{font-size:3.3cqw;padding-inline:1.5cqw}
+
+.handset .phone-week,.handset small.phone-scale{display:flex;align-items:center;justify-content:space-between}
+.handset .phone-week button{width:12cqw;min-height:14cqw}
+.handset .phone-week button[aria-pressed=true]{color:var(--bg1);background:var(--active)}
+.handset .phone-agenda{display:grid;gap:2cqw;min-height:22cqw}
+.handset .phone-agenda button{display:grid;text-align:left;justify-content:stretch;gap:2cqw;font-size:3.7cqw;padding:1cqw 0}
+.handset .phone-axis{height:2.6cqw;background:var(--button);border-radius:1.3cqw;position:relative;overflow:hidden}
+.handset .phone-axis i{position:absolute;height:100%;background:var(--active)}
+.handset .phone-scale{padding-top:2cqw;border-top:1px solid var(--dim)}
+.handset .profile-fields{display:grid;gap:2cqw;padding:3cqw;background:var(--button);border-radius:var(--radius-ui)}
+.handset .profile-fields label{min-width:0;flex:1}
+.handset .profile-fields .popup-foot{justify-content:space-evenly}

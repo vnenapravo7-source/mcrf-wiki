@@ -1283,7 +1283,6 @@ function realScreens(host,buttons,caption){
   route('domain','rule',135,559,83,36);
   for(const from of ['vpn-start','routes','rule','domain','dns','updates','expert-top','vk','warp','schedule','behavior','modules','panel','auto'])route(from,'settings',28,51,39,39);
   const state=trials[0],settings=state.settings;
-  const draft=state.phoneDraft??={};
   function showSettings(page,arg){
     const from=current;back.disabled=false;
     const sheet=create('div','phone-shot sheet-phone');
@@ -1294,23 +1293,11 @@ function realScreens(host,buttons,caption){
   }
   function bindPhone(phone,file){
     const menu=(label,x,y,w,h,fn)=>phone.append(marker(label,x,y+24,w,h,fn,'real-point live-area'));
-    const field=(label,key,x,y,w,h,multi=false)=>{
-      const el=create(multi?'textarea':'input','live-input');
-      el.setAttribute('aria-label',label);el.placeholder=label;el.autocomplete='off';el.spellcheck=false;
-      el.maxLength=multi?750:50;el.value=draft[key]||'';
-      el.oninput=()=>draft[key]=el.value;
-      Object.assign(el.style,{left:x/270*100+'%',top:y/618*100+'%',width:w/270*100+'%',height:h/618*100+'%'});
-      phone.append(el);return el;
-    };
-    const exits=['VPN','Напрямую','Блок'],rest='Остальной трафик';
     const visit=to=>()=>go(to);
     const label=(title,x,y,w,h,value,fn)=>{
       menu(title,x,y,w,h,fn);
       if(value){const b=phone.lastChild;b.classList.add('live-value');b.textContent=value}
     };
-    if(file==='fallback')exits.forEach((v,i)=>menu(v,188,423+i*36,137,34,()=>{
-      settings[rest]=v;routingExamples.setFallback(v);go('routes',false);
-    }));
     if(file==='warp-list')['Авто','WireGuard','AmneziaWG'].forEach((v,i)=>menu(v,156,126+i*41,159,38,()=>{
       settings['Протокол']=v;go('warp',false);
     }));
@@ -1318,56 +1305,9 @@ function realScreens(host,buttons,caption){
       label('Протокол',186,78,98,25,settings['Протокол'],visit('warp-list'));
       menu('Создать WARP / найти выход',136,270,205,34,()=>showSettings('WARP'));
     }
-    if(file==='schedule'){
-      for(const key of ['day','from','to','scheduleName'])delete draft[key];
-      if(settings['Время'])label('Профиль расписания',134,164,215,22,(settings['Название профиля']||settings['Дни']||'Ср')+' · '+settings['Время'],visit('times'));
-      menu('Маршруты',55,29,79,31,visit('routes'));
-      menu('Добавить профиль',135,200,224,35,visit('times'));
-    }
-    if(file==='times'){
-      const interval=(settings['Время']==='Весь день'?'00:00–00:00':settings['Время']||'09:00–18:00').split('–');
-      draft.scheduleName??=settings['Название профиля']||'';draft.from??=interval[0];draft.to??=interval[1];
-      field('Название профиля','scheduleName',37,171,196,34);
-      for(const [k,x,t] of [['from',46,'09:00'],['to',139,'18:00']]){
-        draft[k]??=t;
-        field(k==='from'?'С':'До',k,x,404,85,34).type='time';
-      }
-      menu('Отмена',140,516,55,34,()=>{
-        for(const key of ['day','from','to','scheduleName'])delete draft[key];
-        go('schedule');
-      });
-      menu('Сохранить',210,516,69,34,()=>{
-        if(!draft.from||!draft.to){caption.textContent='Укажите начало и конец интервала';return}
-        settings['Время']=draft.from+'–'+draft.to;
-        settings['Название профиля']=draft.scheduleName;
-        settings['Дни']=draft.day||settings['Дни']||'Ср';
-        go('routes',false);caption.textContent=(settings['Название профиля']||settings['Дни']||'Ср')+' · '+settings['Время'];
-      });
-    }
-    if(file==='rule-exits')exits.forEach((v,i)=>menu(v,100,506+i*37,138,33,()=>{draft.target=v;go('domain',false)}));
-    if(file==='rule'||file==='domain'){
-      const expanded=file==='domain',y=expanded?463:417;
-      field('Название маршрута','name',28,expanded?144:187,214,34);
-      menu('Приложения',135,expanded?218:262,72,41,()=>showSettings('Приложения'));
-      menu('Свой список',208,expanded?218:262,65,41,visit('domain'));
-      if(expanded)field('example.org\n192.0.2.0/24','list',28,277,214,54,true);
-      label('Выход маршрута',79,y,100,39,draft.target==='VPN'?'':draft.target,visit('rule-exits'));
-      menu('Отмена',140,y+62,54,33,visit('routes'));
-      menu('Сохранить',210,y+62,67,33,()=>{
-        const keys=[...new Set((draft.list||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean))];
-        if(!expanded||!keys.length){go('domain');caption.textContent='Укажите домен или IPv4 в своём списке';return}
-        const ipv4=k=>/^\d{1,3}(?:\.\d{1,3}){3}(?:\/(?:[0-9]|[12]\d|3[0-2]))?$/.test(k)&&k.split('/')[0].split('.').every(n=>+n<256);
-        if(keys.some(k=>!ipv4(k)&&(!/^[a-zа-яё0-9-]+(?:\.[a-zа-яё0-9-]+)*$/i.test(k)||/^[\d.]+$/.test(k)))){
-          caption.textContent='Введите домен без https:// или сеть IPv4, по одному на строке';return;
-        }
-        state.rules.unshift(...keys.map(name=>({name,title:draft.name,kind:ipv4(name)?'IP / CIDR':'Домен',target:draft.target||'VPN',exitNode:draft.server&&draft.server!=='Текущий сервер'?draft.server:'',separate:!!settings['Отдельный DNS маршрута']})));
-        go('routes',false);caption.textContent=(draft.name||keys[0])+' · '+keys.length+' → '+(draft.target||'VPN');
-      });
-    }
-
-    phoneControls({phone,file,state,draft,go,showSettings,caption,menu});
-    phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,names,variants});
-    if(['route-layout','schedule','warp'].includes(file))
+    phoneControls({phone,file,state,go,showSettings,caption,menu});
+    phoneWorkspace({phone,file,state,go,showSettings,caption,menu,names,variants});
+    if(file==='warp')
       menu('Журнал',182,604,39,28,()=>go('logs'));
   }
   const bsSwitch=[[218,115,'Автоопределение БС',false]];
@@ -1377,19 +1317,14 @@ function realScreens(host,buttons,caption){
     'vpn-tun':[[218,174,'Совместимость IPv4',false],[228,327,'IPv6 в VPN',true],[218,467,'Локальные сети напрямую',false]],
     behavior:[[228,124,'Предупреждение RuApp',true],[228,246,'Восстанавливать подключение',true],[228,372,'Смена сети',true],[228,486,'Проверять туннель после пробуждения',true]],
     notification:[[228,406,'Счётчики в уведомлении',true]],
-    auto:[[238,134,'Автовыбор',true],[225,300,'Автоопределение БС',false]],
     dns:[[217,222,'Отправлять DNS через прокси',false]],
     warp:[[228,229,'Расширенный подбор сразу',true]],
-    schedule:[[218,364,'Применять автоматически',false]],
     'vk-streams':[[218,423,'Автопауза БС на любом Wi-Fi',false],[218,464,'Автопауза в доверенных сетях',false]],
     'turn-more':[[218,498,'Автопауза БС на любом Wi-Fi',false],[218,540,'Автопауза в доверенных сетях',false]],
     'side-off':[[230,314,'Единый экран подключения',true]],
     side:[[225,315,'Единый экран подключения',true]],
     panel:[[218,370,'Закрепить боковую панель',false],[232,406,'Показывать VPN',true],[232,442,'Показывать БС',true],[232,478,'Показывать группу маршрутов',true],[232,514,'Показывать Авто',true],[232,550,'Показывать помощника',true]],
     'font-display':[[217,173,'Случайное оформление',false],[217,285,'Анимация запуска',false],[217,445,'Glitch интерфейса',false],[217,553,'Glitch дисплея',false]],
-    times:[[204,349,'Только в выбранной сети',false]],
-    domain:[[214,386,'Отдельный DNS маршрута',false]],
-    rule:[[214,343,'Отдельный DNS маршрута',false]]
   };
   let current;
   const frame=create('div','play-frame'),back=action('Назад',()=>{
@@ -1422,7 +1357,7 @@ function realScreens(host,buttons,caption){
     const body=frame.querySelector('.handset-routes');
     if(row&&body)body.scrollTop=row.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight*.42;
   }
-  more.append(action('8 примеров маршрутов',loadMix));host.replaceChildren(frame,links,more);
+  more.append(action('Общая схема маршрутов',loadMix));host.replaceChildren(frame,links,more);
   function go(file,push=true){
     if(!names[file])return;
     caption.textContent=names[file];
@@ -1433,8 +1368,7 @@ function realScreens(host,buttons,caption){
     current=file;back.disabled=!history.length;
     const phone=create('div','phone-shot');
     if(['eye','assistant','guard-report','web-hint','lock-hint','backup-screen'].includes(file))phone.classList.add('samsung-full');
-    if(file==='routes')for(const key of ['day','from','to','scheduleName'])delete draft[key];
-    if(handset({phone,file,state,draft,go,showSettings,caption,variants,loadMix,showRoutePreview})){
+    if(handset({phone,file,state,go,showSettings,caption,variants,loadMix,showRoutePreview})){
       phone.classList.add('interactive-phone');
       frame.replaceChildren(phone);back.disabled=false;return;
     }
@@ -1468,7 +1402,7 @@ function realScreens(host,buttons,caption){
     caption.textContent=names[file];
     for(const [x,y,label,initial] of switches[file]||[]){
       const button=marker(label,x,y,34,21,()=>{
-        settings[label]=!(settings[label]??initial);sync();if(file==='times')go(file,false);
+        settings[label]=!(settings[label]??initial);sync();
       },'real-toggle');
       function sync(){
         const enabled=settings[label]??initial;

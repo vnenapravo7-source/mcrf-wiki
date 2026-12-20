@@ -7,8 +7,9 @@ function handsetStyle(node,cfg){
   const name=cfg['Шрифт интерфейса'];
   node.style.setProperty('--ui-face',fonts[name]||name||'Inter');
 }
-function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMix,showRoutePreview}){
-  if(!['sub-1','sub-2','settings','panelmenu','add-link','logs','routes'].includes(file))return false;
+function handset({phone,file,state,go,showSettings,caption,variants,loadMix,showRoutePreview}){
+  const routePages=['times','schedule','routes','groups','fallback','rule','domain','rule-exits','route-layout'];
+  if(!routePages.includes(file)&&!['auto','sub-1','sub-2','settings','panelmenu','add-link','logs'].includes(file))return false;
   const cfg=state.settings;
   const surface=create('div','handset');
   handsetStyle(surface,cfg);phone.append(surface);
@@ -50,7 +51,10 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     const fog=create('div','glass');
     const card=create('div','phone-popup '+id);card.setAttribute('role','dialog');
     fog.onclick=e=>{if(e.target===fog)close()};
-    const close=()=>{fog.remove();if(['sub-2','add-link'].includes(file)&&!surface.querySelector('.glass'))go('sub-1')};
+    const under=[...surface.children].filter(child=>!child.inert);
+    for(const child of under)child.inert=true;
+    card.setAttribute('aria-modal','true');
+    const close=()=>{fog.remove();for(const child of under)child.inert=false;if(['sub-2','add-link'].includes(file)&&!surface.querySelector('.glass'))go('sub-1')};
     fog.append(card);surface.append(fog);return {card,close};
   };
   function popup(title,items){
@@ -127,7 +131,7 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
   const nav=create('nav','native-nav');
   function navigation(){
     for(const name of navOrder){
-      const on=routes[name]===file||name==='Настройки'&&file==='panelmenu';
+      const on=routes[name]===file||name==='Настройки'&&['panelmenu','auto'].includes(file)||name==='Маршруты'&&routePages.includes(file);
       const b=btn(nav,name,on?name:'',open(routes[name]),({VPN:'mark','Логи':'log','Настройки':'tune','Маршруты':'route'})[name]);
       b.setAttribute('aria-pressed',on);
     }
@@ -259,6 +263,284 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     search.oninput=paint;paint();
     surface.append(search,list);
   }
+  function choice(parent,key,items,value,change){
+    const select=create('select');select.setAttribute('aria-label',key);
+    for(const v of new Set(items))select.add(new Option(v,v));
+    if(items.includes(value))select.value=value;
+    select.onchange=()=>change(select.value);
+    parent.append(select);return select;
+  }
+  function toggle(parent,key,value,change){
+    const b=btn(parent,key,key,()=>{
+      value=!value;b.setAttribute('aria-pressed',value);change(value);
+    },null,'mobile-switch');
+    b.setAttribute('aria-pressed',value);return b;
+  }
+  function routeMenu(mode){
+    const {card,close}=modal('choice-sheet');
+    const groups=mode==='groups',key=groups?'Группа маршрутов':'Остальной трафик';
+    const current=cfg[key]||'VPN';
+    card.append(create('small','',key));
+    for(const name of groups?state.groupNames:['VPN','Напрямую','Блок']){
+      const b=btn(card,name,name==='VPN'&&!groups?'VPN / прокси':name,()=>{
+        if(groups)switchRouteGroup(state,name);else cfg[key]=name;
+        close();go('routes',false);
+      },null,'live-area');b.setAttribute('aria-pressed',name===current);
+    }
+    btn(card,'Отмена','Отмена',close);
+  }
+  function autoPanel(){
+    const {card}=modal('auto-sheet');
+    card.append(create('strong','','Авто'));
+    const flag=(key,initial)=>toggle(card,key,cfg[key]??initial,v=>cfg[key]=v);
+    function options(key,values,defaultValue){
+      const row=create('label','native-option',key);
+      choice(row,key,values,cfg[key]||defaultValue,v=>cfg[key]=v);
+      card.append(row);
+    }
+    flag('Автовыбор',true);
+    options('Интервал автовыбора',['1 мин','5 мин','10 мин']);
+    options('Тип выбора',['Самый быстрый','Последовательно выбранные']);
+    options('Отклонение',['0 мс','25 мс','50 мс','100 мс','200 мс'],'50 мс');
+    flag('Автоопределение БС',false);
+    options('Интервал проверки сети',['1 мин','5 мин','10 мин']);
+    card.append(create('span','','Метод определения БС'));
+    flag('По протоколам',true);flag('Избранные серверы',false);flag('Символы в названии',false);
+    btn(card,'Все настройки БС','Все настройки БС',open('bs'),null,'sheet-button live-area');
+    btn(card,'Готово','Готово',()=>go('sub-1',false),null,'finish sheet-button live-area');
+  }
+  function anubisPanel(){
+    const {card,close}=modal('auto-sheet');
+    card.append(create('strong','','Anubis'),create('small','','Включать VPN при открытии приложения'));
+    const key='Оставлять VPN после выхода из приложения';
+    toggle(card,key,cfg[key]||false,v=>cfg[key]=v);
+    for(const app of routeValues('Приложение'))toggle(card,app,!!cfg['Anubis '+app],v=>{
+      cfg['Anubis '+app]=v;
+      for(const r of state.rules.filter(r=>r.kind==='Приложение'?r.name===app:r.onlyApp===app)){
+        r.anubis=v?app:'';if(r.sample!=null)cfg.previewSample=r.sample;
+      }
+    });
+    btn(card,'Готово','Готово',()=>{close();render()},null,'finish sheet-button live-area');
+  }
+  function ruleDialog(rule){
+    const {card,close}=modal('rule-sheet');
+    const model={target:'VPN',enabled:true,src:'MCRF',net:'Любая',...rule};
+    const field=(parent,key,value,type='text')=>{
+      const el=create('input');el.type=type;el.value=value||'';el.setAttribute('aria-label',key);parent.append(el);return el;
+    };
+    card.append(create('strong','',rule?'Изменить маршрут':'Новый маршрут'),create('small','','Название маршрута'));
+    const title=field(card,'Название маршрута',model.title||rule?.name||'Новый маршрут');
+    const modes=create('div','phone-modes'),panel=create('div','phone-condition');
+    card.append(modes,panel);
+    let kind=rule?.kind==='Приложение'?'Приложения':'Свой список';
+    const selected=new Set(rule&&kind==='Приложения'?[rule.name]:[]);
+    let value=rule&&kind!=='Приложения'?rule.name:'';
+    function condition(next){
+      kind=next;
+      for(const b of modes.children)b.setAttribute('aria-pressed',b.textContent===kind);
+      panel.replaceChildren();
+      if(kind==='Приложения'){
+        const apps=create('div','phone-app-list');panel.append(apps);
+        for(const a of new Set([...selected,...routeValues('Приложение')])){
+          const b=btn(apps,a,a,()=>{
+            if(selected.has(a))selected.delete(a);else selected.add(a);
+            b.setAttribute('aria-pressed',selected.has(a));
+          });
+          b.setAttribute('aria-pressed',selected.has(a));
+        }
+      }else{
+        const list=create('textarea');
+        list.placeholder='example.org\n192.0.2.0/24';list.value=value;list.setAttribute('aria-label','Домены и IP');
+        list.oninput=()=>value=list.value;
+        const pick=choice(panel,'Добавить адрес',['＋ Домен или IP',...routeValues('Домен'),...routeValues('IP / CIDR')],'',v=>{
+          if(pick.selectedIndex===0)return;
+          value=list.value=[...new Set([...value.split(/[\s,]+/),v].filter(Boolean))].join('\n');pick.selectedIndex=0;
+        });
+        panel.append(list);
+      }
+    }
+    for(const [name,id] of [['Приложения','layers'],['Свой список','pen']])btn(modes,name,name,()=>condition(name),id,'live-area');
+    condition(kind);
+    toggle(card,'Отдельный DNS маршрута',!!model.separate,v=>{model.separate=v;dns.hidden=!v});
+    const dns=choice(card,'DNS маршрута',['По умолчанию','Cloudflare','Google'],model.dns,v=>model.dns=v);
+    dns.hidden=!model.separate;
+    card.append(create('span','','Выход маршрута'));
+    const outputs=create('div','popup-foot');card.append(outputs);
+    const target=btn(outputs,'Выход маршрута',model.target==='VPN'?'VPN / прокси':model.target,exitMenu,null,'live-area sheet-button');
+    const nodes=['Текущий сервер',...servers.map(s=>s.name),'Берлин','Вена','Осло','Стокгольм','Рига','Варшава'];
+    const node=choice(outputs,'Текущий сервер',nodes,model.exitNode,v=>model.exitNode=v===nodes[0]?'':v);
+    node.disabled=model.target!=='VPN';
+    function exitMenu(){
+      const menu=modal('choice-sheet');
+      for(const v of ['VPN','Напрямую','Блок']){
+        const b=btn(menu.card,v,v==='VPN'?'VPN / прокси':v,()=>{
+          model.target=v;target.textContent=b.textContent;node.disabled=v!=='VPN';menu.close();
+        },null,'live-area');b.setAttribute('aria-pressed',model.target===v);
+      }
+    }
+    const extra=create('details','phone-advanced');extra.append(create('summary','','Условия и расписание'));card.append(extra);
+    const select=(label,key,opts,blank)=>{
+      const row=create('label','',label);extra.append(row);
+      choice(row,label,opts,model[key]||blank,v=>model[key]=v===blank?'':v);
+    };
+    toggle(extra,'Правило включено',model.enabled,v=>model.enabled=v);
+    select('Источник','src',['MCRF','Подписка','Сервер']);
+    select('Сеть','net',['Любая','Wi-Fi','Мобильная']);
+    select('Ограничить приложением','onlyApp',['Любое',...routeValues('Приложение')],'Любое');
+    select('Дни','days',['Каждый день','Будни','Выходные','Пн','Вт','Ср','Чт','Пт','Сб','Вс'],'Каждый день');
+    for(const [k,name] of [['from','С'],['to','До']]){
+      const row=create('label','',name);extra.append(row);
+      const time=field(row,name,model[k],'time');time.oninput=()=>model[k]=time.value;
+    }
+    select('Сервер входа','entry',['Не выбран',...nodes.slice(1)],'Не выбран');
+    toggle(extra,'Использовать автовыбор',!model.manual,v=>{model.manual=model.manualBS=!v;model.autoNode=model.bs=''});
+    toggle(extra,'Инверсия адресов',!!model.reverse,v=>model.reverse=v);
+    const warning=create('small','invalid-list');
+    const foot=create('div','popup-foot');card.append(warning,foot);
+    if(rule)btn(foot,'Удалить','Удалить',()=>{state.rules=state.rules.filter(r=>r!==rule);go('routes',false)});
+    btn(foot,'Отмена','Отмена',close,null,'live-area sheet-button');
+    btn(foot,'Сохранить','Сохранить',()=>{
+      const apps=kind==='Приложения';
+      const keys=apps?[...selected]:[...new Set(value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean))];
+      const ip=k=>/^\d{1,3}(?:\.\d{1,3}){3}(?:\/(?:[0-9]|[12]\d|3[0-2]))?$/.test(k)&&k.split('/')[0].split('.').every(n=>+n<256);
+      if(!keys.length){warning.textContent=apps?'Выберите приложение':'Добавьте домен или IP';return}
+      if(!apps&&keys.some(k=>!ip(k)&&(!/^[a-zа-яё0-9-]+(?:\.[a-zа-яё0-9-]+)*$/i.test(k)||/^[\d.]+$/.test(k)))){
+        warning.textContent='Укажите домен без https:// или сеть IPv4.';return;
+      }
+      const items=keys.map((name,i)=>{
+        const r={...model,name,title:title.value.trim(),kind:apps?'Приложение':ip(name)?'IP / CIDR':'Домен'};
+        if(apps){r.onlyApp='';r.reverse=false}
+        if(!apps)delete r.bundle;
+        if(i)delete r.sample;
+        if(r.target!=='VPN')for(const k of ['entry','exitNode','rewrite','autoNode','bs'])delete r[k];
+        return r;
+      });
+      if(cfg.mixGroup){
+        let max=Math.max(100,...state.rules.map(r=>r.sample??0));
+        for(const r of items)if(r.sample==null)r.sample=++max;
+        cfg.previewSample=items[0].sample;
+      }
+      state.rules.splice(rule?state.rules.indexOf(rule):0,rule?1:0,...items);
+      close();go('routes',false);
+      say((title.value.trim()||keys[0])+' · '+keys.length+' → '+model.target);
+    },null,'live-area sheet-button');
+    if(!rule&&file==='rule-exits')exitMenu();
+  }
+  function schedulePage(){
+    const body=create('section','handset-routes');surface.append(body);
+    const tabs=create('div','route-row');body.append(tabs);
+    btn(tabs,'Маршруты','Маршруты',open('routes'));
+    btn(tabs,'Расписание','Расписание',()=>body.scrollTo({top:0})).setAttribute('aria-pressed',true);
+    const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const week=create('div','phone-week'),agenda=create('div','phone-agenda');
+    body.append(week,agenda);
+    const activeDay=cfg.previewEnv?.[1]||cfg.dayView||'Ср';
+    const contains=(filter,d)=>filter==='Будни'?d<5:filter==='Выходные'?d>=5:!days.includes(filter)||days[d]===filter;
+    const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+    const profiles=state.rules.filter(r=>r.days||r.from||r.to);
+    function dayView(d){
+      cfg.dayView=days[d];if(cfg.previewEnv)cfg.previewEnv[1]=days[d];
+      for(const [i,b] of [...week.children].entries())b.setAttribute('aria-pressed',i===d);
+      agenda.replaceChildren();
+      const periods=cfg['Применять автоматически']===false?[]:[...profiles];
+      if(cfg['Время']&&!cfg.mixGroup&&cfg['Применять автоматически']!==false){
+        const [from,to]=(cfg['Время']==='Весь день'?'00:00–00:00':cfg['Время']).split('–');
+        periods.unshift({name:cfg['Название профиля']||cfg['Группа маршрутов']||'VPN',from,to,days:cfg['Дни'],profile:true});
+      }
+      for(const row of periods){
+        const a=minutes(row.from||'00:00'),b=minutes(row.to||'24:00'),spans=[];
+        if(contains(row.days,d))spans.push(a===b?[0,1440]:[a,a>b?1440:b]);
+        if(a>b&&b&&contains(row.days,(d+6)%7))spans.push([0,b]);
+        if(!spans.length)continue;
+        const openRow=()=>editTime(row.profile?null:row);
+        const item=btn(agenda,'Расписание · '+row.name,row.name+' · '+(row.from||'00:00')+'–'+(row.to||'24:00'),openRow);
+        const axis=create('span','phone-axis');item.append(axis);
+        for(const [from,to] of spans){
+          const bar=create('i');bar.style.left=from/14.4+'%';bar.style.width=(to-from)/14.4+'%';axis.append(bar);
+        }
+        if(row.enabled===false)item.append(create('small','','Отключено'));
+      }
+      const empty=!agenda.children.length;
+      const scale=create('small','phone-scale');agenda.append(scale);
+      for(const t of ['00:00','06:00','12:00','18:00','24:00'])scale.append(create('span','',t));
+      if(empty)agenda.append(create('small','','На этот день расписаний нет'));
+    }
+    days.forEach((name,d)=>btn(week,name,name,()=>dayView(d)));
+    dayView(Math.max(0,days.indexOf(activeDay)));
+    btn(body,'Добавить профиль','Добавить профиль',()=>editTime(null,true),'plus','sheet-button');
+    const card=create('div','route-box');body.append(card);
+    card.append(create('strong','','Автоприменение профилей'));
+    toggle(card,'Применять автоматически',cfg['Применять автоматически']??true,v=>{cfg['Применять автоматически']=v;dayView(days.indexOf(cfg.dayView))});
+    if(cfg.previewEnv){
+      card.append(create('small','','Сеть для проверки в демо'));
+      choice(card,'Сеть для проверки',['Wi-Fi','Мобильная'],cfg.previewEnv[0],value=>cfg.previewEnv[0]=value);
+    }
+    btn(body,'Проверить правила на схеме','Показать путь',()=>showRoutePreview(state),'route','sheet-button');
+    function editTime(row,fresh=false){
+      const {card,close}=modal('auto-sheet');
+      const mixed=cfg.mixGroup;
+      const available=state.rules.filter(r=>!r.expires);
+      let subject=row|| (mixed?available.find(r=>r.sample===cfg.previewSample)||available[0]:null);
+      card.append(create('strong','',fresh?'Новый профиль':'Расписание'));
+      const name=create('input');name.placeholder='Название профиля';name.setAttribute('aria-label',name.placeholder);
+      name.value=fresh?'':subject?.title||cfg['Название профиля']||'';
+      card.append(name);
+      const fields=create('div','profile-fields');
+      if(mixed&&available.length){
+        const rules=create('select');rules.setAttribute('aria-label','Правило расписания');
+        available.forEach((r,i)=>rules.add(new Option(r.name,String(i))));
+        rules.selectedIndex=available.indexOf(subject);
+        rules.onchange=()=>{subject=available[rules.selectedIndex];name.value=subject.title||'';fill()};
+        card.append(rules);
+      }
+      card.append(fields);
+      let day,net,from,to;
+      function fill(){
+        fields.replaceChildren();
+        const interval=(cfg['Время']==='Весь день'?'00:00–00:00':cfg['Время']||'09:00–18:00').split('–');
+        day=subject?.days||(!subject&&cfg['Дни'])||cfg.dayView||'Ср';
+        net=subject?(subject.net==='Мобильная'?'Мобильная сеть':subject.net==='Wi-Fi'?'Wi-Fi':'Любая сеть'):cfg['Только в выбранной сети']?cfg['Сеть']:'Любая сеть';
+        from=subject?.from||interval[0];to=subject?.to||interval[1];
+        fields.append(create('small','','Ограничить сеть'));
+        choice(fields,'Ограничить сеть',['Любая сеть','Wi-Fi','Дом','Работа','Мобильная сеть'],net,v=>net=v);
+        fields.append(create('small','','День недели'));
+        choice(fields,'День недели',[...days,'Будни','Выходные','Каждый день'],day,v=>day=v);
+        const pair=create('div','popup-foot');fields.append(pair);
+        for(const start of [true,false]){
+          const label=start?'С':'До',entry=create('label','',label);pair.append(entry);
+          const values=Array.from({length:48},(_,i)=>String(i>>1).padStart(2,'0')+(i%2?':30':':00'));
+          const value=start?from:to;
+          if(!values.includes(value))values.push(value);
+          const change=v=>{if(start)from=v;else to=v};
+          const pick=choice(entry,start?'Начало интервала':'Конец интервала',[...values,'Вручную…'],value,v=>{
+            if(v!=='Вручную…'){change(v);return}
+            const input=create('input');input.type='time';input.value=start?from:to;
+            input.setAttribute('aria-label',label);input.oninput=()=>change(input.value);
+            pick.replaceWith(input);input.focus();
+          });
+        }
+      }
+      fill();
+      const foot=create('div','popup-foot');card.append(foot);
+      if(subject||cfg['Время'])btn(foot,'Убрать расписание','Убрать',()=>{
+        if(subject)Object.assign(subject,{from:'',to:'',days:'',net:'Любая'});
+        else for(const k of ['Название профиля','Время','Дни','Сеть','Только в выбранной сети'])delete cfg[k];
+        go('schedule',false);
+      });
+      btn(foot,'Отмена','Отмена',close);
+      btn(foot,'Сохранить','Сохранить',()=>{
+        if(!from||!to){card.append(create('small','','Заполните время начала и окончания'));return}
+        if(subject){
+          Object.assign(subject,{from,to,days:day==='Каждый день'?'':day,net:net==='Любая сеть'?'Любая':net==='Мобильная сеть'?'Мобильная':'Wi-Fi',title:name.value.trim()});
+          cfg.previewSample=subject.sample;
+        }else Object.assign(cfg,{'Время':from+'–'+to,'Дни':day,'Название профиля':name.value.trim(),'Сеть':net,'Только в выбранной сети':net!=='Любая сеть'});
+        cfg.dayView=day==='Будни'?'Пн':day==='Выходные'?'Сб':days.includes(day)?day:'Ср';
+        if(cfg.previewEnv)cfg.previewEnv[1]=cfg.dayView;
+        go('schedule',false);say((name.value.trim()||day)+' · '+from+'–'+to);
+      },null,'live-area sheet-button');
+    }
+    if(file==='times')editTime();
+  }
   function routePage(){
     const body=create('section','handset-routes');surface.append(body);
     const group=cfg['Группа маршрутов']||'VPN';
@@ -280,7 +562,7 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     btn(row,'Маршруты','Маршруты',()=>body.scrollTo({top:0}));
     btn(row,'Расписание','Расписание',open('schedule'),null,'live-area');
     const groups=box('Группа маршрутов'),bar=line(groups);
-    btn(bar,'Группа маршрутов',group,open('groups'),'down','live-area');
+    btn(bar,'Группа маршрутов',group,()=>routeMenu('groups'),'down','live-area');
     for(const add of [true,false]){
       btn(bar,add?'Добавить группу':'Изменить группу','',()=>routeGroupDialog(phone,state,go,add),add?'plus':'pen','live-area');
     }
@@ -300,11 +582,11 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     }
     const pair=line(apps);
     btn(pair,'Подмена ответов для ru-app','Подмена ответов для ru-app',edit('Подмена ответов'),null,'live-area');
-    btn(pair,'Anubis','Anubis',edit('Anubis'),null,'live-area');
+    btn(pair,'Anubis','Anubis',anubisPanel,null,'live-area');
     const rest=line(apps);
     rest.append(create('span','','Остальной трафик'));
     const outlet=cfg['Остальной трафик']||'VPN';
-    btn(rest,'Остальной трафик',outlet==='VPN'?'VPN / прокси':outlet,open('fallback'),'down','live-area');
+    btn(rest,'Остальной трафик',outlet==='VPN'?'VPN / прокси':outlet,()=>routeMenu('fallback'),'down','live-area');
     const nodes=line(apps);
     for(const role of ['Сервер выхода','Сервер входа']){
       pick(nodes,role,[role,...servers.map(s=>s.name)],cfg[role],v=>cfg[role]=v===role?'Не выбран':v);
@@ -314,10 +596,10 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     jump.classList.add('flex-start');
     btn(tools,'Проверить правила на схеме','',()=>showRoutePreview(state),'route');
     btn(tools,'Новое правило','',()=>{
-      Object.assign(draft,{name:'Новый маршрут',target:'VPN',list:'',server:''});go('rule');
+      ruleDialog();
     },'plus','live-area');
     btn(tools,'Временные правила','',edit('Временные правила'),'replay','live-area');
-    if(!cfg.mixGroup)btn(main,'Готовые примеры','8 примеров маршрутов',loadMix,'layers','open-demo');
+    if(!cfg.mixGroup)btn(main,'Готовые примеры','Общая схема маршрутов',loadMix,'layers','open-demo');
     if(cfg.mixGroup){
       const choice=line(main);
       pick(choice,'Автоопределение БС',['БС выкл','Обычная сеть','БС обнаружены'],cfg['Автоопределение БС']?cfg['Результат проверки БС']:'БС выкл',v=>{
@@ -332,11 +614,11 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
       const item=line(rows);
       if(r.sample!=null&&r.sample===cfg.previewSample)item.setAttribute('aria-current','true');
       const selectRule=()=>{if(r.sample!=null)cfg.previewSample=r.sample};
-      const b=btn(item,'Изменить '+r.name,r.name,()=>{selectRule();showSettings('Правило',r)});
-      b.append(create('small','',[r.enabled===false?'Выкл':'',cfg['Anubis '+r.name]?'Anubis':'',r.src==='Подписка'?r.src:'',r.onlyApp,r.net==='Любая'?'':r.net,r.days,r.from||r.to?(r.from||'00:00')+'–'+(r.to||'24:00'):''].filter(Boolean).join(' · ')));
+      const b=btn(item,'Изменить '+r.name,r.name,()=>{selectRule();ruleDialog(r)});
+      b.append(create('small','',[r.enabled===false?'Выкл':'',cfg['Anubis '+(r.onlyApp||r.name)]?'Anubis':'',r.src==='Подписка'?r.src:'',r.onlyApp,r.net==='Любая'?'':r.net,r.days,r.from||r.to?(r.from||'00:00')+'–'+(r.to||'24:00'):''].filter(Boolean).join(' · ')));
       pick(item,'Выход · '+r.name,['VPN','Напрямую','Блок'],r.target,v=>{selectRule();r.target=v;event(r.name+' → '+v);render()});
     }
-    if(cfg.mixGroup)btn(main,'Показать выбранный маршрут','Показать путь',()=>showRoutePreview(state),'route','open-demo');
+    if(cfg.mixGroup)btn(main,'Показать выбранный маршрут','Общая схема',()=>showRoutePreview(state),'route','open-demo');
     btn(main,'Полученные правила','Полученные правила',edit('Полученные правила'),'down');
     function assignApps(label){
       const {card,close}=modal('assign-apps');
@@ -387,13 +669,17 @@ function handset({phone,file,state,draft,go,showSettings,caption,variants,loadMi
     btn(tools,'Настроить панель','',open('panel'),'tune');
     surface.append(tools);
   }
-  if(file==='settings'||file==='panelmenu')settings();
+  if(['settings','panelmenu','auto'].includes(file))settings();
   else if(file==='logs')logs();
-  else if(file==='routes')routePage();
+  else if(['schedule','times'].includes(file))schedulePage();
+  else if(routePages.includes(file))routePage();
   else main();
   navigation();
   btn(surface,'Боковая панель','',edge,'back','edge-tab');
   if(file==='panelmenu'||cfg['Закрепить боковую панель'])edge();
+  if(file==='auto')autoPanel();
+  if(['groups','fallback'].includes(file))routeMenu(file);
+  if(['rule','domain','rule-exits'].includes(file))ruleDialog();
   if(file==='sub-2')subscriptions();
   if(file==='add-link')add();
   return true;

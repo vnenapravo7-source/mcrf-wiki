@@ -1,6 +1,6 @@
 // The selected group's rules stay editable through both the image and the text editor.
 const baseRouteGroups=['VPN','БС','Авто VPN + БС'];
-const groupFields=['previewSample','mixGroup','Остальной трафик','Сервер входа','Сервер выхода','Подмена ответов для ru-app','bound',
+const groupFields=['Применять автоматически','dayView','previewEnv','previewSample','mixGroup','Остальной трафик','Сервер входа','Сервер выхода','Подмена ответов для ru-app','bound',
   'Время','Дни','Сеть','Только в выбранной сети','Название профиля','Приоритет источников','Результат проверки БС','Автовыбор','Тип выбора','Автоопределение БС'];
 function switchRouteGroup(state,next){
   const key='Группа маршрутов',current=state.settings[key]||'VPN';
@@ -55,7 +55,7 @@ function routeValues(kind){
 }
 
 // Coordinates refer to the 270 × 618 content area of each Samsung capture.
-function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
+function phoneControls({phone,file,state,go,showSettings,caption,menu}){
   const settings=state.settings;
   const intervals=['1 мин','5 мин','10 мин'],modes=['Самый быстрый','Последовательно выбранные'];
   const times=['10 мс','20 мс','50 мс','100 мс','200 мс'];
@@ -208,16 +208,6 @@ function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
     jump('panel','Конструктор интерфейса',134,file==='reorder'?561:520,219,47);
     if(file==='reorder')jump('classic-pattern','Готово',234,22,35);
   }
-  const servers=state.groups.flatMap(g=>g.servers).map(s=>s.name);
-  if(file==='auto'){
-    select('Интервал автовыбора',147,140,96,intervals);
-    select('Тип выбора',102,176,141,modes);
-    select('Отклонение',150,211,93,times,'50 мс');
-    select('Интервал проверки сети',147,299,96,intervals);
-    check('По протоколам',26,370,true);check('Избранные серверы',26,420);check('Символы в названии',26,456);
-    menu('Все настройки БС',135,500,219,36,()=>go('bs'));
-    menu('Готово',221,551,58,32,()=>go('sub-1'));
-  }
   if(file==='bs'||file==='vpn-start'){
     select('Интервал проверки сети',157,114,80,intervals);
     check('По протоколам',34,184,true);check('Избранные серверы',34,236);check('Символы в названии',34,312);
@@ -266,60 +256,6 @@ function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
     all.onchange=()=>{settings['Все страны']=all.checked;settings['Страна выхода']=country.value=all.checked?'Все страны':'Любая за пределами РФ'};
     country.onchange=()=>{settings['Страна выхода']=country.value;settings['Все страны']=all.checked=country.value==='Все страны'};
   }
-  if(file==='groups'){
-    state.groupNames.slice(0,3).forEach((name,i)=>{
-      menu(name,91,177+i*41,161,39,()=>{switchRouteGroup(state,name);go('routes',false)});
-      if(name!==baseRouteGroups[i]){
-        const b=phone.lastChild;b.classList.add('live-value');b.textContent=name;
-      }
-    });
-    if(state.groupNames.length>3)
-      select('Мои группы',11,284,166,['Мои группы',...state.groupNames.slice(3)],'Мои группы',name=>{
-        if(state.groupNames.includes(name)){switchRouteGroup(state,name);go('routes',false)}
-      },36);
-  }
-  if(file==='routes'||file==='route-layout'){
-    const full=file==='routes';
-    for(const add of [true,false])
-      menu(add?'Добавить группу':'Изменить группу',full?(add?180:222):(add?144:185),full?101:118,31,34,()=>routeGroupDialog(phone,state,go,add));
-    if(!full){
-      menu('Остальной трафик',168,389,78,32,()=>go('fallback'));
-      page('Anubis',160,315,80);
-      menu('Новое правило',157,501,31,27,()=>go('rule'));
-      menu('Группа маршрутов',78,115,98,36,()=>go('groups'));
-      menu('Расписание',119,50,110,30,()=>go('schedule'));
-    }
-    select('Сервер выхода',full?63:56,full?414:420,full?83:69,['Сервер выхода',...servers],servers.includes(settings['Сервер выхода'])?settings['Сервер выхода']:'Сервер выхода',v=>settings['Сервер выхода']=servers.includes(v)?v:'Не выбран');
-    select('Сервер входа',full?149:131,full?414:420,full?87:74,['Сервер входа',...servers],servers.includes(settings['Сервер входа'])?settings['Сервер входа']:'Сервер входа',v=>settings['Сервер входа']=servers.includes(v)?v:'Не выбран');
-  }
-  if(file==='rule'||file==='domain'){
-    const expanded=file==='domain';
-    select('Текущий сервер',140,expanded?442:398,102,['Текущий сервер',...servers],draft.server||'Текущий сервер',v=>draft.server=v,37);
-    if(expanded){
-      const samples=[...routeValues('Домен'),...routeValues('IP / CIDR')];
-      const el=select('Добавить адрес',32,254,208,['＋ Домен или IP',...samples],'＋ Домен или IP',v=>{
-        draft.list=[...new Set([...(draft.list||'').split(/[\s,]+/),v].filter(Boolean))].join('\n');
-        phone.querySelector('textarea').value=draft.list;el.selectedIndex=0;
-      },23);
-    }
-  }
-  if(file==='times'){
-    for(const [key,x] of [['from',46],['to',139]]){
-      const el=phone.querySelector('input[aria-label="'+(key==='from'?'С':'До')+'"]');
-      el.hidden=true;
-      const list=Array.from({length:48},(_,i)=>String(i>>1).padStart(2,'0')+(i%2?':30':':00'));
-      const picker=select(key==='from'?'Начало интервала':'Конец интервала',x,404,85,[...list,'Вручную…'],draft[key],v=>{
-        if(v==='Вручную…'){picker.remove();el.hidden=false;el.focus()}else{draft[key]=el.value=v}
-      },34);
-    }
-    select('День недели',46,363,178,['Пн','Вт','Ср','Чт','Пт','Сб','Вс','Будни','Выходные','Каждый день'],draft.day||settings['Дни']||'Ср',v=>draft.day=v,33);
-    select('Ограничить сеть',37,270,94,['Любая сеть','Дом','Работа','Мобильная сеть'],settings['Только в выбранной сети']?settings['Сеть']||'Дом':'Любая сеть',v=>{
-      settings['Только в выбранной сети']=v!=='Любая сеть';
-      if(v!=='Любая сеть')settings['Сеть']=v;
-      go('times',false);
-    },28);
-    menu('Добавить интервал',134,472,194,35,()=>showSettings('Расписание'));
-  }
   if(file==='modules'||file==='extra-modules'){
     const names=['WDTT','TLScore','PROTOCOLS','OLCRTC','DNSTT','VayDNS','SlipStream','SSTP','MasterDnsVPN','WarpScout'];
     if(file==='modules'){
@@ -350,7 +286,7 @@ function phoneControls({phone,file,state,draft,go,showSettings,caption,menu}){
 }
 
 // Bind live data to the same viewport as the captured Android screen.
-function phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,names,variants}){
+function phoneWorkspace({phone,file,state,go,showSettings,caption,menu,names,variants}){
   const cfg=state.settings;
   const jump=(id,x,y,w,h,title=names[id])=>menu(title,x,y,w,h,()=>go(id));
   const open=(name,x,y,w,h,arg)=>menu(name,x,y,w,h,()=>showSettings(name,arg));
@@ -400,10 +336,6 @@ function phoneWorkspace({phone,file,state,draft,go,showSettings,caption,menu,nam
     open('Движки',136,383,210,45);
     open('Серверы',136,442,210,45);
     for(const [i,page] of ['VPN','Журнал','Движки','Маршруты','DNS'].entries())open(page,54+40*i,549,33,30);
-  }
-  if(file==='rule'||file==='domain'){
-    const active=file==='domain';
-    menu('Домены',62,active?218:262,64,41,()=>go('domain'));
   }
   if(file==='reorder'){
     jump('classic-pattern',26,22,32,32,'Закрыть');
